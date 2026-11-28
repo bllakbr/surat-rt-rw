@@ -1,0 +1,158 @@
+<x-app-layout>
+    <x-slot name="header">
+        <h2 class="text-xl font-semibold leading-tight text-gray-800">
+            Detail Pengajuan
+        </h2>
+    </x-slot>
+
+    <div class="py-8">
+        <div class="max-w-3xl mx-auto space-y-6 sm:px-6 lg:px-8">
+            {{-- Data pemohon --}}
+            <div class="p-6 bg-white shadow-sm sm:rounded-lg">
+                <h3 class="mb-4 text-sm font-semibold text-gray-500 uppercase">Data Pemohon</h3>
+                <dl class="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
+                    <div>
+                        <dt class="text-gray-500">Nama</dt>
+                        <dd class="font-medium text-gray-900">{{ $letterRequest->user->name }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-gray-500">NIK</dt>
+                        <dd class="text-gray-900">{{ $letterRequest->user->nik }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-gray-500">No HP</dt>
+                        <dd class="text-gray-900">{{ $letterRequest->user->no_hp }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-gray-500">RT / RW</dt>
+                        <dd class="text-gray-900">{{ $letterRequest->user->rt }} / {{ $letterRequest->user->rw }}</dd>
+                    </div>
+                    <div class="sm:col-span-2">
+                        <dt class="text-gray-500">Alamat</dt>
+                        <dd class="text-gray-900 whitespace-pre-line">{{ $letterRequest->user->alamat }}</dd>
+                    </div>
+                </dl>
+            </div>
+
+            {{-- Data pengajuan --}}
+            <div class="p-6 bg-white shadow-sm sm:rounded-lg">
+                <h3 class="mb-4 text-sm font-semibold text-gray-500 uppercase">Data Pengajuan</h3>
+                <dl class="space-y-4 text-sm">
+                    <div>
+                        <dt class="text-gray-500">Jenis Surat</dt>
+                        <dd class="font-medium text-gray-900">{{ $letterRequest->letterType->name }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-gray-500">Status</dt>
+                        <dd><x-status-badge :status="$letterRequest->status" /></dd>
+                    </div>
+                    @if ($letterRequest->letter_number)
+                        <div>
+                            <dt class="text-gray-500">Nomor Surat</dt>
+                            <dd class="font-mono font-medium text-gray-900">{{ $letterRequest->letter_number }}</dd>
+                        </div>
+                    @endif
+                    @if ($letterRequest->approved_at)
+                        <div>
+                            <dt class="text-gray-500">Tanggal Disetujui</dt>
+                            <dd class="text-gray-900">{{ $letterRequest->approved_at->format('d-m-Y H:i') }} WIB</dd>
+                        </div>
+                    @endif
+                    <div>
+                        <dt class="text-gray-500">Tanggal Pengajuan</dt>
+                        <dd class="text-gray-900">{{ $letterRequest->created_at->format('d-m-Y H:i') }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-gray-500">Keperluan</dt>
+                        <dd class="text-gray-900 whitespace-pre-line">{{ $letterRequest->purpose }}</dd>
+                    </div>
+                    @if ($letterRequest->admin_note)
+                        <div>
+                            <dt class="text-gray-500">Catatan dari Admin</dt>
+                            <dd class="text-gray-900 whitespace-pre-line">{{ $letterRequest->admin_note }}</dd>
+                        </div>
+                    @endif
+                    <div>
+                        <dt class="text-gray-500">Lampiran</dt>
+                        <dd>
+                            @if ($letterRequest->attachment)
+                                <a href="{{ route('admin.letter-requests.attachment', $letterRequest) }}"
+                                   class="text-indigo-600 hover:underline">Unduh lampiran</a>
+                            @else
+                                <span class="text-gray-500">Tidak ada lampiran</span>
+                            @endif
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-gray-500">Catatan Admin</dt>
+                        <dd class="text-gray-900 whitespace-pre-line">{{ $letterRequest->admin_note ?: '-' }}</dd>
+                    </div>
+                </dl>
+            </div>
+
+            {{-- Riwayat status --}}
+            <div class="p-6 bg-white shadow-sm sm:rounded-lg">
+                <h3 class="mb-4 text-sm font-semibold text-gray-500 uppercase">Riwayat Status</h3>
+                <x-status-timeline :logs="$letterRequest->requestLogs" />
+            </div>
+            
+            {{-- Proses pengajuan --}}
+            <div class="p-6 bg-white shadow-sm sm:rounded-lg">
+                <h3 class="mb-4 text-sm font-semibold text-gray-500 uppercase">Proses Pengajuan</h3>
+
+                @can('process', $letterRequest)
+                    @php
+                        $buttons = [
+                            'diverifikasi' => ['Verifikasi', 'bg-blue-600 hover:bg-blue-500'],
+                            'disetujui'    => ['Setujui',    'bg-green-600 hover:bg-green-500'],
+                            'ditolak'      => ['Tolak',      'bg-red-600 hover:bg-red-500'],
+                        ];
+                    @endphp
+
+                    <form method="POST"
+                          action="{{ route('admin.letter-requests.status', $letterRequest) }}"
+                          class="space-y-4">
+                        @csrf
+                        @method('PATCH')
+
+                        <div>
+                            <x-input-label for="admin_note" value="Catatan (wajib jika menolak)" />
+                            <textarea id="admin_note" name="admin_note" rows="3"
+                                      class="block w-full mt-1 border-gray-300 rounded-md shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                                      placeholder="Contoh: data sudah sesuai / lampiran KTP tidak terbaca">{{ old('admin_note') }}</textarea>
+                            <x-input-error :messages="$errors->get('admin_note')" class="mt-2" />
+                            <x-input-error :messages="$errors->get('status')" class="mt-2" />
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-3">
+                            @foreach ($letterRequest->allowedTransitions() as $next)
+                                <button type="submit" name="status" value="{{ $next }}"
+                                        class="inline-flex items-center px-4 py-2 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest {{ $buttons[$next][1] }}">
+                                    {{ $buttons[$next][0] }}
+                                </button>
+                            @endforeach
+                        </div>
+                    </form>
+                @else
+                    <p class="text-sm text-gray-500">Pengajuan ini sudah selesai diproses dan tidak bisa diubah lagi.</p>
+                @endcan
+
+                <div class="flex flex-wrap items-center justify-between gap-4 mt-6">
+                    <a href="{{ route('admin.letter-requests.index') }}"
+                       class="text-sm text-gray-600 hover:underline">&larr; Kembali ke daftar</a>
+
+                    @can('print', $letterRequest)
+                        <a href="{{ route('admin.letter-requests.pdf', $letterRequest) }}"
+                           target="_blank"
+                           class="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold tracking-widest text-white uppercase bg-green-600 border border-transparent rounded-md hover:bg-green-500">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+                            </svg>
+                            Cetak Surat (PDF)
+                        </a>
+                    @endcan
+                </div>
+            </div>
+        </div>
+    </div>
+</x-app-layout>

@@ -1,0 +1,128 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\UpdateLetterStatusRequest;
+use App\Models\LetterRequest;
+use App\Models\LetterType;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+
+class LetterRequestController extends Controller
+{
+    public function index(Request $request)
+    {
+        $query = LetterRequest::with(['user', 'letterType'])->latest();
+
+        if ($request->filled('search')) {
+            $search = trim($request->input('search'));
+            $query->where(function ($q) use ($search) {
+                $q->where('letter_number', 'like', "%{$search}%")
+                  ->orWhere('purpose', 'like', "%{$search}%")
+                  ->orWhereHas('user', function ($uq) use ($search) {
+                      $uq->where('name', 'like', "%{$search}%")
+                         ->orWhere('nik', 'like', "%{$search}%");
+                  });
+            });
+        }
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->input('status'));
+        }
+
+        if ($request->filled('letter_type_id')) {
+            $query->where('letter_type_id', $request->input('letter_type_id'));
+        }
+
+        $letterRequests = $query->paginate(10)->withQueryString();
+        $letterTypes = LetterType::orderBy('name')->get();
+
+        return view('admin.letter-requests.index', compact('letterRequests', 'letterTypes'));
+    }
+
+    public function show(LetterRequest $letterRequest)
+    {
+        Gate::authorize('view', $letterRequest);
+
+        $letterRequest->load([
+            'user',
+            'letterType',
+            'requestLogs' => fn ($query) => $query->with('user')->oldest('id'),
+        ]);
+
+        return view('admin.letter-requests.show', compact('letterRequest'));
+    }
+
+    public function updateStatus(UpdateLetterStatusRequest $request, LetterRequest $letterRequest)
+    {
+        Gate::authorize('process', $letterRequest);
+
+        $newStatus = $request->validated('status');
+        $note      = $request->validated('admin_note');
+
+        if (! $letterRequest->canTransitionTo($newStatus)) {
+            return back()->with('error', 'Perubahan status tersebut tidak diizinkan.');
+        }
+
+        DB::transaction(function () use ($request, $letterRequest, $newStatus, $note) {
+            // status & admin_note tidak ada di $fillable, jadi diisi manual
+            $letterRequest->status = $newStatus;
+
+            // Catatan lama dipertahankan kalau admin tidak menulis catatan baru
+            if ($note !== null) {
+                $letterRequest->admin_note = $note;
+            }
+
+            // Jika status disetujui, buat nomor surat dan waktu persetujuan otomatis
+            if ($newStatus === LetterRequest::STATUS_DISETUJUI) {
+                if (empty($letterRequest->letter_number)) {
+                    $letterRequest->letter_number = LetterRequest::generateLetterNumber($letterRequest);
+                }
+                if (empty($letterRequest->approved_at)) {
+                    $letterRequest->approved_at = now();
+                }
+            }
+
+            $letterRequest->save();
+
+            // forceCreate: kolom log diisi langsung oleh sistem, bukan dari form
+            $letterRequest->requestLogs()->forceCreate([
+                'user_id' => $request->user()->id,
+                'status'  => $newStatus,
+                'note'    => $note,
+            ]);
+        });
+
+        return redirect()
+            ->route('admin.letter-requests.show', $letterRequest)
+            ->with('success', 'Status pengajuan berhasil diubah.');
+    }
+
+    public function attachment(LetterRequest $letterRequest)
+    {
+        Gate::authorize('view', $letterRequest);
+
+        abort_unless(
+            $letterRequest->attachment && Storage::exists($letterRequest->attachment),
+            404
+        );
+
+        return Storage::download($letterRequest->attachment);
+    }
+
+    public function pdf(LetterRequest $letterRequest)
+    {
+        Gate::authorize('print', $letterRequest);
+
+        $letterRequest->load(['user', 'letterType']);
+
+        $filename = 'surat-' . \Illuminate\Support\Str::slug($letterRequest->letterType->name) . '-' . str_replace('/', '-', $letterRequest->letter_number) . '.pdf';
+
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('letters.template', compact('letterRequest'));
+
+        return $pdf->stream($filename);
+    }
+}

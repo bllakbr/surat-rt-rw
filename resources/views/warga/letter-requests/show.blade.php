@@ -1,0 +1,96 @@
+<x-app-layout>
+    <x-slot name="header">
+        <h2 class="text-xl font-semibold leading-tight text-gray-800">
+            Detail Pengajuan
+        </h2>
+    </x-slot>
+
+    <div class="py-8">
+        <div class="max-w-2xl mx-auto sm:px-6 lg:px-8">
+            <div class="p-6 bg-white shadow-sm sm:rounded-lg">
+                <dl class="space-y-4 text-sm">
+                    <div>
+                        <dt class="text-gray-500">Jenis Surat</dt>
+                        <dd class="font-medium text-gray-900">{{ $letterRequest->letterType->name }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-gray-500">Status</dt>
+                        <dd><x-status-badge :status="$letterRequest->status" /></dd>
+                    </div>
+                    @if ($letterRequest->letter_number)
+                        <div>
+                            <dt class="text-gray-500">Nomor Surat</dt>
+                            <dd class="font-mono font-medium text-gray-900">{{ $letterRequest->letter_number }}</dd>
+                        </div>
+                    @endif
+                    @if ($letterRequest->approved_at)
+                        <div>
+                            <dt class="text-gray-500">Tanggal Disetujui</dt>
+                            <dd class="text-gray-900">{{ $letterRequest->approved_at->format('d-m-Y H:i') }} WIB</dd>
+                        </div>
+                    @endif
+                    <div>
+                        <dt class="text-gray-500">Tanggal Pengajuan</dt>
+                        <dd class="text-gray-900">{{ $letterRequest->created_at->format('d-m-Y H:i') }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-gray-500">Keperluan</dt>
+                        <dd class="text-gray-900 whitespace-pre-line">{{ $letterRequest->purpose }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-gray-500">Lampiran</dt>
+                        <dd>
+                            @if ($letterRequest->attachment)
+                                <a href="{{ route('warga.letter-requests.attachment', $letterRequest) }}"
+                                   class="text-indigo-600 hover:underline">Unduh lampiran</a>
+                            @else
+                                <span class="text-gray-500">Tidak ada lampiran</span>
+                            @endif
+                        </dd>
+                    </div>
+                </dl>
+                
+                <div class="pt-6 mt-6 border-t border-gray-100">
+                    <h3 class="mb-4 text-sm font-semibold text-gray-500 uppercase">Riwayat Status</h3>
+                    <x-status-timeline :logs="$letterRequest->requestLogs" />
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-4 mt-6">
+                    <a href="{{ route('warga.letter-requests.index') }}"
+                       class="text-sm text-gray-600 hover:underline">&larr; Kembali ke daftar</a>
+
+                    <div class="flex items-center gap-3">
+                        @can('print', $letterRequest)
+                            <a href="{{ route('warga.letter-requests.pdf', $letterRequest) }}"
+                               target="_blank"
+                               class="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold tracking-widest text-white uppercase bg-green-600 border border-transparent rounded-md hover:bg-green-500">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+                                </svg>
+                                Cetak PDF
+                            </a>
+                        @endcan
+
+                        @can('update', $letterRequest)
+                            <a href="{{ route('warga.letter-requests.edit', $letterRequest) }}"
+                               class="inline-flex items-center px-4 py-2 text-xs font-semibold tracking-widest text-white uppercase bg-indigo-600 border border-transparent rounded-md hover:bg-indigo-500">
+                                Ubah
+                            </a>
+
+                            <form method="POST"
+                                  action="{{ route('warga.letter-requests.destroy', $letterRequest) }}"
+                                  onsubmit="return confirm('Hapus pengajuan ini? Tindakan ini tidak bisa dibatalkan.');">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit"
+                                        class="inline-flex items-center px-4 py-2 text-xs font-semibold tracking-widest text-white uppercase bg-red-600 border border-transparent rounded-md hover:bg-red-500">
+                                    Hapus
+                                </button>
+                            </form>
+                        @endcan
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</x-app-layout>

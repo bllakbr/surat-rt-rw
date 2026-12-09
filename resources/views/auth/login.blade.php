@@ -67,20 +67,4 @@
         </a>
     </div>
 
-    {{-- Kotak Bantuan Akun Demo --}}
-    <div class="pt-6 mt-6 border-t border-gray-100">
-        <div class="text-[11px] font-semibold text-gray-500 uppercase tracking-wider mb-2">Akun Uji Coba (Demo):</div>
-        <div class="grid grid-cols-2 gap-2 text-[11px]">
-            <div class="p-2.5 rounded-lg bg-indigo-50/70 border border-indigo-100">
-                <span class="block font-bold text-indigo-900">Admin (Pengurus):</span>
-                <span class="text-gray-600">admin@suratrt.test</span><br>
-                <span class="text-gray-500">pass:</span> <span class="font-mono font-semibold text-gray-800">admin12345</span>
-            </div>
-            <div class="p-2.5 rounded-lg bg-green-50/70 border border-green-100">
-                <span class="block font-bold text-green-900">Warga (Pemohon):</span>
-                <span class="text-gray-600">tes@contoh.com</span><br>
-                <span class="text-gray-500">pass:</span> <span class="font-mono font-semibold text-gray-800">password123</span>
-            </div>
-        </div>
-    </div>
 </x-guest-layout>

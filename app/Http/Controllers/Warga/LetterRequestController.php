@@ -8,6 +8,7 @@ use App\Models\LetterRequest;
 use App\Models\LetterType;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -16,6 +17,12 @@ use Throwable;
 
 class LetterRequestController extends Controller
 {
+    private function letterTypes()
+    {
+        return Cache::remember('letter-types.options', 3600, fn () => LetterType::orderBy('name')->get()
+        );
+    }
+
     public function index(Request $request)
     {
         $query = LetterRequest::with('letterType')
@@ -39,7 +46,7 @@ class LetterRequestController extends Controller
         }
 
         $letterRequests = $query->paginate(10)->withQueryString();
-        $letterTypes = LetterType::orderBy('name')->get();
+        $letterTypes = $this->letterTypes();
 
         return view('warga.letter-requests.index', compact('letterRequests', 'letterTypes'));
     }
@@ -52,7 +59,7 @@ class LetterRequestController extends Controller
             return $redirect;
         }
 
-        $letterTypes = LetterType::orderBy('name')->get();
+        $letterTypes = $this->letterTypes();
 
         return view('warga.letter-requests.create', compact('letterTypes'));
     }
@@ -115,7 +122,7 @@ class LetterRequestController extends Controller
     {
         Gate::authorize('update', $letterRequest);
 
-        $letterTypes = LetterType::orderBy('name')->get();
+        $letterTypes = $this->letterTypes();
 
         return view('warga.letter-requests.edit', compact('letterRequest', 'letterTypes'));
     }

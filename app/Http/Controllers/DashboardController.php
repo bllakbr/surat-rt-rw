@@ -6,6 +6,7 @@ use App\Models\LetterRequest;
 use App\Models\LetterType;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 class DashboardController extends Controller
 {
@@ -14,15 +15,7 @@ class DashboardController extends Controller
         $user = $request->user();
 
         if ($user->isAdmin()) {
-            $stats = [
-                'total'        => LetterRequest::count(),
-                'diajukan'     => LetterRequest::where('status', LetterRequest::STATUS_DIAJUKAN)->count(),
-                'diverifikasi' => LetterRequest::where('status', LetterRequest::STATUS_DIVERIFIKASI)->count(),
-                'disetujui'    => LetterRequest::where('status', LetterRequest::STATUS_DISETUJUI)->count(),
-                'ditolak'      => LetterRequest::where('status', LetterRequest::STATUS_DITOLAK)->count(),
-                'total_warga'  => User::where('role', User::ROLE_WARGA)->count(),
-                'total_jenis'  => LetterType::count(),
-            ];
+            $stats = $this->adminStats();
 
             $recentRequests = LetterRequest::with(['user', 'letterType'])
                 ->latest()
@@ -33,13 +26,7 @@ class DashboardController extends Controller
         }
 
         // Warga
-        $stats = [
-            'total'        => LetterRequest::where('user_id', $user->id)->count(),
-            'diajukan'     => LetterRequest::where('user_id', $user->id)->where('status', LetterRequest::STATUS_DIAJUKAN)->count(),
-            'diverifikasi' => LetterRequest::where('user_id', $user->id)->where('status', LetterRequest::STATUS_DIVERIFIKASI)->count(),
-            'disetujui'    => LetterRequest::where('user_id', $user->id)->where('status', LetterRequest::STATUS_DISETUJUI)->count(),
-            'ditolak'      => LetterRequest::where('user_id', $user->id)->where('status', LetterRequest::STATUS_DITOLAK)->count(),
-        ];
+        $stats = $this->wargaStats($user->id);
 
         $recentRequests = LetterRequest::with('letterType')
             ->where('user_id', $user->id)
@@ -48,5 +35,62 @@ class DashboardController extends Controller
             ->get();
 
         return view('dashboard', compact('stats', 'recentRequests'));
+    }
+
+    private function adminStats(): array
+    {
+        $letterStats = LetterRequest::query()
+            ->selectRaw(
+                'count(*) as total,
+                sum(case when status = ? then 1 else 0 end) as diajukan,
+                sum(case when status = ? then 1 else 0 end) as diverifikasi,
+                sum(case when status = ? then 1 else 0 end) as disetujui,
+                sum(case when status = ? then 1 else 0 end) as ditolak',
+                [
+                    LetterRequest::STATUS_DIAJUKAN,
+                    LetterRequest::STATUS_DIVERIFIKASI,
+                    LetterRequest::STATUS_DISETUJUI,
+                    LetterRequest::STATUS_DITOLAK,
+                ]
+            )
+            ->first();
+
+        return [
+            'total' => (int) ($letterStats->total ?? 0),
+            'diajukan' => (int) ($letterStats->diajukan ?? 0),
+            'diverifikasi' => (int) ($letterStats->diverifikasi ?? 0),
+            'disetujui' => (int) ($letterStats->disetujui ?? 0),
+            'ditolak' => (int) ($letterStats->ditolak ?? 0),
+            'total_warga' => User::where('role', User::ROLE_WARGA)->count(),
+            'total_jenis' => Cache::remember('letter-types.count', 3600, fn () => LetterType::count()),
+        ];
+    }
+
+    private function wargaStats(int $userId): array
+    {
+        $letterStats = LetterRequest::query()
+            ->where('user_id', $userId)
+            ->selectRaw(
+                'count(*) as total,
+                sum(case when status = ? then 1 else 0 end) as diajukan,
+                sum(case when status = ? then 1 else 0 end) as diverifikasi,
+                sum(case when status = ? then 1 else 0 end) as disetujui,
+                sum(case when status = ? then 1 else 0 end) as ditolak',
+                [
+                    LetterRequest::STATUS_DIAJUKAN,
+                    LetterRequest::STATUS_DIVERIFIKASI,
+                    LetterRequest::STATUS_DISETUJUI,
+                    LetterRequest::STATUS_DITOLAK,
+                ]
+            )
+            ->first();
+
+        return [
+            'total' => (int) ($letterStats->total ?? 0),
+            'diajukan' => (int) ($letterStats->diajukan ?? 0),
+            'diverifikasi' => (int) ($letterStats->diverifikasi ?? 0),
+            'disetujui' => (int) ($letterStats->disetujui ?? 0),
+            'ditolak' => (int) ($letterStats->ditolak ?? 0),
+        ];
     }
 }

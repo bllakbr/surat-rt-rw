@@ -8,6 +8,7 @@ use App\Models\LetterRequest;
 use App\Models\LetterType;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -40,7 +41,8 @@ class LetterRequestController extends Controller
         }
 
         $letterRequests = $query->paginate(10)->withQueryString();
-        $letterTypes = LetterType::orderBy('name')->get();
+        $letterTypes = Cache::remember('letter-types.options', 3600, fn () => LetterType::orderBy('name')->get()
+        );
 
         return view('admin.letter-requests.index', compact('letterRequests', 'letterTypes'));
     }

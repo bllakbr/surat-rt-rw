@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\LetterTypeRequest;
 use App\Models\LetterType;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
 class LetterTypeController extends Controller
@@ -27,6 +28,7 @@ class LetterTypeController extends Controller
     public function store(LetterTypeRequest $request): RedirectResponse
     {
         LetterType::create($request->validated());
+        $this->forgetLetterTypeCache();
 
         return redirect()
             ->route('admin.letter-types.index')
@@ -41,6 +43,7 @@ class LetterTypeController extends Controller
     public function update(LetterTypeRequest $request, LetterType $letterType): RedirectResponse
     {
         $letterType->update($request->validated());
+        $this->forgetLetterTypeCache();
 
         return redirect()
             ->route('admin.letter-types.index')
@@ -57,9 +60,16 @@ class LetterTypeController extends Controller
         }
 
         $letterType->delete();
+        $this->forgetLetterTypeCache();
 
         return redirect()
             ->route('admin.letter-types.index')
             ->with('success', 'Jenis surat berhasil dihapus.');
+    }
+
+    private function forgetLetterTypeCache(): void
+    {
+        Cache::forget('letter-types.options');
+        Cache::forget('letter-types.count');
     }
 }

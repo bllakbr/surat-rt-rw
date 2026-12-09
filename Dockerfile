@@ -25,6 +25,7 @@ COPY . .
 COPY --from=assets /app/public/build ./public/build
 
 ENV LARAVEL_STORAGE_PATH=/tmp/storage
+ENV VIEW_COMPILED_PATH=/tmp/storage/framework/views
 ENV XDG_CONFIG_HOME=/tmp/caddy/config
 ENV XDG_DATA_HOME=/tmp/caddy/data
 

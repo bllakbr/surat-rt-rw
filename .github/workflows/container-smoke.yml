@@ -55,6 +55,7 @@ jobs:
 
           for attempt in {1..30}; do
             if curl --silent --show-error --fail http://127.0.0.1:8080/up; then
+              curl --silent --show-error --fail http://127.0.0.1:8080/ >/dev/null
               exit 0
             fi
 

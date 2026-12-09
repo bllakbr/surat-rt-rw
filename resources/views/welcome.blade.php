@@ -65,7 +65,7 @@
                 </div>
 
                 <h1 class="max-w-4xl mx-auto text-4xl font-extrabold leading-tight tracking-tight text-gray-900 sm:text-5xl lg:text-6xl">
-                    Pengurusan Surat Pengantar RT/RW <span class="text-indigo-600">Cepat, Tertib, & Resmi Banget</span>
+                    Pengurusan Surat Pengantar RT/RW <span class="text-indigo-600">Cepat, Tertib, & Resmi pake Banget</span>
                 </h1>
 
                 <p class="max-w-2xl mx-auto mt-6 text-lg leading-relaxed text-gray-600">

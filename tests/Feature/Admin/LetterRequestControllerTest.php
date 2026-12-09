@@ -24,7 +24,7 @@ class LetterRequestControllerTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_admin_letter_request_list_renders_when_legacy_type_cache_is_stale(): void
+    public function test_admin_letter_request_list_ignores_corrupted_cached_type_options(): void
     {
         $admin = User::factory()->create([
             'role' => User::ROLE_ADMIN,
@@ -32,7 +32,7 @@ class LetterRequestControllerTest extends TestCase
         LetterType::create([
             'name' => 'Surat Keterangan Domisili',
         ]);
-        Cache::put('letter-types.options', ['legacy string value'], 3600);
+        Cache::put('letter-types.options.v2', ['legacy string value'], 3600);
 
         $this->actingAs($admin)
             ->get(route('admin.letter-requests.index'))

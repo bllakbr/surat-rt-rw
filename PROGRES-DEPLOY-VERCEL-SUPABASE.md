@@ -4,11 +4,11 @@ Dokumen ini adalah sumber status untuk pekerjaan deploy lintas sesi. Pada awal s
 
 ## Status saat ini
 
-- **Tahap aktif:** Tahap 6 — konfigurasi Supabase dan environment Production Vercel sudah disiapkan; picu dan verifikasi deployment dari branch yang benar.
-- **Tahap terakhir selesai:** Tahap 5 — proyek Supabase dibuat; pengguna mengonfirmasi bucket private, S3 keys tersimpan, dan detail transaction pooler tersimpan.
-- **Tahap berikutnya:** Deploy branch `deploy/vercel-supabase`, cek build/runtime, kemudian lanjutkan migrasi aman dan pembuatan admin pada Tahap 7. Jangan commit secret.
+- **Tahap aktif:** Tahap 8 — deployment Production `eacb7c1` berstatus Ready; route staf dan pencarian admin lulus. Runtime warga masih 500 karena opsi jenis surat yang di-cache berupa string; perbaikan tanpa cache lulus tes lokal dan menunggu deploy.
+- **Tahap terakhir selesai:** Tahap 7 — seluruh migrasi Laravel berhasil dijalankan pada Supabase; akun admin yang sudah ada dipromosikan ke super admin tanpa mengubah password.
+- **Tahap berikutnya:** Deploy perbaikan tanpa cache dan verifikasi daftar/pencarian warga. Setelah lulus, lanjutkan pengajuan, lampiran, status, dan batas unggahan dengan data sintetis yang telah disetujui; pertahankan dan catat data uji.
 - **Batasan:** Password database dan S3 secret sempat dikirim melalui chat; keduanya hanya dimasukkan ke Vercel Production Secrets, tidak disalin ke repo/progres, dan perlu dirotasi setelah deploy. GitHub Actions run `48321443465` berhasil membangun image dan menjalankan container dengan HTTP `/up` yang lulus. Perubahan non-deployment (konfigurasi/skill agen dan penghapusan file lama) tetap tidak di-stage dan tidak di-commit. Docker Desktop/WSL lokal belum tersedia dan virtualisasi firmware terdeteksi nonaktif.
-- **Tahap 6 aktif:** Project Vercel `surat-rt-rw` memakai preset Container dan Production Branch `deploy/vercel-supabase`. Environment Production sudah lengkap, termasuk DB transaction pooler, Supabase S3, dan APP_KEY; nilai sensitif disimpan sebagai Secret. `APP_URL` adalah `https://surat-rt-rw.vercel.app`. Supabase project, bucket private, S3 endpoint/region, dan transaction pooler diverifikasi di dashboard. Belum ada deployment baru dari branch yang benar. Pemilih Function Region tidak muncul pada pengaturan Vercel yang diperiksa; tidak mengaktifkan add-on berbayar.
+- **Tahap 6 selesai:** Project Vercel `surat-rt-rw` memakai preset Container dan Production Branch `deploy/vercel-supabase`. Environment Production sudah lengkap, termasuk DB transaction pooler, Supabase S3, dan APP_KEY; nilai sensitif disimpan sebagai Secret. `APP_URL` adalah `https://surat-rt-rw.vercel.app`. Supabase project, bucket private, S3 endpoint/region, dan transaction pooler diverifikasi di dashboard. Pengaturan Function Region sudah diperiksa, tetapi pemilihnya tidak tersedia; deployment dibiarkan menggunakan default Vercel tanpa add-on berbayar. Verifikasi deployment dicatat pada Tahap 8.
 - **Persetujuan PHP:** Disetujui pengguna; `composer.json` sudah diselaraskan ke `^8.4`.
 - **Email:** Belum memilih provider. Mailer `log` tidak mengirim email reset password; provider bisa ditunda.
 - **Tes PDF:** Perlu persetujuan sebelum menambahkan tes pembuatan PDF.
@@ -27,10 +27,17 @@ Dokumen ini adalah sumber status untuk pekerjaan deploy lintas sesi. Pada awal s
 - **2026-12-09 — Persiapan Tahap 5.** Dokumentasi resmi Supabase terkini diperiksa: region Southeast Asia (Singapore, `ap-southeast-1`) tersedia dan region proyek tidak dapat diubah; proyek Free tercatat $0 dengan batas 2 proyek aktif dan pause setelah 1 minggu tidak aktif (periksa ulang harga/batas di dashboard sebelum membuat); bucket private adalah default; S3 access keys memberi akses penuh lintas bucket dan melewati RLS, sehingga hanya boleh dipakai server-side. Transaction pooler cocok untuk runtime serverless; ambil detail koneksi dari **Connect**, jangan menebak host/user. Lihat tautan resmi pada checklist Tahap 5.
 - **2026-12-09 — Pilihan awal Tahap 5.** Pengguna memilih region Southeast Asia (Singapore, `ap-southeast-1`) dan plan Free setelah diarahkan memeriksa harga/batas terbaru. Proyek belum dibuat; jangan menandai Tahap 5 selesai sampai bucket private, kredensial S3, dan parameter koneksi tercatat aman.
 - **2026-12-09 — Proyek Supabase dibuat.** Pengguna mengonfirmasi proyek sudah dibuat dan memberikan detail session pooler; nilai password tidak disalin ke progres/repo. Karena password database ditempelkan di chat, pengguna disarankan merotasinya sebelum digunakan. Status bucket private dan S3 credentials belum diketahui.
+- **2026-12-10 — Tahap 7, migrasi skema saja.** Atas pilihan pengguna, file `.env.migrate` diisi secara lokal dan diverifikasi diabaikan Git tanpa menampilkan nilainya. `php artisan migrate --env=migrate --force` berhasil; status memastikan semua sembilan migrasi Laravel berjalan di Supabase. Tidak ada data baris pengguna/pengajuan yang disalin dan `AdminSeeder` tidak dijalankan. File environment sementara tetap diabaikan Git untuk langkah admin berikutnya.
+- **2026-12-10 — Promosi super admin.** Akun administrator yang sudah ada dipromosikan langsung di Supabase menjadi super admin setelah memverifikasi koneksi PostgreSQL pooler, status admin aktif, dan keberadaan akun. Password tidak dibaca atau diubah; perubahan dicatat pada `staff_audits` dengan action `grant_super_admin`; flag `is_super_admin` diverifikasi aktif.
+- **2026-12-10 — Smoke test production parsial.** Login warga dan admin ke `https://surat-rt-rw.vercel.app` berhasil tanpa error JavaScript. Beranda, login, register, forgot-password, dan `/up` memberi HTTP 200; dashboard warga/admin, daftar pengajuan warga tanpa pencarian, profil, daftar/tambah jenis surat termuat. Form pengajuan warga mengarahkan ke profil karena profil belum lengkap. Pencarian pengajuan warga dan daftar pengajuan admin mengembalikan HTTP 500; penyebab belum terkonfirmasi karena Vercel Runtime Logs tidak tersedia di sesi ini. `/admin/staff` dan `/admin/staff/create` mengembalikan 404 meski route ada pada branch lokal `deploy/vercel-supabase` di commit `f1f9aed`; production tampaknya belum menjalankan commit terbaru. Tidak ada data aplikasi yang dibuat/diubah selama smoke test.
 - **2026-12-09 — Bucket dan S3 dibuat.** Pengguna melaporkan bucket dan S3 sudah dibuat. Nama bucket, access model private, apakah pasangan S3 key sudah dihasilkan/disimpan, dan transaction pooler untuk runtime belum dikonfirmasi; tidak ada kredensial yang dicatat.
 - **2026-12-09 — Tahap 5 diverifikasi.** Supabase project ref dan region `ap-southeast-1` dikonfirmasi di dashboard. Bucket `surat-rt-rw-attachments` terverifikasi private, batas ukuran 2 MB aktif, dan filter MIME tidak dibatasi. S3 protocol aktif dengan endpoint `https://dymmyjxmgxlikadsxleb.storage.supabase.co/storage/v1/s3`; transaction pooler menggunakan port `6543`, database `postgres`, dan username dari Connect. Jangan simpan password atau access key di dokumen.
 - **2026-12-09 — Persiapan Tahap 6.** Dokumentasi Vercel terkini diperiksa: Container Runtime tersedia dalam Beta di semua plan dan menggunakan Active CPU pricing; region function baru default ke Washington, D.C. (`iad1`), sementara Singapore tersedia sebagai `sin1`. Environment variable perlu dipilih untuk environment yang sesuai dan perubahan baru berlaku setelah deployment baru.
 - **2026-12-09 — Tahap 6: environment Vercel siap untuk deploy.** Project `surat-rt-rw` dibuat pada Hobby dengan preset Container. Deploy awal dari `master` gagal karena branch tersebut tidak memiliki Dockerfile; Production Branch kemudian disimpan sebagai `deploy/vercel-supabase`. Environment Production dilengkapi dengan nilai DB/S3, APP_KEY baru, password database, dan pasangan S3 access key; rahasia tidak dicatat di repo/progres. `APP_URL` menggunakan domain project Vercel yang stabil. Supabase bucket private dan endpoint/region dikonfirmasi. Pengaturan Functions tidak menampilkan pemilih region. Deployment baru dari branch yang benar belum dijalankan.
+- **2026-12-10 — Penutupan checklist Tahap 6 dan 7.** Tahap 6 diselesaikan dengan menerima default Function Region karena pemilih tidak tersedia; deployment tetap diverifikasi di Tahap 8. Syarat fallback Docker pada Tahap 7 tidak berlaku karena PHP 8.4.27 tersedia lokal. File `.env.migrate` sudah tidak ada.
+- **2026-12-10 — Tahap 8: deployment dan diagnosis log.** Deployment otomatis `f1f9aed` gagal sekali dengan Buildah `overlay` tidak didukung pada `overlayfs`; redeploy Production kemudian berhasil. `/up`, `/admin/staff`, `/admin/staff/create`, dan daftar pengajuan admin tanpa filter terverifikasi termuat. Runtime Logs untuk daftar admin dan warga menunjukkan `Attempt to read property "id" on string` pada opsi jenis surat yang berasal dari cache lama; pencarian admin masih 500 saat diuji ulang. Cache key dinaikkan ke `letter-types.options.v2`, tes regresi admin/warga ditambahkan, seluruh 50 tes dan Pint lulus, lalu commit `eacb7c1` di-push untuk deployment otomatis berikutnya. Belum ada data aplikasi production yang dibuat/diubah.
+- **2026-12-10 — Verifikasi deployment perbaikan.** Vercel Production deployment commit `eacb7c1` berstatus Ready; Build Logs selesai dengan 9 warning. Setelah deployment, pencarian admin dengan hasil kosong mengembalikan halaman normal (HTTP 200) dan tidak ada data production yang dibuat. Pencarian warga setelah perbaikan, unggah lampiran, perubahan status, dan pemeriksaan akses dokumen masih menunggu.
+- **2026-12-10 — Tahap 8: data uji dan temuan warga.** Setelah mendapat persetujuan untuk membuat data sintetis dan mempertahankannya, ditambahkan jenis surat aktif `UJI TAHAP 8 - JANGAN DIPAKAI` (deskripsi menandai data uji) karena Production belum memiliki jenis surat. Dibuat akun `Warga Uji Tahap 8 Pemohon` (`stage8-warga-pemohon-20261210-052015@example.com`) dengan profil sintetis lengkap, serta akun `Warga Uji Tahap 8 Akses Lain` (`stage8-warga-akses-20261210-052015@example.com`) untuk uji isolasi. Sandi, NIK, nomor HP, dan alamat tidak dicatat. Belum ada pengajuan/lampiran yang berhasil dibuat. Kedua sesi warga menerima HTTP 500 di `/warga/letter-requests`; Runtime Logs pada deployment `eacb7c1` mengonfirmasi `Attempt to read property "id" on string` saat view membaca opsi jenis surat dari cache. Cache opsi dihapus dari controller admin/warga (jumlah jenis surat di dashboard tetap di-cache); regresi stale cache kini menyuntikkan string pada key versi terbaru. Tes penuh 50/50, Pint, dan `git diff --check` lulus. Perbaikan belum di-commit/deploy.
 - Setup Laravel Boost juga dijalankan sesuai panduan repo; ini menambahkan dependency dev dan file aturan/skill untuk agen.
 - Sebelumnya saat audit, branch aktif `master`; sekarang branch aktif lokal adalah `deploy/vercel-supabase`.
 - Saat audit, worktree memuat `ATURAN.md` dan `progres.md` yang terhapus serta `Caddyfile` untracked. Jangan memulihkan dua file terhapus itu atau menimpa Caddyfile tanpa memeriksa perubahan pemiliknya. Jangan gunakan konteks VPS lama.
@@ -45,9 +52,9 @@ Dokumen ini adalah sumber status untuk pekerjaan deploy lintas sesi. Pada awal s
 | 3. Tes lokal tanpa kredensial | Asisten | Selesai; tes lokal lulus, Docker image build dan HTTP `/up` lulus di GitHub Actions |
 | 4. Review, commit, dan push branch | Pengguna, dipandu asisten | Selesai; commit `0f7dc46` ada di remote |
 | 5. Buat proyek Supabase dan siapkan Storage/DB | Pengguna, dipandu asisten | Selesai menurut konfirmasi pengguna |
-| 6. Import repo dan isi environment Vercel | Pengguna, dipandu asisten | Aktif; project/branch/environment siap, deployment belum diverifikasi |
-| 7. Migrasi skema dan buat admin | Pengguna, dipandu asisten | Belum dimulai |
-| 8. Deploy preview dan uji aplikasi | Pengguna, dipandu asisten | Belum dimulai |
+| 6. Import repo dan isi environment Vercel | Pengguna, dipandu asisten | Selesai; Function Region memakai default karena pemilih tidak tersedia |
+| 7. Migrasi skema dan buat admin | Pengguna, dipandu asisten | Selesai; migrasi dan promosi admin terverifikasi |
+| 8. Deploy preview dan uji aplikasi | Pengguna, dipandu asisten | Aktif; deployment terbaru Ready, route staf dan pencarian admin lulus; pengujian warga/data production tersisa |
 | 9. Domain kustom (opsional) | Pengguna, dipandu asisten | Belum dimulai |
 
 ## Rincian tahapan
@@ -129,7 +136,7 @@ Jalankan dan catat hasil nyata dari:
 - [x] Import repo `bllakbr/surat-rt-rw` dari GitHub.
 - [x] Atur branch `deploy/vercel-supabase` sebagai Production Branch.
 - [x] Pilih Framework Preset **Container**. Container Runtime berstatus Beta dan menggunakan Active CPU pricing; project dibuat pada Hobby.
-- [ ] Di **Settings → Functions**, pilih region dekat Supabase jika tersedia. Singapore adalah `sin1`; panel yang diperiksa tidak menampilkan pemilih region, sehingga konfigurasi dibiarkan pada default.
+- [x] Di **Settings → Functions**, periksa pilihan region dekat Supabase. Singapore adalah `sin1`; pemilih tidak tersedia, sehingga deployment memakai default tanpa mengaktifkan add-on berbayar.
 - [x] Isi environment variables berikut di Vercel untuk Production. Nilai rahasia hanya dimasukkan langsung di dashboard.
 
 | Nama | Nilai / placeholder | Sumber | Wajib |
@@ -175,19 +182,24 @@ Jalankan dan catat hasil nyata dari:
 
 ### Tahap 7 — Migrasi skema dan akun admin (pengguna, dipandu asisten)
 
-- [ ] Buat file environment migrasi sementara yang tidak di-commit dan menggunakan **session pooler port 5432** (atau direct sesuai konektivitas yang tersedia).
-- [ ] Verifikasi file sementara diabaikan Git dan tidak berisi nilai yang dibagikan ke chat.
-- [ ] Jalankan hanya `php artisan migrate --env=migrate --force` (sesuaikan sintaks `--env` dengan perintah yang dipandu).
-- [ ] Jangan jalankan `migrate:fresh`, `db:wipe`, atau seeder demo pada database ini.
-- [ ] Isi `ADMIN_EMAIL` dan `SEED_ADMIN_PASSWORD` secara privat; `SEED_ADMIN_EMAIL` masih didukung sebagai fallback.
-- [ ] Jalankan hanya `AdminSeeder`, bukan seeder demo.
-- [ ] Hapus file environment sementara setelah migrasi dan seeding terverifikasi.
-- [ ] Jika PHP 8.4 tidak tersedia lokal, gunakan Docker dengan image PHP 8.4 tanpa memasukkan kredensial ke image atau command yang tersimpan.
+- [x] Buat file environment migrasi sementara yang tidak di-commit dan menggunakan **session pooler port 5432**.
+- [x] Verifikasi file sementara diabaikan Git; nilainya tidak ditampilkan atau dibagikan ke chat.
+- [x] Jalankan hanya `php artisan migrate --env=migrate --force`.
+- [x] Tidak menjalankan `migrate:fresh`, `db:wipe`, atau seeder demo pada database ini.
+- [x] Promosikan akun administrator yang sudah ada tanpa mengubah password dan catat perubahan di audit.
+- [x] Verifikasi flag super admin pada akun target.
+- [x] Hapus file environment sementara setelah migrasi dan promosi akun terverifikasi.
+- [x] Syarat fallback Docker tidak berlaku: PHP 8.4.27 tersedia lokal; tidak ada kredensial yang dimasukkan ke image atau command.
 
 ### Tahap 8 — Deploy preview dan uji (pengguna, dipandu asisten)
 
-- [ ] Picu deployment preview dan tinjau Build Logs serta Runtime Logs.
-- [ ] Uji login admin; pendaftaran/login warga; lengkapi profil; buat pengajuan dengan lampiran.
+- [x] Picu/verifikasi deployment dari commit terbaru `eacb7c1`; Build Logs Ready (9 warning) dan Runtime Logs untuk 500 ditinjau.
+- [x] Login warga dan admin berhasil; dashboard masing-masing termuat.
+- [x] Perbaiki cache opsi jenis surat yang menyebabkan `Attempt to read property "id" on string`; pencarian admin production pascadeploy mengembalikan HTTP 200.
+- [ ] Deploy perbaikan tanpa cache opsi jenis surat; uji ulang daftar dan pencarian pengajuan warga.
+- [x] Pastikan route pengelolaan staf terbaru tersedia di deployment production (`/admin/staff` dan `/admin/staff/create` termuat setelah redeploy `f1f9aed`).
+- [x] Buat satu jenis surat uji Production dan dua akun warga sintetis dengan persetujuan; profil pemohon lengkap. Data dipertahankan dan identitas sintetis dicatat pada riwayat.
+- [ ] Setelah daftar warga kembali normal, buat pengajuan sintetis dengan lampiran 2 MB; belum ada pengajuan/lampiran uji tersimpan.
 - [ ] Uji unduh lampiran melalui aplikasi dan pastikan bucket/object tidak terbuka langsung tanpa autentikasi.
 - [ ] Uji status `diajukan` → `diverifikasi` → `disetujui`, log status, dan unduh PDF.
 - [ ] Pastikan anonim dan warga lain tidak dapat membuka lampiran/PDF milik warga lain.

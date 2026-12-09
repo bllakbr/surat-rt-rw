@@ -21,11 +21,11 @@ class LetterRequestControllerTest extends TestCase
             ->assertRedirect(route('login'));
     }
 
-    public function test_warga_letter_request_list_renders_when_legacy_type_cache_is_stale(): void
+    public function test_warga_letter_request_list_ignores_corrupted_cached_type_options(): void
     {
         $warga = $this->createWarga();
         $this->createLetterType();
-        Cache::put('letter-types.options', ['legacy string value'], 3600);
+        Cache::put('letter-types.options.v2', ['legacy string value'], 3600);
 
         $this->actingAs($warga)
             ->get(route('warga.letter-requests.index'))

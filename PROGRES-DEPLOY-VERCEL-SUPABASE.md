@@ -4,10 +4,11 @@ Dokumen ini adalah sumber status untuk pekerjaan deploy lintas sesi. Pada awal s
 
 ## Status saat ini
 
-- **Tahap aktif:** Tahap 6 — Supabase tahap 5 selesai menurut konfirmasi pengguna; mulai import repository dan pengisian environment Vercel.
+- **Tahap aktif:** Tahap 6 — konfigurasi Supabase dan environment Production Vercel sudah disiapkan; picu dan verifikasi deployment dari branch yang benar.
 - **Tahap terakhir selesai:** Tahap 5 — proyek Supabase dibuat; pengguna mengonfirmasi bucket private, S3 keys tersimpan, dan detail transaction pooler tersimpan.
-- **Tahap berikutnya:** Import `bllakbr/surat-rt-rw` ke Vercel, pilih branch `deploy/vercel-supabase`, lalu isi environment dari dashboard Supabase/password manager. Jangan kirim atau commit secret.
-- **Batasan:** Proyek Supabase dan setup bucket/S3 dilaporkan dibuat pengguna; privacy bucket dan detail konfigurasi belum diverifikasi. Password database pernah ditempel di chat; tidak disalin ke repo/file dan rotasi telah disarankan. GitHub Actions run `48321443465` berhasil membangun image dan menjalankan container dengan HTTP `/up` yang lulus. Perubahan non-deployment (konfigurasi/skill agen dan penghapusan file lama) tetap tidak di-stage dan tidak di-commit. Docker Desktop/WSL lokal belum tersedia dan virtualisasi firmware terdeteksi nonaktif.
+- **Tahap berikutnya:** Deploy branch `deploy/vercel-supabase`, cek build/runtime, kemudian lanjutkan migrasi aman dan pembuatan admin pada Tahap 7. Jangan commit secret.
+- **Batasan:** Password database dan S3 secret sempat dikirim melalui chat; keduanya hanya dimasukkan ke Vercel Production Secrets, tidak disalin ke repo/progres, dan perlu dirotasi setelah deploy. GitHub Actions run `48321443465` berhasil membangun image dan menjalankan container dengan HTTP `/up` yang lulus. Perubahan non-deployment (konfigurasi/skill agen dan penghapusan file lama) tetap tidak di-stage dan tidak di-commit. Docker Desktop/WSL lokal belum tersedia dan virtualisasi firmware terdeteksi nonaktif.
+- **Tahap 6 aktif:** Project Vercel `surat-rt-rw` memakai preset Container dan Production Branch `deploy/vercel-supabase`. Environment Production sudah lengkap, termasuk DB transaction pooler, Supabase S3, dan APP_KEY; nilai sensitif disimpan sebagai Secret. `APP_URL` adalah `https://surat-rt-rw.vercel.app`. Supabase project, bucket private, S3 endpoint/region, dan transaction pooler diverifikasi di dashboard. Belum ada deployment baru dari branch yang benar. Pemilih Function Region tidak muncul pada pengaturan Vercel yang diperiksa; tidak mengaktifkan add-on berbayar.
 - **Persetujuan PHP:** Disetujui pengguna; `composer.json` sudah diselaraskan ke `^8.4`.
 - **Email:** Belum memilih provider. Mailer `log` tidak mengirim email reset password; provider bisa ditunda.
 - **Tes PDF:** Perlu persetujuan sebelum menambahkan tes pembuatan PDF.
@@ -27,10 +28,11 @@ Dokumen ini adalah sumber status untuk pekerjaan deploy lintas sesi. Pada awal s
 - **2026-12-09 — Pilihan awal Tahap 5.** Pengguna memilih region Southeast Asia (Singapore, `ap-southeast-1`) dan plan Free setelah diarahkan memeriksa harga/batas terbaru. Proyek belum dibuat; jangan menandai Tahap 5 selesai sampai bucket private, kredensial S3, dan parameter koneksi tercatat aman.
 - **2026-12-09 — Proyek Supabase dibuat.** Pengguna mengonfirmasi proyek sudah dibuat dan memberikan detail session pooler; nilai password tidak disalin ke progres/repo. Karena password database ditempelkan di chat, pengguna disarankan merotasinya sebelum digunakan. Status bucket private dan S3 credentials belum diketahui.
 - **2026-12-09 — Bucket dan S3 dibuat.** Pengguna melaporkan bucket dan S3 sudah dibuat. Nama bucket, access model private, apakah pasangan S3 key sudah dihasilkan/disimpan, dan transaction pooler untuk runtime belum dikonfirmasi; tidak ada kredensial yang dicatat.
-- **2026-12-09 — Tahap 5 selesai menurut konfirmasi pengguna.** Pengguna mengonfirmasi bucket sudah private, S3 keys disimpan secara privat, dan detail transaction pooler port `6543` sudah disimpan. Nama bucket tidak disebut; cocokkan dengan `AWS_BUCKET` di Vercel. Secret tidak disalin ke progres/repo.
+- **2026-12-09 — Tahap 5 diverifikasi.** Supabase project ref dan region `ap-southeast-1` dikonfirmasi di dashboard. Bucket `surat-rt-rw-attachments` terverifikasi private, batas ukuran 2 MB aktif, dan filter MIME tidak dibatasi. S3 protocol aktif dengan endpoint `https://dymmyjxmgxlikadsxleb.storage.supabase.co/storage/v1/s3`; transaction pooler menggunakan port `6543`, database `postgres`, dan username dari Connect. Jangan simpan password atau access key di dokumen.
 - **2026-12-09 — Persiapan Tahap 6.** Dokumentasi Vercel terkini diperiksa: Container Runtime tersedia dalam Beta di semua plan dan menggunakan Active CPU pricing; region function baru default ke Washington, D.C. (`iad1`), sementara Singapore tersedia sebagai `sin1`. Environment variable perlu dipilih untuk environment yang sesuai dan perubahan baru berlaku setelah deployment baru.
+- **2026-12-09 — Tahap 6: environment Vercel siap untuk deploy.** Project `surat-rt-rw` dibuat pada Hobby dengan preset Container. Deploy awal dari `master` gagal karena branch tersebut tidak memiliki Dockerfile; Production Branch kemudian disimpan sebagai `deploy/vercel-supabase`. Environment Production dilengkapi dengan nilai DB/S3, APP_KEY baru, password database, dan pasangan S3 access key; rahasia tidak dicatat di repo/progres. `APP_URL` menggunakan domain project Vercel yang stabil. Supabase bucket private dan endpoint/region dikonfirmasi. Pengaturan Functions tidak menampilkan pemilih region. Deployment baru dari branch yang benar belum dijalankan.
 - Setup Laravel Boost juga dijalankan sesuai panduan repo; ini menambahkan dependency dev dan file aturan/skill untuk agen.
-- Saat audit, branch aktif `master`; branch `deploy/vercel-supabase` belum tersedia.
+- Sebelumnya saat audit, branch aktif `master`; sekarang branch aktif lokal adalah `deploy/vercel-supabase`.
 - Saat audit, worktree memuat `ATURAN.md` dan `progres.md` yang terhapus serta `Caddyfile` untracked. Jangan memulihkan dua file terhapus itu atau menimpa Caddyfile tanpa memeriksa perubahan pemiliknya. Jangan gunakan konteks VPS lama.
 - Isi `.env` tidak pernah dibaca. Jangan menaruh password, API key, `APP_KEY`, atau kredensial dalam dokumen ini.
 
@@ -43,7 +45,7 @@ Dokumen ini adalah sumber status untuk pekerjaan deploy lintas sesi. Pada awal s
 | 3. Tes lokal tanpa kredensial | Asisten | Selesai; tes lokal lulus, Docker image build dan HTTP `/up` lulus di GitHub Actions |
 | 4. Review, commit, dan push branch | Pengguna, dipandu asisten | Selesai; commit `0f7dc46` ada di remote |
 | 5. Buat proyek Supabase dan siapkan Storage/DB | Pengguna, dipandu asisten | Selesai menurut konfirmasi pengguna |
-| 6. Import repo dan isi environment Vercel | Pengguna, dipandu asisten | Aktif; belum dimulai di dashboard |
+| 6. Import repo dan isi environment Vercel | Pengguna, dipandu asisten | Aktif; project/branch/environment siap, deployment belum diverifikasi |
 | 7. Migrasi skema dan buat admin | Pengguna, dipandu asisten | Belum dimulai |
 | 8. Deploy preview dan uji aplikasi | Pengguna, dipandu asisten | Belum dimulai |
 | 9. Domain kustom (opsional) | Pengguna, dipandu asisten | Belum dimulai |
@@ -106,14 +108,14 @@ Jalankan dan catat hasil nyata dari:
 - [x] Buat **proyek Supabase baru khusus surat-rt-rw**, terpisah dari proyek aplikasi lain — pengguna mengonfirmasi proyek sudah dibuat.
 - [x] Pilih region dekat pengguna (Southeast Asia/Singapore tersedia sebagai `ap-southeast-1`; region tidak dapat diubah setelah proyek dibuat) dan periksa plan, pilihan, serta biaya yang tampil sebelum membuat proyek — pengguna sebelumnya memilih Singapore dan Free.
 - [x] Buat bucket dan setup S3 — pengguna melaporkan keduanya sudah dibuat.
-- [x] Pastikan bucket menggunakan access model **PRIVATE** — pengguna mengonfirmasi; nama bucket tidak disebut, jadi gunakan nama aktual saat mengisi `AWS_BUCKET`. Jika tersedia, periksa juga batas tipe JPG/JPEG/PNG/PDF dan ukuran 2 MB.
-- [x] Pastikan S3 Access Key ID dan Secret Access Key sudah dibuat dan disimpan langsung di password manager — pengguna mengonfirmasi. Jangan tempel di chat atau commit.
-- [ ] Saat mengisi Vercel, ambil project ref, Storage region, dan S3 endpoint dari Supabase dashboard; tidak perlu mengirimkannya ke chat.
+- [x] Pastikan bucket menggunakan access model **PRIVATE** — dashboard mengonfirmasi bucket `surat-rt-rw-attachments` private; batas ukuran 2 MB aktif dan filter MIME tidak dibatasi.
+- [x] Pastikan S3 Access Key ID dan Secret Access Key sudah dibuat — pasangan key dimasukkan sebagai Vercel Production Secrets. Karena secret dikirim melalui chat, rotasi setelah deploy.
+- [x] Ambil project ref, Storage region, dan S3 endpoint dari Supabase dashboard; masukkan ke Production environment Vercel tanpa mencatat key rahasia.
 - [x] Dari tombol **Connect**, ambil parameter koneksi dan jangan menebak host/user; pengguna mengonfirmasi detail transaction pooler sudah disimpan:
   - Transaction pooler port `6543` untuk runtime Vercel.
   - Session pooler port `5432` untuk migrasi bila direct connection tidak dapat digunakan.
 - [x] Simpan detail transaction pooler dan S3 keys di password manager/tempat aman — pengguna mengonfirmasi keduanya tersimpan; jangan kirim nilai rahasia ke chat.
-- [ ] Jangan mengaktifkan add-on berbayar seperti IPv4 tanpa persetujuan dan pemeriksaan biaya.
+- [x] Jangan mengaktifkan add-on berbayar seperti IPv4 tanpa persetujuan dan pemeriksaan biaya — tidak ada add-on yang diaktifkan.
 
 **Dokumentasi resmi yang diperiksa 2026-12-09:**
 [Regions](https://supabase.com/docs/guides/platform/regions) ·
@@ -124,24 +126,24 @@ Jalankan dan catat hasil nyata dari:
 
 ### Tahap 6 — Vercel: import dan environment (pengguna, dipandu asisten)
 
-- [ ] Import repo `bllakbr/surat-rt-rw` dari GitHub; beri izin repo jika diminta.
-- [ ] Atur branch `deploy/vercel-supabase` sebagai Production Branch sementara untuk pengujian.
-- [ ] Pilih Framework Preset **Container**. Container Runtime berstatus Beta dan menggunakan Active CPU pricing; tinjau biaya Vercel sebelum deploy.
-- [ ] Di **Settings → Functions**, pilih region dekat Supabase jika tersedia. Singapore adalah `sin1`; region default proyek baru adalah `iad1`.
-- [ ] Isi environment variables berikut di Vercel. Nilai rahasia hanya dimasukkan langsung di dashboard.
+- [x] Import repo `bllakbr/surat-rt-rw` dari GitHub.
+- [x] Atur branch `deploy/vercel-supabase` sebagai Production Branch.
+- [x] Pilih Framework Preset **Container**. Container Runtime berstatus Beta dan menggunakan Active CPU pricing; project dibuat pada Hobby.
+- [ ] Di **Settings → Functions**, pilih region dekat Supabase jika tersedia. Singapore adalah `sin1`; panel yang diperiksa tidak menampilkan pemilih region, sehingga konfigurasi dibiarkan pada default.
+- [x] Isi environment variables berikut di Vercel untuk Production. Nilai rahasia hanya dimasukkan langsung di dashboard.
 
 | Nama | Nilai / placeholder | Sumber | Wajib |
 |---|---|---|---|
 | `APP_NAME` | `Surat RT/RW` | Nama aplikasi | Ya |
 | `APP_ENV` | `production` | Nilai tetap | Ya |
 | `APP_DEBUG` | `false` | Nilai tetap | Ya |
-| `APP_URL` | `https://<domain-vercel>` | Domain deployment | Ya |
-| `APP_KEY` | `<hasil php artisan key:generate --show>` | Dibuat lokal dan dijaga privat | Ya |
+| `APP_URL` | `https://surat-rt-rw.vercel.app` | Domain project Vercel | Ya |
+| `APP_KEY` | `<secret baru>` | Dibuat dengan CSPRNG dan disimpan sebagai Vercel Secret | Ya |
 | `LOG_CHANNEL` | `stderr` | Nilai runtime container | Ya |
 | `DB_CONNECTION` | `pgsql` | Nilai tetap | Ya |
-| `DB_HOST` | `<host transaction pooler>` | Supabase → Connect | Ya |
+| `DB_HOST` | `aws-0-ap-southeast-1.pooler.supabase.com` | Supabase → Connect, transaction pooler | Ya |
 | `DB_PORT` | `6543` | Transaction pooler | Ya |
-| `DB_DATABASE` | `postgres` atau nilai dari Connect | Supabase → Connect | Ya |
+| `DB_DATABASE` | `postgres` | Supabase → Connect | Ya |
 | `DB_USERNAME` | `<username transaction pooler>` | Supabase → Connect | Ya |
 | `DB_PASSWORD` | `<password database>` | Saat membuat proyek Supabase | Ya |
 | `DB_SSLMODE` | `require` | Nilai koneksi aman | Ya |
@@ -151,15 +153,15 @@ Jalankan dan catat hasil nyata dari:
 | `FILESYSTEM_DISK` | `s3` | Nilai tetap | Ya |
 | `AWS_ACCESS_KEY_ID` | `<secret access key ID>` | Supabase Storage S3 settings | Ya |
 | `AWS_SECRET_ACCESS_KEY` | `<secret access key>` | Supabase Storage S3 settings | Ya |
-| `AWS_DEFAULT_REGION` | `<region>` | Supabase Storage S3 settings | Ya |
-| `AWS_BUCKET` | `surat-rt-rw-attachments` | Bucket yang dibuat | Ya |
-| `AWS_ENDPOINT` | `https://<project_ref>.storage.supabase.co/storage/v1/s3` | S3 settings/project ref | Ya |
+| `AWS_DEFAULT_REGION` | `ap-southeast-1` | Supabase Storage S3 settings | Ya |
+| `AWS_BUCKET` | `surat-rt-rw-attachments` | Supabase Storage | Ya |
+| `AWS_ENDPOINT` | `https://dymmyjxmgxlikadsxleb.storage.supabase.co/storage/v1/s3` | Supabase Storage S3 settings | Ya |
 | `AWS_USE_PATH_STYLE_ENDPOINT` | `true` | Nilai konfigurasi S3 | Ya |
 | `MAIL_MAILER` dan variabel `MAIL_*` | Nilai provider; atau `log` bila ditunda | Provider email | Opsional untuk deploy; perlu untuk reset email |
 
-- [ ] Set nilai rahasia sebagai **Secret** jika opsi itu tersedia; set variabel untuk **Production** dan **Preview** sesuai kebutuhan.
-- [ ] Jangan beri awalan `NEXT_PUBLIC_`/`VITE_` pada rahasia; jangan expose DB/storage credentials atau APP_KEY ke browser.
-- [ ] Ingat perubahan environment berlaku untuk deployment berikutnya; lakukan redeploy setelah perubahan.
+- [x] Set nilai rahasia sebagai **Secret** untuk environment **Production**.
+- [x] Jangan beri awalan `NEXT_PUBLIC_`/`VITE_` pada rahasia; DB/storage credentials dan APP_KEY tidak diekspos ke browser.
+- [x] Ingat perubahan environment berlaku untuk deployment berikutnya; deploy baru dari branch yang benar masih harus dipicu dan diverifikasi.
 
 **Dokumentasi resmi Vercel yang diperiksa 2026-12-09:**
 [Git deployments](https://vercel.com/docs/git) ·

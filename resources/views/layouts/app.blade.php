@@ -7,7 +7,8 @@
 
         <meta name="theme-color" content="#4f46e5">
         <title>{{ config('app.name', 'Surat RT/RW') }} - {{ trim($__env->yieldContent('title')) ?: 'Sistem Pelayanan Surat' }}</title>
-        <link rel="icon" href="{{ asset('favicon.ico') }}" type="image/x-icon">
+        <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
+        <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
 
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])

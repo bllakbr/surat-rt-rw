@@ -7,7 +7,7 @@ Dokumen ini adalah sumber status untuk pekerjaan deploy lintas sesi. Pada awal s
 - **Tahap aktif:** Tahap 5 — panduan pembuatan proyek Supabase; menunggu pengguna membuat proyek dan mengonfirmasi region/plan.
 - **Tahap terakhir selesai:** Tahap 4 — perubahan deployment dipilih, dites, di-commit, dan di-push ke `deploy/vercel-supabase`.
 - **Tahap berikutnya:** Pengguna membuat proyek Supabase khusus aplikasi, lalu menyiapkan bucket private dan mengambil detail koneksi tanpa membagikan secret. Tahap 3 smoke test container GitHub Actions masih berjalan.
-- **Batasan:** Belum ada deploy, proyek Supabase, perubahan dashboard, atau migrasi database. Workflow GitHub Actions sedang menjalankan container smoke test untuk commit `0f7dc46e6dbe9bceb335c6afe453a9994a3f53b5`. Perubahan non-deployment (konfigurasi/skill agen dan penghapusan file lama) tetap tidak di-stage dan tidak di-commit. Docker Desktop/WSL lokal belum tersedia dan virtualisasi firmware terdeteksi nonaktif.
+- **Batasan:** Belum ada deploy, proyek Supabase, perubahan dashboard, atau migrasi database. Workflow pertama gagal saat Composer mengunduh dependency karena image belum memiliki ekstensi `zip`; Dockerfile sudah diperbaiki pada commit `8beb67ae13d4a0e8020b79d74250122861551372`. GitHub Actions run `48321443465` untuk perbaikan tersebut masih berjalan. Perubahan non-deployment (konfigurasi/skill agen dan penghapusan file lama) tetap tidak di-stage dan tidak di-commit. Docker Desktop/WSL lokal belum tersedia dan virtualisasi firmware terdeteksi nonaktif.
 - **Persetujuan PHP:** Disetujui pengguna; `composer.json` sudah diselaraskan ke `^8.4`.
 - **Email:** Belum memilih provider. Mailer `log` tidak mengirim email reset password; provider bisa ditunda.
 - **Tes PDF:** Perlu persetujuan sebelum menambahkan tes pembuatan PDF.
@@ -21,6 +21,7 @@ Dokumen ini adalah sumber status untuk pekerjaan deploy lintas sesi. Pada awal s
 - **2026-12-09 — Pemeriksaan Docker.** `winget` tersedia, tetapi Docker Desktop dan WSL belum terpasang, serta firmware CPU melaporkan virtualisasi nonaktif. Pengguna meminta panduan BIOS/UEFI terlebih dahulu; belum ada instalasi atau perubahan sistem yang dilakukan.
 - **2026-12-09 — Alternatif Docker lokal.** Pengguna memilih GitHub Actions hosted Linux runner. Workflow `.github/workflows/container-smoke.yml` dibuat untuk membangun image dan memeriksa endpoint `/up` dengan environment palsu, tanpa kredensial eksternal. Belum dapat dieksekusi sampai branch `deploy/vercel-supabase` di-push dan workflow selesai.
 - **2026-12-09 — Tahap 4 selesai.** Atas persetujuan pengguna, 16 file deployment, tes terkait, dan progres di-stage secara selektif; perubahan konfigurasi/skill agen serta penghapusan `ATURAN.md` dan `progres.md` dibiarkan tidak ter-stage. `.env` dan `database/database.sqlite` terabaikan Git; `git diff --cached --check` lulus; dua feature test terkait lulus 6/6. Commit `0f7dc46e6dbe9bceb335c6afe453a9994a3f53b5` dibuat dan branch `deploy/vercel-supabase` berhasil di-push serta terverifikasi di remote. GitHub Actions run `48321019460` terdeteksi `in_progress`; hasil container smoke test belum diketahui.
+- **2026-12-09 — Perbaikan container CI.** Log run `48321019460` menunjukkan `composer install` gagal karena PHP image tidak memiliki `zip` atau `unzip`. Ekstensi `zip` ditambahkan ke daftar `install-php-extensions` di `Dockerfile`; commit `8beb67ae13d4a0e8020b79d74250122861551372` telah di-push. Run terbaru `48321443465` masih `in_progress`; build dan HTTP `/up` belum terkonfirmasi lulus.
 - **2026-12-09 — Persiapan Tahap 5.** Dokumentasi resmi Supabase terkini diperiksa: region Southeast Asia (Singapore, `ap-southeast-1`) tersedia dan region proyek tidak dapat diubah; proyek Free tercatat $0 dengan batas 2 proyek aktif dan pause setelah 1 minggu tidak aktif (periksa ulang harga/batas di dashboard sebelum membuat); bucket private adalah default; S3 access keys memberi akses penuh lintas bucket dan melewati RLS, sehingga hanya boleh dipakai server-side. Transaction pooler cocok untuk runtime serverless; ambil detail koneksi dari **Connect**, jangan menebak host/user. Lihat tautan resmi pada checklist Tahap 5.
 - Setup Laravel Boost juga dijalankan sesuai panduan repo; ini menambahkan dependency dev dan file aturan/skill untuk agen.
 - Saat audit, branch aktif `master`; branch `deploy/vercel-supabase` belum tersedia.
@@ -33,7 +34,7 @@ Dokumen ini adalah sumber status untuk pekerjaan deploy lintas sesi. Pada awal s
 |---|---|---|
 | 1. Audit & rencana | Asisten | Selesai |
 | 2. Siapkan file pada branch lokal | Asisten | Selesai |
-| 3. Tes lokal tanpa kredensial | Asisten | Validasi lokal lulus; container smoke test GitHub Actions sedang berjalan |
+| 3. Tes lokal tanpa kredensial | Asisten | Validasi lokal lulus; container smoke test setelah perbaikan sedang berjalan |
 | 4. Review, commit, dan push branch | Pengguna, dipandu asisten | Selesai; commit `0f7dc46` ada di remote |
 | 5. Buat proyek Supabase dan siapkan Storage/DB | Pengguna, dipandu asisten | Aktif; menunggu pengguna membuat proyek dan mengonfirmasi region/plan |
 | 6. Import repo dan isi environment Vercel | Pengguna, dipandu asisten | Belum dimulai |
@@ -81,8 +82,8 @@ Jalankan dan catat hasil nyata dari:
 - [x] `npm run build` — lulus setelah pemulihan dependency.
 - [x] `composer audit` — tidak ada advisori.
 - [x] `vendor/bin/pint --test`
-- [ ] `docker build` — dijadwalkan lewat GitHub Actions hosted Linux runner setelah push branch.
-- [ ] Jalankan container dengan environment palsu dan periksa HTTP `/up` — workflow GitHub Actions, tanpa database/storage nyata; menunggu push branch.
+- [ ] `docker build` — workflow GitHub Actions hosted Linux run `48321443465` sedang berjalan setelah perbaikan ekstensi `zip`.
+- [ ] Jalankan container dengan environment palsu dan periksa HTTP `/up` — workflow run yang sama; belum terkonfirmasi selesai.
 - [x] Laporkan tes yang lulus, gagal, atau belum dapat dijalankan tanpa mengklaim hasil yang tidak diuji.
 
 ### Tahap 4 — Review, commit, dan push (pengguna)

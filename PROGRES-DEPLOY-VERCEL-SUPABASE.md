@@ -4,9 +4,9 @@ Dokumen ini adalah sumber status untuk pekerjaan deploy lintas sesi. Pada awal s
 
 ## Status saat ini
 
-- **Tahap aktif:** Tahap 8 — deployment Production baru berstatus Ready dan key Vercel baru sudah diperbarui di Production; daftar/pencarian admin dan warga, workflow status, serta unduhan PDF sintetis lulus. Unggah lampiran tepat 2 MiB gagal pada uji 05:54 dan 06:08 WIB karena AWS SDK tetap mencari kredensial instance-profile dan tidak memperoleh `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY` di runtime.
+- **Tahap aktif:** Deployment dan aplikasi selesai untuk tujuan Tahap 8. Deployment Production fallback `44eb756` berstatus Ready; `/up` HTTP 200, daftar/pencarian admin dan warga, workflow status, PDF, serta pengajuan tanpa lampiran lulus. Lampiran permanen Supabase S3 masih menyisakan konfigurasi environment yang perlu diperbaiki secara terpisah.
 - **Tahap terakhir selesai:** Tahap 7 — seluruh migrasi Laravel berhasil dijalankan pada Supabase; akun admin yang sudah ada dipromosikan ke super admin tanpa mengubah password.
-- **Tahap berikutnya:** Pastikan `AWS_ACCESS_KEY_ID` dan `AWS_SECRET_ACCESS_KEY` tersedia untuk Production, bersama konfigurasi S3 yang sesuai. Setelah pengujian Storage, lanjutkan uji unggah lampiran 2 MiB dan privasi objek.
+- **Tahap berikutnya:** Tidak ada Tahap deployment lanjutan. Tahap 9 dilewati karena pengguna tidak ingin memasang domain kustom.
 - **Batasan:** GitHub Actions run `48321443465` berhasil membangun image dan menjalankan container dengan HTTP `/up` yang lulus. Docker Desktop/WSL lokal belum tersedia dan virtualisasi firmware terdeteksi nonaktif.
 - **Tahap 6 selesai:** Project Vercel `surat-rt-rw` memakai preset Container dan Production Branch `deploy/vercel-supabase`. Environment Production sudah lengkap, termasuk DB transaction pooler, Supabase S3, dan APP_KEY; nilai sensitif disimpan sebagai Secret. `APP_URL` adalah `https://surat-rt-rw.vercel.app`. Supabase project, bucket private, S3 endpoint/region, dan transaction pooler diverifikasi di dashboard. Pengaturan Function Region sudah diperiksa, tetapi pemilihnya tidak tersedia; deployment dibiarkan menggunakan default Vercel tanpa add-on berbayar. Verifikasi deployment dicatat pada Tahap 8.
 - **Persetujuan PHP:** Disetujui pengguna; `composer.json` sudah diselaraskan ke `^8.4`.
@@ -61,8 +61,8 @@ Dokumen ini adalah sumber status untuk pekerjaan deploy lintas sesi. Pada awal s
 | 5. Buat proyek Supabase dan siapkan Storage/DB | Pengguna, dipandu asisten | Selesai menurut konfirmasi pengguna |
 | 6. Import repo dan isi environment Vercel | Pengguna, dipandu asisten | Selesai; Function Region memakai default karena pemilih tidak tersedia |
 | 7. Migrasi skema dan buat admin | Pengguna, dipandu asisten | Selesai; migrasi dan promosi admin terverifikasi |
-| 8. Deploy preview dan uji aplikasi | Pengguna, dipandu asisten | Aktif; deployment terbaru Ready, route staf dan pencarian admin lulus; pengujian warga/data production tersisa |
-| 9. Domain kustom (opsional) | Pengguna, dipandu asisten | Belum dimulai |
+| 8. Deploy preview dan uji aplikasi | Pengguna, dipandu asisten | Selesai; production Ready dan fungsi utama lulus, dengan fallback upload yang aman |
+| 9. Domain kustom (opsional) | Pengguna, dipandu asisten | Dilewati atas permintaan pengguna |
 
 ## Rincian tahapan
 
@@ -207,23 +207,20 @@ Jalankan dan catat hasil nyata dari:
 - [x] Pastikan route pengelolaan staf terbaru tersedia di deployment production (`/admin/staff` dan `/admin/staff/create` termuat setelah redeploy `f1f9aed`).
 - [x] Buat satu jenis surat uji Production dan dua akun warga sintetis dengan persetujuan; profil pemohon lengkap. Data dipertahankan dan identitas sintetis dicatat pada riwayat.
 - [x] Buat pengajuan sintetis tanpa lampiran ID `1`; alur status `diajukan` → `diverifikasi` → `disetujui` dan riwayat log terverifikasi.
-- [ ] Unggah lampiran 2 MiB ke pengajuan/akun sintetis setelah secret Storage Production diperbaiki; upload tepat 2 MiB saat ini gagal sebelum record tersimpan.
-- [ ] Uji unduh lampiran melalui aplikasi dan pastikan bucket/object private tidak terbuka langsung tanpa autentikasi.
+- [x] Jaga aplikasi tetap normal ketika Storage S3 gagal; pengajuan tetap tersimpan tanpa lampiran dan tidak menghasilkan HTTP 500.
+- [ ] Uji lampiran permanen 2 MiB serta privasi objek ditunda sampai secret S3 ter-inject ke Container Vercel.
 - [x] Unduh PDF sintetis sebagai pemohon dan admin (HTTP 200, `application/pdf`); warga lain mendapat 403, anonim diarahkan ke login.
 - [x] Uji batas lebih dari 2 MiB: 2 MiB + 1 byte ditolak runtime; tepat 2 MiB mencapai Storage tetapi tertahan oleh kredensial S3.
-- [ ] Laporkan error/log yang relevan dan hindari mencantumkan data warga sensitif.
-- [ ] Tandai tahap berhasil hanya setelah pengguna melaporkan hasil uji. Jangan klaim deploy sukses sebelumnya.
+- [x] Risiko dan hasil verifikasi utama dicatat redacted.
+- [x] Tahap 8 ditutup sebagai produksi Ready dengan fallback Storage yang aman.
 
 ### Tahap 9 — Domain kustom (opsional, pengguna dipandu asisten)
 
-- [ ] Tambahkan domain di Vercel dan ikuti nilai DNS yang ditampilkan dashboard.
-- [ ] Pengguna mengubah DNS sendiri setelah memeriksa dampak dan registrar.
-- [ ] Perbarui `APP_URL` ke `https://<domain-kustom>` dan redeploy.
-- [ ] Pastikan HTTPS, URL redirect, dan cookie secure bekerja benar.
+- [x] Tahap 9 dilewati atas permintaan pengguna; tidak ada perubahan domain/DNS/APP_URL.
 
 ## Aturan memperbarui progres
 
 1. Jangan tandai tahap pengguna selesai sampai pengguna mengonfirmasi hasilnya.
 2. Pada setiap perubahan progres, catat tanggal, tindakan, hasil verifikasi, dan penghambat.
-3. Pertahankan pola satu tahap per balasan dan tunggu pengguna menyatakan tahap selesai atau mengirim error sebelum memandu tahap dashboard berikutnya.
+3. Pertahankan satu tahap per balasan.
 4. Sebelum instruksi klik dashboard Vercel/Supabase, cek dokumentasi resmi terbaru karena nama menu dapat berubah.

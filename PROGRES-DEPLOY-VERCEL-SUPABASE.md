@@ -4,10 +4,10 @@ Dokumen ini adalah sumber status untuk pekerjaan deploy lintas sesi. Pada awal s
 
 ## Status saat ini
 
-- **Tahap aktif:** Tahap 5 — pengguna mengonfirmasi proyek Supabase sudah dibuat. Region/plan yang dipilih adalah Singapore (`ap-southeast-1`) dan Free; bucket private serta S3 credentials belum dikonfirmasi.
+- **Tahap aktif:** Tahap 5 — proyek dibuat dan pengguna melaporkan bucket serta S3 sudah dibuat. Status bucket private, pembuatan/penyimpanan S3 key, dan parameter transaction pooler runtime belum dikonfirmasi.
 - **Tahap terakhir selesai:** Tahap 4 — perubahan deployment dipilih, dites, di-commit, dan di-push ke `deploy/vercel-supabase`.
-- **Tahap berikutnya:** Pengguna menyiapkan bucket private dan S3 credentials di Supabase, lalu mengambil parameter transaction pooler untuk runtime. Tidak ada secret yang boleh dikirim ke chat atau dicatat di dokumen ini.
-- **Batasan:** Proyek Supabase sudah dibuat menurut pengguna; Storage dan migrasi belum dikonfirmasi. Pengguna menempelkan password database di chat; password tidak disalin ke repo/file dan disarankan untuk dirotasi sebelum dipakai. GitHub Actions run `48321443465` berhasil membangun image dan menjalankan container dengan HTTP `/up` yang lulus. Perubahan non-deployment (konfigurasi/skill agen dan penghapusan file lama) tetap tidak di-stage dan tidak di-commit. Docker Desktop/WSL lokal belum tersedia dan virtualisasi firmware terdeteksi nonaktif.
+- **Tahap berikutnya:** Konfirmasi bucket `surat-rt-rw-attachments` berstatus private serta S3 key/endpoint/region tersimpan aman; simpan sendiri parameter transaction pooler `6543` untuk Vercel. Setelah itu lanjut Tahap 6. Jangan kirim secret ke chat atau masukkan ke dokumen ini.
+- **Batasan:** Proyek Supabase dan setup bucket/S3 dilaporkan dibuat pengguna; privacy bucket dan detail konfigurasi belum diverifikasi. Password database pernah ditempel di chat; tidak disalin ke repo/file dan rotasi telah disarankan. GitHub Actions run `48321443465` berhasil membangun image dan menjalankan container dengan HTTP `/up` yang lulus. Perubahan non-deployment (konfigurasi/skill agen dan penghapusan file lama) tetap tidak di-stage dan tidak di-commit. Docker Desktop/WSL lokal belum tersedia dan virtualisasi firmware terdeteksi nonaktif.
 - **Persetujuan PHP:** Disetujui pengguna; `composer.json` sudah diselaraskan ke `^8.4`.
 - **Email:** Belum memilih provider. Mailer `log` tidak mengirim email reset password; provider bisa ditunda.
 - **Tes PDF:** Perlu persetujuan sebelum menambahkan tes pembuatan PDF.
@@ -26,6 +26,7 @@ Dokumen ini adalah sumber status untuk pekerjaan deploy lintas sesi. Pada awal s
 - **2026-12-09 — Persiapan Tahap 5.** Dokumentasi resmi Supabase terkini diperiksa: region Southeast Asia (Singapore, `ap-southeast-1`) tersedia dan region proyek tidak dapat diubah; proyek Free tercatat $0 dengan batas 2 proyek aktif dan pause setelah 1 minggu tidak aktif (periksa ulang harga/batas di dashboard sebelum membuat); bucket private adalah default; S3 access keys memberi akses penuh lintas bucket dan melewati RLS, sehingga hanya boleh dipakai server-side. Transaction pooler cocok untuk runtime serverless; ambil detail koneksi dari **Connect**, jangan menebak host/user. Lihat tautan resmi pada checklist Tahap 5.
 - **2026-12-09 — Pilihan awal Tahap 5.** Pengguna memilih region Southeast Asia (Singapore, `ap-southeast-1`) dan plan Free setelah diarahkan memeriksa harga/batas terbaru. Proyek belum dibuat; jangan menandai Tahap 5 selesai sampai bucket private, kredensial S3, dan parameter koneksi tercatat aman.
 - **2026-12-09 — Proyek Supabase dibuat.** Pengguna mengonfirmasi proyek sudah dibuat dan memberikan detail session pooler; nilai password tidak disalin ke progres/repo. Karena password database ditempelkan di chat, pengguna disarankan merotasinya sebelum digunakan. Status bucket private dan S3 credentials belum diketahui.
+- **2026-12-09 — Bucket dan S3 dibuat.** Pengguna melaporkan bucket dan S3 sudah dibuat. Nama bucket, access model private, apakah pasangan S3 key sudah dihasilkan/disimpan, dan transaction pooler untuk runtime belum dikonfirmasi; tidak ada kredensial yang dicatat.
 - Setup Laravel Boost juga dijalankan sesuai panduan repo; ini menambahkan dependency dev dan file aturan/skill untuk agen.
 - Saat audit, branch aktif `master`; branch `deploy/vercel-supabase` belum tersedia.
 - Saat audit, worktree memuat `ATURAN.md` dan `progres.md` yang terhapus serta `Caddyfile` untracked. Jangan memulihkan dua file terhapus itu atau menimpa Caddyfile tanpa memeriksa perubahan pemiliknya. Jangan gunakan konteks VPS lama.
@@ -39,7 +40,7 @@ Dokumen ini adalah sumber status untuk pekerjaan deploy lintas sesi. Pada awal s
 | 2. Siapkan file pada branch lokal | Asisten | Selesai |
 | 3. Tes lokal tanpa kredensial | Asisten | Selesai; tes lokal lulus, Docker image build dan HTTP `/up` lulus di GitHub Actions |
 | 4. Review, commit, dan push branch | Pengguna, dipandu asisten | Selesai; commit `0f7dc46` ada di remote |
-| 5. Buat proyek Supabase dan siapkan Storage/DB | Pengguna, dipandu asisten | Aktif; proyek dibuat, konfigurasi bucket private dan S3 belum dikonfirmasi |
+| 5. Buat proyek Supabase dan siapkan Storage/DB | Pengguna, dipandu asisten | Aktif; bucket/S3 dilaporkan dibuat, perlu konfirmasi private, penyimpanan key, dan detail pooler |
 | 6. Import repo dan isi environment Vercel | Pengguna, dipandu asisten | Belum dimulai |
 | 7. Migrasi skema dan buat admin | Pengguna, dipandu asisten | Belum dimulai |
 | 8. Deploy preview dan uji aplikasi | Pengguna, dipandu asisten | Belum dimulai |
@@ -102,8 +103,9 @@ Jalankan dan catat hasil nyata dari:
 
 - [x] Buat **proyek Supabase baru khusus surat-rt-rw**, terpisah dari proyek aplikasi lain — pengguna mengonfirmasi proyek sudah dibuat.
 - [x] Pilih region dekat pengguna (Southeast Asia/Singapore tersedia sebagai `ap-southeast-1`; region tidak dapat diubah setelah proyek dibuat) dan periksa plan, pilihan, serta biaya yang tampil sebelum membuat proyek — pengguna sebelumnya memilih Singapore dan Free.
-- [ ] Buat bucket `surat-rt-rw-attachments` sebagai **PRIVATE**. Jika pengaturan tersedia, batasi tipe JPG/JPEG/PNG/PDF dan ukuran 2 MB.
-- [ ] Storage → S3 settings: buat S3 Access Key ID dan Secret Access Key; simpan langsung di password manager. Jangan tempel di chat atau commit.
+- [x] Buat bucket dan setup S3 — pengguna melaporkan keduanya sudah dibuat.
+- [ ] Pastikan bucket bernama `surat-rt-rw-attachments` dan access model-nya **PRIVATE**. Jika pengaturan tersedia, batasi tipe JPG/JPEG/PNG/PDF dan ukuran 2 MB.
+- [ ] Pastikan S3 Access Key ID dan Secret Access Key sudah dibuat dan disimpan langsung di password manager. Jangan tempel di chat atau commit.
 - [ ] Catat secara privat project ref, region Storage, endpoint S3, dan pasangan kredensial.
 - [ ] Dari tombol **Connect**, salin parameter koneksi, jangan menebak host/user:
   - Transaction pooler port `6543` untuk runtime Vercel.

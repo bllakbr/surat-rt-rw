@@ -1,0 +1,181 @@
+# Progres Deploy Laravel ke Vercel + Supabase
+
+Dokumen ini adalah sumber status untuk pekerjaan deploy lintas sesi. Pada awal sesi baru, baca file ini sebelum melanjutkan. Perbarui checklist hanya setelah pekerjaan atau hasilnya benar-benar dikonfirmasi.
+
+## Status saat ini
+
+- **Tahap aktif:** Tahap 4 — review lokal selesai sebagian; menunggu pengguna memilih perubahan yang akan dipublikasikan, lalu commit dan push branch.
+- **Tahap terakhir selesai:** Tahap 2 — menyiapkan file deploy di branch lokal `deploy/vercel-supabase`.
+- **Tahap berikutnya:** Setelah Tahap 4 selesai dan pengguna mengonfirmasi push, lanjut Tahap 5 untuk membuat proyek Supabase dan menyiapkan Storage/DB. Workflow GitHub Actions juga akan menjalankan build/boot smoke test container setelah push.
+- **Batasan:** Belum ada deploy, push, perubahan dashboard, atau migrasi database. Branch lokal benar (`deploy/vercel-supabase`), tetapi pemeriksaan remote belum menemukan branch tersebut di GitHub. Worktree memiliki perubahan tambahan (konfigurasi/skill agen dan penghapusan file lama) yang perlu dipilah sebelum publikasi. Docker Desktop/WSL lokal belum tersedia dan virtualisasi firmware terdeteksi nonaktif.
+- **Persetujuan PHP:** Disetujui pengguna; `composer.json` sudah diselaraskan ke `^8.4`.
+- **Email:** Belum memilih provider. Mailer `log` tidak mengirim email reset password; provider bisa ditunda.
+- **Tes PDF:** Perlu persetujuan sebelum menambahkan tes pembuatan PDF.
+
+### Riwayat yang sudah diverifikasi
+
+- **2026-12-09 — Tahap 1 selesai.** PHP lokal 8.4.27 dan Composer 2.11.1 tersedia; `composer check-platform-reqs --lock` berhasil. Kode dan dokumentasi resmi Vercel/Supabase diperiksa. Belum ada perubahan kode.
+- **2026-12-09 — Tahap 2 selesai.** Branch lokal `deploy/vercel-supabase` dibuat. File Docker/Container, Vercel, dan `.dockerignore` disiapkan; `Caddyfile` yang sudah ada dipakai tanpa diubah. Dependensi S3 ditambahkan, requirement PHP diubah ke `^8.4` setelah disetujui, serta konfigurasi PostgreSQL/S3/proxy dan pencarian disesuaikan. Tes terfokus lulus 6/6.
+- **2026-12-09 — Tahap 3 sebagian terverifikasi.** `composer install`, `composer check-platform-reqs --lock`, `composer audit`, `vendor/bin/pint --test`, `php artisan test` (31 tes), dan `npm run build` lulus. `npm ci` gagal dengan EPERM karena file native Vite sedang dikunci proses `npm run dev`; `npm install` memulihkan dependency dan build frontend lulus. Build dan boot HTTP Docker belum dijalankan karena Docker CLI tidak tersedia.
+- **2026-12-09 — Validasi frontend bersih.** Proses Vite tidak lagi berjalan; `npm ci` berhasil (129 paket ditambahkan, audit npm melaporkan 0 vulnerabilities), lalu `npm run build` lulus. Seluruh pemeriksaan lokal yang tersedia lulus; Docker build dan HTTP smoke test tetap menunggu push branch agar workflow GitHub Actions berjalan.
+- **2026-12-09 — Pemeriksaan Docker.** `winget` tersedia, tetapi Docker Desktop dan WSL belum terpasang, serta firmware CPU melaporkan virtualisasi nonaktif. Pengguna meminta panduan BIOS/UEFI terlebih dahulu; belum ada instalasi atau perubahan sistem yang dilakukan.
+- **2026-12-09 — Alternatif Docker lokal.** Pengguna memilih GitHub Actions hosted Linux runner. Workflow `.github/workflows/container-smoke.yml` dibuat untuk membangun image dan memeriksa endpoint `/up` dengan environment palsu, tanpa kredensial eksternal. Belum dapat dieksekusi sampai branch `deploy/vercel-supabase` di-push dan workflow selesai.
+- **2026-12-09 — Tahap 4, review lokal sebagian.** Branch aktif dikonfirmasi `deploy/vercel-supabase`; `git diff --stat` dan review perubahan deployment dilakukan; `git diff --check` lulus. `.env` dan `database/database.sqlite` terabaikan Git. `git ls-remote` tidak menampilkan branch `deploy/vercel-supabase`, sehingga branch belum terverifikasi ada di GitHub. Tidak ada file yang di-stage dan tidak ada commit/push; worktree juga memuat file konfigurasi/skill agen serta penghapusan `ATURAN.md` dan `progres.md` yang perlu dipilah oleh pengguna sebelum publikasi.
+- Setup Laravel Boost juga dijalankan sesuai panduan repo; ini menambahkan dependency dev dan file aturan/skill untuk agen.
+- Saat audit, branch aktif `master`; branch `deploy/vercel-supabase` belum tersedia.
+- Saat audit, worktree memuat `ATURAN.md` dan `progres.md` yang terhapus serta `Caddyfile` untracked. Jangan memulihkan dua file terhapus itu atau menimpa Caddyfile tanpa memeriksa perubahan pemiliknya. Jangan gunakan konteks VPS lama.
+- Isi `.env` tidak pernah dibaca. Jangan menaruh password, API key, `APP_KEY`, atau kredensial dalam dokumen ini.
+
+### Checklist ringkas
+
+| Tahap | Pemilik | Status |
+|---|---|---|
+| 1. Audit & rencana | Asisten | Selesai |
+| 2. Siapkan file pada branch lokal | Asisten | Selesai |
+| 3. Tes lokal tanpa kredensial | Asisten | Validasi lokal lulus; container smoke test menunggu push dan workflow GitHub Actions |
+| 4. Review, commit, dan push branch | Pengguna | Review lokal sebagian; pemilahan perubahan, commit, dan push menunggu pengguna |
+| 5. Buat proyek Supabase dan siapkan Storage/DB | Pengguna, dipandu asisten | Belum dimulai |
+| 6. Import repo dan isi environment Vercel | Pengguna, dipandu asisten | Belum dimulai |
+| 7. Migrasi skema dan buat admin | Pengguna, dipandu asisten | Belum dimulai |
+| 8. Deploy preview dan uji aplikasi | Pengguna, dipandu asisten | Belum dimulai |
+| 9. Domain kustom (opsional) | Pengguna, dipandu asisten | Belum dimulai |
+
+## Rincian tahapan
+
+### Tahap 1 — Audit & rencana
+
+- [x] Verifikasi konfigurasi aplikasi dan kebutuhan deployment.
+- [x] Periksa dokumentasi resmi Container Runtime Vercel, Supabase PostgreSQL pooler, dan Supabase S3.
+- [x] Catat risiko keamanan, state branch/worktree, dan file yang mungkin perlu diubah.
+- [x] Dapatkan persetujuan eksplisit untuk memulai Tahap 2.
+- [x] Konfirmasi perubahan `composer.json` PHP ke `^8.4` sebelum mengubahnya.
+- [x] Tanyakan provider email atau tandai email sebagai ditunda — provider ditunda; mailer tetap `log`.
+- [ ] Pastikan persetujuan tes PDF.
+
+**Temuan penting:** Container Runtime Vercel berstatus Beta. Dokumentasi yang diperiksa tidak memastikan batas body request 4,5 MB secara eksplisit; upload lampiran harus diuji di preview. Supabase S3 access key melewati RLS dan hanya boleh menjadi secret server-side.
+
+### Tahap 2 — Siapkan file pada branch lokal (asisten)
+
+- [x] Buat branch lokal `deploy/vercel-supabase`; tidak melakukan push.
+- [x] Pertahankan perubahan worktree yang sudah ada dan tidak memulihkan file lama VPS.
+- [x] Siapkan `Dockerfile` berbasis FrankenPHP/PHP 8.4, `vercel.json`, dan `.dockerignore`.
+- [x] Periksa dan gunakan `Caddyfile` yang sudah ada tanpa menimpanya.
+- [x] Tambahkan `league/flysystem-aws-s3-v3` melalui Composer.
+- [x] Selaraskan requirement PHP `composer.json` dan lock setelah mendapat persetujuan.
+- [x] Sesuaikan `config/database.php` untuk PostgreSQL Supabase, SSL, dan emulate prepares transaction pooler.
+- [x] Sesuaikan disk S3 di `config/filesystems.php`; operasi storage melempar dan melaporkan kegagalan.
+- [x] Atur trusted proxies di `bootstrap/app.php` untuk reverse proxy Vercel.
+- [x] Ganti operator pencarian `like` menjadi `ilike` pada pencarian warga/admin saja.
+- [x] Perbarui `.env.example` dengan nama variabel dan placeholder aman saja; tidak ada kredensial.
+- [x] Pertahankan auth Breeze, role, policy, alur aplikasi, migrations, dan SQLite tes.
+- [x] Tambah tes terfokus untuk autentikasi/akses warga dan admin, pengajuan, upload/download dengan `Storage::fake`, dan perubahan status/log. Tidak menambah tes PDF karena belum disetujui.
+
+### Tahap 3 — Tes lokal tanpa kredensial (asisten)
+
+Jalankan dan catat hasil nyata dari:
+
+- [x] PHP 8.4: `composer install`
+- [x] `php artisan test` — 31 tes lulus.
+- [x] `npm ci` — clean install lulus (129 paket; audit npm 0 vulnerabilities).
+- [x] `npm run build` — lulus setelah pemulihan dependency.
+- [x] `composer audit` — tidak ada advisori.
+- [x] `vendor/bin/pint --test`
+- [ ] `docker build` — dijadwalkan lewat GitHub Actions hosted Linux runner setelah push branch.
+- [ ] Jalankan container dengan environment palsu dan periksa HTTP `/up` — workflow GitHub Actions, tanpa database/storage nyata; menunggu push branch.
+- [x] Laporkan tes yang lulus, gagal, atau belum dapat dijalankan tanpa mengklaim hasil yang tidak diuji.
+
+### Tahap 4 — Review, commit, dan push (pengguna)
+
+- [x] Tinjau perubahan deployment dan `git diff --stat`; `git diff --check` lulus.
+- [x] Pastikan branch aktif dengan `git branch --show-current` (`deploy/vercel-supabase`); `.env` dan `database/database.sqlite` terabaikan Git.
+- [ ] Pastikan perubahan yang akan dipublikasikan hanya yang diinginkan. Worktree memuat konfigurasi/skill agen tambahan serta penghapusan `ATURAN.md` dan `progres.md`; tinjau sebelum staging.
+- [ ] Stage file secara selektif; jangan ikut memasukkan `.env`, rahasia, file database lokal, atau perubahan worktree yang tidak terkait.
+- [ ] Commit dan push branch `deploy/vercel-supabase` sendiri. Asisten tidak melakukan commit atau push.
+- [ ] Pastikan branch yang tampil di GitHub adalah `deploy/vercel-supabase`, bukan `master`.
+
+### Tahap 5 — Supabase: proyek, bucket, dan koneksi (pengguna, dipandu asisten)
+
+- [ ] Buat **proyek Supabase baru khusus surat-rt-rw**, terpisah dari proyek aplikasi lain.
+- [ ] Pilih region dekat pengguna (pertimbangkan Singapura) dan periksa pilihan/biaya yang tampil sebelum membuat proyek.
+- [ ] Buat bucket `surat-rt-rw-attachments` sebagai **PRIVATE**. Jika pengaturan tersedia, batasi tipe JPG/JPEG/PNG/PDF dan ukuran 2 MB.
+- [ ] Storage → S3 settings: buat S3 Access Key ID dan Secret Access Key; simpan langsung di password manager. Jangan tempel di chat atau commit.
+- [ ] Catat secara privat project ref, region Storage, endpoint S3, dan pasangan kredensial.
+- [ ] Dari tombol **Connect**, salin parameter koneksi, jangan menebak host/user:
+  - Transaction pooler port `6543` untuk runtime Vercel.
+  - Session pooler port `5432` untuk migrasi bila direct connection tidak dapat digunakan.
+- [ ] Simpan host, port, database, username, password, region, project ref, dan endpoint di password manager/tempat aman.
+- [ ] Jangan mengaktifkan add-on berbayar seperti IPv4 tanpa persetujuan dan pemeriksaan biaya.
+
+### Tahap 6 — Vercel: import dan environment (pengguna, dipandu asisten)
+
+- [ ] Import repo `bllakbr/surat-rt-rw` dari GitHub; beri izin repo jika diminta.
+- [ ] Atur branch `deploy/vercel-supabase` sebagai Production Branch sementara untuk pengujian.
+- [ ] Pilih Framework Preset **Container** sesuai dokumentasi/tampilan dashboard terbaru; atur region runtime dekat Supabase jika pilihan tersedia.
+- [ ] Isi environment variables berikut di Vercel. Nilai rahasia hanya dimasukkan langsung di dashboard.
+
+| Nama | Nilai / placeholder | Sumber | Wajib |
+|---|---|---|---|
+| `APP_NAME` | `Surat RT/RW` | Nama aplikasi | Ya |
+| `APP_ENV` | `production` | Nilai tetap | Ya |
+| `APP_DEBUG` | `false` | Nilai tetap | Ya |
+| `APP_URL` | `https://<domain-vercel>` | Domain deployment | Ya |
+| `APP_KEY` | `<hasil php artisan key:generate --show>` | Dibuat lokal dan dijaga privat | Ya |
+| `LOG_CHANNEL` | `stderr` | Nilai runtime container | Ya |
+| `DB_CONNECTION` | `pgsql` | Nilai tetap | Ya |
+| `DB_HOST` | `<host transaction pooler>` | Supabase → Connect | Ya |
+| `DB_PORT` | `6543` | Transaction pooler | Ya |
+| `DB_DATABASE` | `postgres` atau nilai dari Connect | Supabase → Connect | Ya |
+| `DB_USERNAME` | `<username transaction pooler>` | Supabase → Connect | Ya |
+| `DB_PASSWORD` | `<password database>` | Saat membuat proyek Supabase | Ya |
+| `DB_SSLMODE` | `require` | Nilai koneksi aman | Ya |
+| `SESSION_DRIVER` | `database` | Nilai tetap | Ya |
+| `CACHE_STORE` | `database` | Nilai tetap | Ya |
+| `QUEUE_CONNECTION` | `sync` | Nilai runtime | Ya |
+| `FILESYSTEM_DISK` | `s3` | Nilai tetap | Ya |
+| `AWS_ACCESS_KEY_ID` | `<secret access key ID>` | Supabase Storage S3 settings | Ya |
+| `AWS_SECRET_ACCESS_KEY` | `<secret access key>` | Supabase Storage S3 settings | Ya |
+| `AWS_DEFAULT_REGION` | `<region>` | Supabase Storage S3 settings | Ya |
+| `AWS_BUCKET` | `surat-rt-rw-attachments` | Bucket yang dibuat | Ya |
+| `AWS_ENDPOINT` | `https://<project_ref>.storage.supabase.co/storage/v1/s3` | S3 settings/project ref | Ya |
+| `AWS_USE_PATH_STYLE_ENDPOINT` | `true` | Nilai konfigurasi S3 | Ya |
+| `MAIL_MAILER` dan variabel `MAIL_*` | Nilai provider; atau `log` bila ditunda | Provider email | Opsional untuk deploy; perlu untuk reset email |
+
+- [ ] Tandai nilai sensitif sebagai Sensitive jika tersedia.
+- [ ] Jangan beri awalan `NEXT_PUBLIC_`/`VITE_` pada rahasia; jangan expose DB/storage credentials atau APP_KEY ke browser.
+- [ ] Ingat perubahan environment berlaku untuk deployment berikutnya; lakukan redeploy setelah perubahan.
+
+### Tahap 7 — Migrasi skema dan akun admin (pengguna, dipandu asisten)
+
+- [ ] Buat file environment migrasi sementara yang tidak di-commit dan menggunakan **session pooler port 5432** (atau direct sesuai konektivitas yang tersedia).
+- [ ] Verifikasi file sementara diabaikan Git dan tidak berisi nilai yang dibagikan ke chat.
+- [ ] Jalankan hanya `php artisan migrate --env=migrate --force` (sesuaikan sintaks `--env` dengan perintah yang dipandu).
+- [ ] Jangan jalankan `migrate:fresh`, `db:wipe`, atau seeder demo pada database ini.
+- [ ] Isi `SEED_ADMIN_EMAIL` dan `SEED_ADMIN_PASSWORD` secara privat; password minimal 16 karakter.
+- [ ] Jalankan hanya `AdminSeeder`, bukan seeder demo.
+- [ ] Hapus file environment sementara setelah migrasi dan seeding terverifikasi.
+- [ ] Jika PHP 8.4 tidak tersedia lokal, gunakan Docker dengan image PHP 8.4 tanpa memasukkan kredensial ke image atau command yang tersimpan.
+
+### Tahap 8 — Deploy preview dan uji (pengguna, dipandu asisten)
+
+- [ ] Picu deployment preview dan tinjau Build Logs serta Runtime Logs.
+- [ ] Uji login admin; pendaftaran/login warga; lengkapi profil; buat pengajuan dengan lampiran.
+- [ ] Uji unduh lampiran melalui aplikasi dan pastikan bucket/object tidak terbuka langsung tanpa autentikasi.
+- [ ] Uji status `diajukan` → `diverifikasi` → `disetujui`, log status, dan unduh PDF.
+- [ ] Pastikan anonim dan warga lain tidak dapat membuka lampiran/PDF milik warga lain.
+- [ ] Uji unggah lampiran 2 MB dan batas request di deployment yang sebenarnya.
+- [ ] Laporkan error/log secara redacted; jangan mengirim token, password, data NIK, alamat, atau dokumen warga ke chat.
+- [ ] Tandai tahap berhasil hanya setelah pengguna melaporkan hasil uji. Jangan klaim deploy sukses sebelumnya.
+
+### Tahap 9 — Domain kustom (opsional, pengguna dipandu asisten)
+
+- [ ] Tambahkan domain di Vercel dan ikuti nilai DNS yang ditampilkan dashboard.
+- [ ] Pengguna mengubah DNS sendiri setelah memeriksa dampak dan registrar.
+- [ ] Perbarui `APP_URL` ke `https://<domain-kustom>` dan redeploy.
+- [ ] Pastikan HTTPS, URL redirect, dan cookie secure bekerja benar.
+
+## Aturan memperbarui progres
+
+1. Jangan tandai tahap pengguna selesai sampai pengguna mengonfirmasi hasilnya.
+2. Pada setiap perubahan progres, catat tanggal, tindakan, hasil verifikasi, dan penghambat; jangan mencatat secret.
+3. Pertahankan pola satu tahap per balasan dan tunggu pengguna menyatakan tahap selesai atau mengirim error sebelum memandu tahap dashboard berikutnya.
+4. Sebelum instruksi klik dashboard Vercel/Supabase, cek dokumentasi resmi terbaru karena nama menu dapat berubah.

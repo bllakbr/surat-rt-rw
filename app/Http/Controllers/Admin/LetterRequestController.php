@@ -6,10 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdateLetterStatusRequest;
 use App\Models\LetterRequest;
 use App\Models\LetterType;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class LetterRequestController extends Controller
 {
@@ -20,12 +22,12 @@ class LetterRequestController extends Controller
         if ($request->filled('search')) {
             $search = trim($request->input('search'));
             $query->where(function ($q) use ($search) {
-                $q->where('letter_number', 'like', "%{$search}%")
-                  ->orWhere('purpose', 'like', "%{$search}%")
-                  ->orWhereHas('user', function ($uq) use ($search) {
-                      $uq->where('name', 'like', "%{$search}%")
-                         ->orWhere('nik', 'like', "%{$search}%");
-                  });
+                $q->where('letter_number', 'ilike', "%{$search}%")
+                    ->orWhere('purpose', 'ilike', "%{$search}%")
+                    ->orWhereHas('user', function ($uq) use ($search) {
+                        $uq->where('name', 'ilike', "%{$search}%")
+                            ->orWhere('nik', 'ilike', "%{$search}%");
+                    });
             });
         }
 
@@ -61,7 +63,7 @@ class LetterRequestController extends Controller
         Gate::authorize('process', $letterRequest);
 
         $newStatus = $request->validated('status');
-        $note      = $request->validated('admin_note');
+        $note = $request->validated('admin_note');
 
         if (! $letterRequest->canTransitionTo($newStatus)) {
             return back()->with('error', 'Perubahan status tersebut tidak diizinkan.');
@@ -91,8 +93,8 @@ class LetterRequestController extends Controller
             // forceCreate: kolom log diisi langsung oleh sistem, bukan dari form
             $letterRequest->requestLogs()->forceCreate([
                 'user_id' => $request->user()->id,
-                'status'  => $newStatus,
-                'note'    => $note,
+                'status' => $newStatus,
+                'note' => $note,
             ]);
         });
 
@@ -119,9 +121,9 @@ class LetterRequestController extends Controller
 
         $letterRequest->load(['user', 'letterType']);
 
-        $filename = 'surat-' . \Illuminate\Support\Str::slug($letterRequest->letterType->name) . '-' . str_replace('/', '-', $letterRequest->letter_number) . '.pdf';
+        $filename = 'surat-'.Str::slug($letterRequest->letterType->name).'-'.str_replace('/', '-', $letterRequest->letter_number).'.pdf';
 
-        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('letters.template', compact('letterRequest'));
+        $pdf = Pdf::loadView('letters.template', compact('letterRequest'));
 
         return $pdf->stream($filename);
     }

@@ -1,0 +1,70 @@
+name: Container smoke test
+
+on:
+  push:
+    branches:
+      - deploy/vercel-supabase
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  container-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Build container image
+        run: docker build --tag surat-rt-rw:smoke .
+
+      - name: Start container and check health endpoint
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          container_name="surat-rt-rw-smoke-${GITHUB_RUN_ID}"
+          cleanup() {
+            docker logs "$container_name" || true
+            docker rm --force "$container_name" >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+
+          docker run --detach \
+            --name "$container_name" \
+            --publish 127.0.0.1:8080:80 \
+            --env APP_ENV=production \
+            --env APP_DEBUG=false \
+            --env APP_KEY=base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
+            --env APP_URL=http://127.0.0.1:8080 \
+            --env DB_CONNECTION=pgsql \
+            --env DB_HOST=127.0.0.1 \
+            --env DB_PORT=6543 \
+            --env DB_DATABASE=postgres \
+            --env DB_USERNAME=smoke-test \
+            --env DB_PASSWORD=dummy-not-a-secret \
+            --env DB_SSLMODE=require \
+            --env SESSION_DRIVER=file \
+            --env CACHE_STORE=file \
+            --env QUEUE_CONNECTION=sync \
+            --env FILESYSTEM_DISK=local \
+            surat-rt-rw:smoke
+
+          for attempt in {1..30}; do
+            if curl --silent --show-error --fail http://127.0.0.1:8080/up; then
+              exit 0
+            fi
+
+            if [ "$(docker inspect --format='{{.State.Running}}' "$container_name")" != "true" ]; then
+              echo "Container stopped before its health endpoint became ready." >&2
+              exit 1
+            fi
+
+            sleep 2
+          done
+
+          echo "Health endpoint did not become ready in time." >&2
+          exit 1

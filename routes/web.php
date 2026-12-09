@@ -1,34 +1,44 @@
 <?php
 
-use App\Http\Controllers\Admin\LetterTypeController;
-use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\Warga\LetterRequestController;
-use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Admin\LetterRequestController as AdminLetterRequestController;
+use App\Http\Controllers\Admin\LetterTypeController;
+use App\Http\Controllers\Admin\StaffController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Warga\LetterRequestController;
 use Illuminate\Support\Facades\Route;
-
 
 Route::get('/', function () {
     return view('welcome');
 });
 
 Route::get('/dashboard', DashboardController::class)
-    ->middleware(['auth', 'verified'])
+    ->middleware(['auth', 'active', 'verified'])
     ->name('dashboard');
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
 // ===== ADMIN =====
-Route::middleware(['auth', 'role:admin'])
+Route::middleware(['auth', 'active', 'role:admin'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
+        Route::get('staff', [StaffController::class, 'index'])->name('staff.index');
+        Route::get('staff/create', [StaffController::class, 'create'])->name('staff.create');
+        Route::post('staff/promote', [StaffController::class, 'promote'])->name('staff.promote');
+        Route::post('staff/invite', [StaffController::class, 'invite'])->name('staff.invite');
+        Route::post('staff/{user}/invite', [StaffController::class, 'resendInvitation'])->name('staff.resend-invitation');
+        Route::patch('staff/{user}/position', [StaffController::class, 'updatePosition'])->name('staff.position');
+        Route::patch('staff/{user}/activate', [StaffController::class, 'activate'])->name('staff.activate');
+        Route::patch('staff/{user}/deactivate', [StaffController::class, 'deactivate'])->name('staff.deactivate');
+        Route::patch('staff/{user}/demote', [StaffController::class, 'demote'])->name('staff.demote');
+
         Route::resource('letter-types', LetterTypeController::class)->except('show');
-        
+
         Route::get('letter-requests/{letterRequest}/attachment', [AdminLetterRequestController::class, 'attachment'])
             ->name('letter-requests.attachment');
 
@@ -40,10 +50,10 @@ Route::middleware(['auth', 'role:admin'])
 
         Route::patch('letter-requests/{letterRequest}/status', [AdminLetterRequestController::class, 'updateStatus'])
             ->name('letter-requests.status');
-});
+    });
 
 // ===== WARGA =====
-Route::middleware(['auth', 'role:warga'])
+Route::middleware(['auth', 'active', 'role:warga'])
     ->prefix('warga')
     ->name('warga.')
     ->group(function () {

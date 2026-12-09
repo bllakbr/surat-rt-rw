@@ -157,7 +157,9 @@ Jalankan dan catat hasil nyata dari:
 | `AWS_BUCKET` | `surat-rt-rw-attachments` | Supabase Storage | Ya |
 | `AWS_ENDPOINT` | `https://dymmyjxmgxlikadsxleb.storage.supabase.co/storage/v1/s3` | Supabase Storage S3 settings | Ya |
 | `AWS_USE_PATH_STYLE_ENDPOINT` | `true` | Nilai konfigurasi S3 | Ya |
-| `MAIL_MAILER` dan variabel `MAIL_*` | Nilai provider; atau `log` bila ditunda | Provider email | Opsional untuk deploy; perlu untuk reset email |
+| `MAIL_MAILER` dan variabel `MAIL_*` | Nilai provider; atau `log` bila ditunda | Provider email | Wajib untuk mengirim undangan pengurus dan email reset |
+| `ADMIN_EMAIL` | `<email super admin>` | Akun yang dibuat oleh `AdminSeeder` | Ya untuk seeding admin |
+| `SEED_ADMIN_PASSWORD` | `<password awal minimal 16 karakter>` | Rahasia akun super admin | Ya untuk seeding admin |
 
 - [x] Set nilai rahasia sebagai **Secret** untuk environment **Production**.
 - [x] Jangan beri awalan `NEXT_PUBLIC_`/`VITE_` pada rahasia; DB/storage credentials dan APP_KEY tidak diekspos ke browser.
@@ -177,7 +179,7 @@ Jalankan dan catat hasil nyata dari:
 - [ ] Verifikasi file sementara diabaikan Git dan tidak berisi nilai yang dibagikan ke chat.
 - [ ] Jalankan hanya `php artisan migrate --env=migrate --force` (sesuaikan sintaks `--env` dengan perintah yang dipandu).
 - [ ] Jangan jalankan `migrate:fresh`, `db:wipe`, atau seeder demo pada database ini.
-- [ ] Isi `SEED_ADMIN_EMAIL` dan `SEED_ADMIN_PASSWORD` secara privat; password minimal 16 karakter.
+- [ ] Isi `ADMIN_EMAIL` dan `SEED_ADMIN_PASSWORD` secara privat; `SEED_ADMIN_EMAIL` masih didukung sebagai fallback.
 - [ ] Jalankan hanya `AdminSeeder`, bukan seeder demo.
 - [ ] Hapus file environment sementara setelah migrasi dan seeding terverifikasi.
 - [ ] Jika PHP 8.4 tidak tersedia lokal, gunakan Docker dengan image PHP 8.4 tanpa memasukkan kredensial ke image atau command yang tersimpan.

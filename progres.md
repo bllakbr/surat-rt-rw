@@ -30,7 +30,7 @@ Catatan diperbarui: 9 Desember 2026.
 
 1. Periksa konfigurasi `.env` di VPS secara privat. Pastikan `APP_ENV=production` dan `APP_DEBUG=false`; jangan pernah mengunggah `.env`.
 2. Segera ganti password admin VPS. Jika akun/data demo lama pernah dibuat, hapus atau ganti datanya secara aman di database production. Perubahan seeder tidak menghapus data yang sudah tersimpan.
-3. Jika perlu membuat admin melalui seeder, isi `SEED_ADMIN_EMAIL` dan `SEED_ADMIN_PASSWORD` secara privat di server, segarkan config cache, lalu jalankan `php artisan db:seed --class=AdminSeeder --force`. Jangan aktifkan `SEED_DEMO_DATA` di production.
+3. Untuk membuat super admin awal melalui seeder, isi `ADMIN_EMAIL` dan `SEED_ADMIN_PASSWORD` secara privat di server (password minimal 16 karakter), segarkan config cache, lalu jalankan `php artisan db:seed --class=AdminSeeder --force`. `SEED_ADMIN_EMAIL` masih didukung sebagai fallback. Setelah itu, pengurus dapat dikelola melalui menu **Pengurus**. Jangan aktifkan `SEED_DEMO_DATA` di production.
 4. Tinjau perubahan lokal, lalu commit dan push ke GitHub. Setelah itu deploy dan pastikan akun/integrasi deploy milik teman tetap punya akses repository.
 5. Commit lama yang sudah dipush tetap berisi versi kode sebelumnya. Jika data pribadi di versi lama benar-benar nyata, koordinasikan pembersihan riwayat Git dengan pemilik/deployer; rotasi password tetap wajib.
 6. Setelah perubahan di-push dan dideploy, uji login, proses surat, dan deploy berikutnya.

@@ -96,4 +96,19 @@ class ProfileTest extends TestCase
 
         $this->assertNotNull($user->fresh());
     }
+
+    public function test_admin_account_cannot_be_permanently_deleted(): void
+    {
+        $admin = User::factory()->create([
+            'role' => User::ROLE_ADMIN,
+            'is_super_admin' => true,
+        ]);
+
+        $this->actingAs($admin)
+            ->delete('/profile', ['password' => 'password'])
+            ->assertForbidden()
+            ->assertSee('Akun pengurus tidak dapat dihapus permanen');
+
+        $this->assertModelExists($admin->fresh());
+    }
 }

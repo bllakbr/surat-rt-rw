@@ -18,7 +18,7 @@
                 <!-- Link menu (layar lebar) -->
                 <div class="hidden space-x-8 sm:-my-px sm:ms-10 sm:flex">
                     <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
-                        Dashboard
+                        Beranda
                     </x-nav-link>
 
                     @if (auth()->user()->isAdmin())
@@ -28,6 +28,9 @@
                         </x-nav-link>
                         <x-nav-link :href="route('admin.letter-requests.index')" :active="request()->routeIs('admin.letter-requests.*')">
                             Pengajuan
+                        </x-nav-link>
+                        <x-nav-link :href="route('admin.staff.index')" :active="request()->routeIs('admin.staff.*')">
+                            Pengurus
                         </x-nav-link>
                     @else
                         {{-- [MENU WARGA] link khusus warga ditambahkan di bawah ini --}}
@@ -97,7 +100,7 @@
     <div :class="{'block': open, 'hidden': ! open}" class="hidden sm:hidden">
         <div class="pt-2 pb-3 space-y-1">
             <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
-                Dashboard
+                Beranda
             </x-responsive-nav-link>
 
             @if (auth()->user()->isAdmin())
@@ -107,6 +110,9 @@
                 </x-responsive-nav-link>
                 <x-responsive-nav-link :href="route('admin.letter-requests.index')" :active="request()->routeIs('admin.letter-requests.*')">
                     Pengajuan
+                </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('admin.staff.index')" :active="request()->routeIs('admin.staff.*')">
+                    Pengurus
                 </x-responsive-nav-link>
             @else
                 {{-- [MENU WARGA - LAYAR KECIL] link khusus warga ditambahkan di bawah ini --}}

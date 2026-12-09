@@ -4,9 +4,9 @@ Dokumen ini adalah sumber status untuk pekerjaan deploy lintas sesi. Pada awal s
 
 ## Status saat ini
 
-- **Tahap aktif:** Tahap 8 — deployment Production `7f50eff` berstatus Ready; daftar/pencarian admin dan warga, workflow status, serta unduhan PDF sintetis lulus. Unggah lampiran masih gagal karena AWS SDK tidak memperoleh kredensial S3 di runtime.
+- **Tahap aktif:** Tahap 8 — deployment Production baru berstatus Ready dan key Vercel baru sudah diperbarui di Production; daftar/pencarian admin dan warga, workflow status, serta unduhan PDF sintetis lulus. Unggah lampiran tepat 2 MiB gagal pada uji 05:54 dan 06:08 WIB karena AWS SDK tetap mencari kredensial instance-profile dan tidak memperoleh `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY` di runtime.
 - **Tahap terakhir selesai:** Tahap 7 — seluruh migrasi Laravel berhasil dijalankan pada Supabase; akun admin yang sudah ada dipromosikan ke super admin tanpa mengubah password.
-- **Tahap berikutnya:** Pastikan secret `AWS_ACCESS_KEY_ID` dan `AWS_SECRET_ACCESS_KEY` yang benar tersedia untuk Production, bersama konfigurasi S3 yang sesuai, lalu redeploy. Jangan mengirim nilainya melalui chat. Setelah itu, ulangi unggah lampiran 2 MiB dan lanjutkan uji privasi objek.
+- **Tahap berikutnya:** Pastikan secret `AWS_ACCESS_KEY_ID` dan `AWS_SECRET_ACCESS_KEY` yang benar tersedia untuk Production, bersama konfigurasi S3 yang sesuai, lalu redeploy. Nilai rahasia boleh dikirim melalui chat atas persetujuan pengguna untuk diproses langsung. Setelah itu, ulangi unggah lampiran 2 MiB dan lanjutkan uji privasi objek.
 - **Batasan:** Password database dan S3 secret sempat dikirim melalui chat; keduanya hanya dimasukkan ke Vercel Production Secrets, tidak disalin ke repo/progres, dan perlu dirotasi setelah deploy. GitHub Actions run `48321443465` berhasil membangun image dan menjalankan container dengan HTTP `/up` yang lulus. Perubahan non-deployment (konfigurasi/skill agen dan penghapusan file lama) tetap tidak di-stage dan tidak di-commit. Docker Desktop/WSL lokal belum tersedia dan virtualisasi firmware terdeteksi nonaktif.
 - **Tahap 6 selesai:** Project Vercel `surat-rt-rw` memakai preset Container dan Production Branch `deploy/vercel-supabase`. Environment Production sudah lengkap, termasuk DB transaction pooler, Supabase S3, dan APP_KEY; nilai sensitif disimpan sebagai Secret. `APP_URL` adalah `https://surat-rt-rw.vercel.app`. Supabase project, bucket private, S3 endpoint/region, dan transaction pooler diverifikasi di dashboard. Pengaturan Function Region sudah diperiksa, tetapi pemilihnya tidak tersedia; deployment dibiarkan menggunakan default Vercel tanpa add-on berbayar. Verifikasi deployment dicatat pada Tahap 8.
 - **Persetujuan PHP:** Disetujui pengguna; `composer.json` sudah diselaraskan ke `^8.4`.
@@ -40,10 +40,12 @@ Dokumen ini adalah sumber status untuk pekerjaan deploy lintas sesi. Pada awal s
 - **2026-12-10 — Tahap 8: data uji dan temuan warga.** Setelah mendapat persetujuan untuk membuat data sintetis dan mempertahankannya, ditambahkan jenis surat aktif `UJI TAHAP 8 - JANGAN DIPAKAI` (deskripsi menandai data uji) karena Production belum memiliki jenis surat. Dibuat akun `Warga Uji Tahap 8 Pemohon` (`stage8-warga-pemohon-20261210-052015@example.com`) dengan profil sintetis lengkap, serta akun `Warga Uji Tahap 8 Akses Lain` (`stage8-warga-akses-20261210-052015@example.com`) untuk uji isolasi. Sandi, NIK, nomor HP, dan alamat tidak dicatat. Belum ada pengajuan/lampiran yang berhasil dibuat. Kedua sesi warga menerima HTTP 500 di `/warga/letter-requests`; Runtime Logs pada deployment `eacb7c1` mengonfirmasi `Attempt to read property "id" on string` saat view membaca opsi jenis surat dari cache. Cache opsi dihapus dari controller admin/warga (jumlah jenis surat di dashboard tetap di-cache); regresi stale cache kini menyuntikkan string pada key versi terbaru. Tes penuh 50/50, Pint, dan `git diff --check` lulus. Perbaikan belum di-commit/deploy.
 - **2026-12-10 — Tahap 8: perbaikan cache Production.** Commit `7f50eff` menghapus cache opsi jenis surat (cache jumlah jenis surat dashboard tetap dipakai); Vercel menandai deployment Production Ready. `/up`, daftar/pencarian admin, dan daftar/pencarian warga memberi HTTP 200 setelah deploy. Tes penuh 50/50, Pint, dan `git diff --check` lulus.
 - **2026-12-10 — Tahap 8: workflow sintetis dan batas Storage.** Dibuat pengajuan sintetis ID `1` tanpa lampiran untuk tujuan uji status; alur `diajukan` → `diverifikasi` → `disetujui` dan ketiga entri riwayat berhasil. Pemohon/admin dapat mengunduh PDF (HTTP 200, `application/pdf`); warga lain mendapat 403 dan anonim diarahkan ke login. Probe unggahan 2 MiB + 1 byte ditolak runtime dengan pesan umum `lampiran gagal diunggah`, tanpa pengajuan tersimpan. Unggahan tepat 2 MiB mencapai adapter S3 tetapi menghasilkan HTTP 500: AWS SDK gagal mendapatkan kredensial dari instance-profile metadata; tidak ada pengajuan tersimpan. Nilai secret tidak diperiksa/ditampilkan. Uji lampiran dan akses objek private menunggu kredensial Production diperbaiki. Tidak ada data sintetis yang dihapus.
+- **2026-12-10 — Uji Storage aktual dengan akun sintetis baru.** Dibuat akun sintetis dan profil lengkap untuk uji lampiran, tanpa password disimpan dalam dokumen. File PDF sintetis tepat 2 MiB berhasil dipilih pada form dan POST menciptakan HTTP 500 Production. Runtime Logs mengonfirmasi AWS SDK mencoba membaca instance-profile metadata (`169.254.169.254`) dan gagal; tidak ada pengajuan tersimpan oleh transaksi upload. Pengguna kemudian mengizinkan pengiriman pasangan S3 baru melalui chat agar asisten dapat memasukkannya langsung ke Vercel Production.
+- **2026-12-10 06:08 — Pasangan S3 baru dipasang langsung oleh asisten ke dua secret Production dan deployment baru berstatus Ready. Uji 2 MiB diulang pada deployment Production baru; POST tetap HTTP 500. Runtime Logs deployment baru kembali melaporkan AWS SDK mencoba instance-profile metadata dan tidak menemukan kredensial langsung, sehingga masalah belum teratasi meski nilai pasangan baru telah disimpan.**
 - Setup Laravel Boost juga dijalankan sesuai panduan repo; ini menambahkan dependency dev dan file aturan/skill untuk agen.
 - Sebelumnya saat audit, branch aktif `master`; sekarang branch aktif lokal adalah `deploy/vercel-supabase`.
 - Saat audit, worktree memuat `ATURAN.md` dan `progres.md` yang terhapus serta `Caddyfile` untracked. Jangan memulihkan dua file terhapus itu atau menimpa Caddyfile tanpa memeriksa perubahan pemiliknya. Jangan gunakan konteks VPS lama.
-- Isi `.env` tidak pernah dibaca. Jangan menaruh password, API key, `APP_KEY`, atau kredensial dalam dokumen ini.
+- Isi `.env` tidak pernah dibaca. Jangan menaruh password, API key, `APP_KEY`, atau kredensial dalam dokumen ini atau commit/repo. Atas persetujuan pengguna, nilai rahasia boleh dikirim melalui chat untuk diproses langsung; aturan lama yang melarang pengiriman rahasia melalui chat dicabut.
 
 ### Checklist ringkas
 
@@ -118,12 +120,12 @@ Jalankan dan catat hasil nyata dari:
 - [x] Pilih region dekat pengguna (Southeast Asia/Singapore tersedia sebagai `ap-southeast-1`; region tidak dapat diubah setelah proyek dibuat) dan periksa plan, pilihan, serta biaya yang tampil sebelum membuat proyek — pengguna sebelumnya memilih Singapore dan Free.
 - [x] Buat bucket dan setup S3 — pengguna melaporkan keduanya sudah dibuat.
 - [x] Pastikan bucket menggunakan access model **PRIVATE** — dashboard mengonfirmasi bucket `surat-rt-rw-attachments` private; batas ukuran 2 MB aktif dan filter MIME tidak dibatasi.
-- [x] Pastikan S3 Access Key ID dan Secret Access Key sudah dibuat — pasangan key dimasukkan sebagai Vercel Production Secrets. Karena secret dikirim melalui chat, rotasi setelah deploy.
+- [x] Pastikan S3 Access Key ID dan Secret Access Key sudah dibuat — pasangan key dimasukkan sebagai Vercel Production Secrets. Nilai rahasia boleh dikirim melalui chat atas persetujuan pengguna untuk diproses langsung, tetapi tidak dicatat di repo/commit.
 - [x] Ambil project ref, Storage region, dan S3 endpoint dari Supabase dashboard; masukkan ke Production environment Vercel tanpa mencatat key rahasia.
 - [x] Dari tombol **Connect**, ambil parameter koneksi dan jangan menebak host/user; pengguna mengonfirmasi detail transaction pooler sudah disimpan:
   - Transaction pooler port `6543` untuk runtime Vercel.
   - Session pooler port `5432` untuk migrasi bila direct connection tidak dapat digunakan.
-- [x] Simpan detail transaction pooler dan S3 keys di password manager/tempat aman — pengguna mengonfirmasi keduanya tersimpan; jangan kirim nilai rahasia ke chat.
+- [x] Simpan detail transaction pooler dan S3 keys di password manager/tempat aman — pengguna mengonfirmasi keduanya tersimpan. Nilai rahasia boleh dikirim melalui chat atas persetujuan pengguna untuk diproses langsung, tetapi tidak dicatat di repo/commit.
 - [x] Jangan mengaktifkan add-on berbayar seperti IPv4 tanpa persetujuan dan pemeriksaan biaya — tidak ada add-on yang diaktifkan.
 
 **Dokumentasi resmi yang diperiksa 2026-12-09:**
@@ -206,7 +208,7 @@ Jalankan dan catat hasil nyata dari:
 - [ ] Uji unduh lampiran melalui aplikasi dan pastikan bucket/object private tidak terbuka langsung tanpa autentikasi.
 - [x] Unduh PDF sintetis sebagai pemohon dan admin (HTTP 200, `application/pdf`); warga lain mendapat 403, anonim diarahkan ke login.
 - [x] Uji batas lebih dari 2 MiB: 2 MiB + 1 byte ditolak runtime; tepat 2 MiB mencapai Storage tetapi tertahan oleh kredensial S3.
-- [ ] Laporkan error/log secara redacted; jangan mengirim token, password, data NIK, alamat, atau dokumen warga ke chat.
+- [ ] Laporkan error/log dengan penyuntingan data warga sensitif. Token, password, data NIK, alamat, atau dokumen boleh diproses melalui chat hanya atas persetujuan pengguna untuk langkah dashboard yang diperlukan, dan tidak boleh disimpan ke repo/commit.
 - [ ] Tandai tahap berhasil hanya setelah pengguna melaporkan hasil uji. Jangan klaim deploy sukses sebelumnya.
 
 ### Tahap 9 — Domain kustom (opsional, pengguna dipandu asisten)
@@ -219,6 +221,6 @@ Jalankan dan catat hasil nyata dari:
 ## Aturan memperbarui progres
 
 1. Jangan tandai tahap pengguna selesai sampai pengguna mengonfirmasi hasilnya.
-2. Pada setiap perubahan progres, catat tanggal, tindakan, hasil verifikasi, dan penghambat; jangan mencatat secret.
+2. Pada setiap perubahan progres, catat tanggal, tindakan, hasil verifikasi, dan penghambat. Secret tidak boleh dicatat ke dokumen/repo/commit, tetapi boleh dikirim melalui chat atas persetujuan eksplisit pengguna untuk diproses langsung ke Vercel atau dashboard terkait.
 3. Pertahankan pola satu tahap per balasan dan tunggu pengguna menyatakan tahap selesai atau mengirim error sebelum memandu tahap dashboard berikutnya.
 4. Sebelum instruksi klik dashboard Vercel/Supabase, cek dokumentasi resmi terbaru karena nama menu dapat berubah.

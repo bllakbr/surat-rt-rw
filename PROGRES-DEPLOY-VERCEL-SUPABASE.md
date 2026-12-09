@@ -4,10 +4,10 @@ Dokumen ini adalah sumber status untuk pekerjaan deploy lintas sesi. Pada awal s
 
 ## Status saat ini
 
-- **Tahap aktif:** Tahap 4 — review lokal selesai sebagian; menunggu pengguna memilih perubahan yang akan dipublikasikan, lalu commit dan push branch.
-- **Tahap terakhir selesai:** Tahap 2 — menyiapkan file deploy di branch lokal `deploy/vercel-supabase`.
-- **Tahap berikutnya:** Setelah Tahap 4 selesai dan pengguna mengonfirmasi push, lanjut Tahap 5 untuk membuat proyek Supabase dan menyiapkan Storage/DB. Workflow GitHub Actions juga akan menjalankan build/boot smoke test container setelah push.
-- **Batasan:** Belum ada deploy, push, perubahan dashboard, atau migrasi database. Branch lokal benar (`deploy/vercel-supabase`), tetapi pemeriksaan remote belum menemukan branch tersebut di GitHub. Worktree memiliki perubahan tambahan (konfigurasi/skill agen dan penghapusan file lama) yang perlu dipilah sebelum publikasi. Docker Desktop/WSL lokal belum tersedia dan virtualisasi firmware terdeteksi nonaktif.
+- **Tahap aktif:** Tahap 5 — panduan pembuatan proyek Supabase; menunggu pengguna membuat proyek dan mengonfirmasi region/plan.
+- **Tahap terakhir selesai:** Tahap 4 — perubahan deployment dipilih, dites, di-commit, dan di-push ke `deploy/vercel-supabase`.
+- **Tahap berikutnya:** Pengguna membuat proyek Supabase khusus aplikasi, lalu menyiapkan bucket private dan mengambil detail koneksi tanpa membagikan secret. Tahap 3 smoke test container GitHub Actions masih berjalan.
+- **Batasan:** Belum ada deploy, proyek Supabase, perubahan dashboard, atau migrasi database. Workflow GitHub Actions sedang menjalankan container smoke test untuk commit `0f7dc46e6dbe9bceb335c6afe453a9994a3f53b5`. Perubahan non-deployment (konfigurasi/skill agen dan penghapusan file lama) tetap tidak di-stage dan tidak di-commit. Docker Desktop/WSL lokal belum tersedia dan virtualisasi firmware terdeteksi nonaktif.
 - **Persetujuan PHP:** Disetujui pengguna; `composer.json` sudah diselaraskan ke `^8.4`.
 - **Email:** Belum memilih provider. Mailer `log` tidak mengirim email reset password; provider bisa ditunda.
 - **Tes PDF:** Perlu persetujuan sebelum menambahkan tes pembuatan PDF.
@@ -20,7 +20,8 @@ Dokumen ini adalah sumber status untuk pekerjaan deploy lintas sesi. Pada awal s
 - **2026-12-09 — Validasi frontend bersih.** Proses Vite tidak lagi berjalan; `npm ci` berhasil (129 paket ditambahkan, audit npm melaporkan 0 vulnerabilities), lalu `npm run build` lulus. Seluruh pemeriksaan lokal yang tersedia lulus; Docker build dan HTTP smoke test tetap menunggu push branch agar workflow GitHub Actions berjalan.
 - **2026-12-09 — Pemeriksaan Docker.** `winget` tersedia, tetapi Docker Desktop dan WSL belum terpasang, serta firmware CPU melaporkan virtualisasi nonaktif. Pengguna meminta panduan BIOS/UEFI terlebih dahulu; belum ada instalasi atau perubahan sistem yang dilakukan.
 - **2026-12-09 — Alternatif Docker lokal.** Pengguna memilih GitHub Actions hosted Linux runner. Workflow `.github/workflows/container-smoke.yml` dibuat untuk membangun image dan memeriksa endpoint `/up` dengan environment palsu, tanpa kredensial eksternal. Belum dapat dieksekusi sampai branch `deploy/vercel-supabase` di-push dan workflow selesai.
-- **2026-12-09 — Tahap 4, review lokal sebagian.** Branch aktif dikonfirmasi `deploy/vercel-supabase`; `git diff --stat` dan review perubahan deployment dilakukan; `git diff --check` lulus. `.env` dan `database/database.sqlite` terabaikan Git. `git ls-remote` tidak menampilkan branch `deploy/vercel-supabase`, sehingga branch belum terverifikasi ada di GitHub. Tidak ada file yang di-stage dan tidak ada commit/push; worktree juga memuat file konfigurasi/skill agen serta penghapusan `ATURAN.md` dan `progres.md` yang perlu dipilah oleh pengguna sebelum publikasi.
+- **2026-12-09 — Tahap 4 selesai.** Atas persetujuan pengguna, 16 file deployment, tes terkait, dan progres di-stage secara selektif; perubahan konfigurasi/skill agen serta penghapusan `ATURAN.md` dan `progres.md` dibiarkan tidak ter-stage. `.env` dan `database/database.sqlite` terabaikan Git; `git diff --cached --check` lulus; dua feature test terkait lulus 6/6. Commit `0f7dc46e6dbe9bceb335c6afe453a9994a3f53b5` dibuat dan branch `deploy/vercel-supabase` berhasil di-push serta terverifikasi di remote. GitHub Actions run `48321019460` terdeteksi `in_progress`; hasil container smoke test belum diketahui.
+- **2026-12-09 — Persiapan Tahap 5.** Dokumentasi resmi Supabase terkini diperiksa: region Southeast Asia (Singapore, `ap-southeast-1`) tersedia dan region proyek tidak dapat diubah; proyek Free tercatat $0 dengan batas 2 proyek aktif dan pause setelah 1 minggu tidak aktif (periksa ulang harga/batas di dashboard sebelum membuat); bucket private adalah default; S3 access keys memberi akses penuh lintas bucket dan melewati RLS, sehingga hanya boleh dipakai server-side. Transaction pooler cocok untuk runtime serverless; ambil detail koneksi dari **Connect**, jangan menebak host/user. Lihat tautan resmi pada checklist Tahap 5.
 - Setup Laravel Boost juga dijalankan sesuai panduan repo; ini menambahkan dependency dev dan file aturan/skill untuk agen.
 - Saat audit, branch aktif `master`; branch `deploy/vercel-supabase` belum tersedia.
 - Saat audit, worktree memuat `ATURAN.md` dan `progres.md` yang terhapus serta `Caddyfile` untracked. Jangan memulihkan dua file terhapus itu atau menimpa Caddyfile tanpa memeriksa perubahan pemiliknya. Jangan gunakan konteks VPS lama.
@@ -32,9 +33,9 @@ Dokumen ini adalah sumber status untuk pekerjaan deploy lintas sesi. Pada awal s
 |---|---|---|
 | 1. Audit & rencana | Asisten | Selesai |
 | 2. Siapkan file pada branch lokal | Asisten | Selesai |
-| 3. Tes lokal tanpa kredensial | Asisten | Validasi lokal lulus; container smoke test menunggu push dan workflow GitHub Actions |
-| 4. Review, commit, dan push branch | Pengguna | Review lokal sebagian; pemilahan perubahan, commit, dan push menunggu pengguna |
-| 5. Buat proyek Supabase dan siapkan Storage/DB | Pengguna, dipandu asisten | Belum dimulai |
+| 3. Tes lokal tanpa kredensial | Asisten | Validasi lokal lulus; container smoke test GitHub Actions sedang berjalan |
+| 4. Review, commit, dan push branch | Pengguna, dipandu asisten | Selesai; commit `0f7dc46` ada di remote |
+| 5. Buat proyek Supabase dan siapkan Storage/DB | Pengguna, dipandu asisten | Aktif; menunggu pengguna membuat proyek dan mengonfirmasi region/plan |
 | 6. Import repo dan isi environment Vercel | Pengguna, dipandu asisten | Belum dimulai |
 | 7. Migrasi skema dan buat admin | Pengguna, dipandu asisten | Belum dimulai |
 | 8. Deploy preview dan uji aplikasi | Pengguna, dipandu asisten | Belum dimulai |
@@ -88,15 +89,15 @@ Jalankan dan catat hasil nyata dari:
 
 - [x] Tinjau perubahan deployment dan `git diff --stat`; `git diff --check` lulus.
 - [x] Pastikan branch aktif dengan `git branch --show-current` (`deploy/vercel-supabase`); `.env` dan `database/database.sqlite` terabaikan Git.
-- [ ] Pastikan perubahan yang akan dipublikasikan hanya yang diinginkan. Worktree memuat konfigurasi/skill agen tambahan serta penghapusan `ATURAN.md` dan `progres.md`; tinjau sebelum staging.
-- [ ] Stage file secara selektif; jangan ikut memasukkan `.env`, rahasia, file database lokal, atau perubahan worktree yang tidak terkait.
-- [ ] Commit dan push branch `deploy/vercel-supabase` sendiri. Asisten tidak melakukan commit atau push.
-- [ ] Pastikan branch yang tampil di GitHub adalah `deploy/vercel-supabase`, bukan `master`.
+- [x] Pastikan perubahan yang akan dipublikasikan hanya yang diinginkan; konfigurasi/skill agen dan penghapusan `ATURAN.md`/`progres.md` tidak ikut.
+- [x] Stage file secara selektif; `.env`, rahasia, file database lokal, dan perubahan worktree non-deployment tidak ikut.
+- [x] Commit dan push branch `deploy/vercel-supabase` setelah pengguna mengizinkan asisten melakukannya; commit `0f7dc46`.
+- [x] Pastikan branch yang tampil di GitHub adalah `deploy/vercel-supabase`, bukan `master`.
 
 ### Tahap 5 — Supabase: proyek, bucket, dan koneksi (pengguna, dipandu asisten)
 
 - [ ] Buat **proyek Supabase baru khusus surat-rt-rw**, terpisah dari proyek aplikasi lain.
-- [ ] Pilih region dekat pengguna (pertimbangkan Singapura) dan periksa pilihan/biaya yang tampil sebelum membuat proyek.
+- [ ] Pilih region dekat pengguna (Southeast Asia/Singapore tersedia sebagai `ap-southeast-1`; region tidak dapat diubah setelah proyek dibuat) dan periksa plan, pilihan, serta biaya yang tampil sebelum membuat proyek.
 - [ ] Buat bucket `surat-rt-rw-attachments` sebagai **PRIVATE**. Jika pengaturan tersedia, batasi tipe JPG/JPEG/PNG/PDF dan ukuran 2 MB.
 - [ ] Storage → S3 settings: buat S3 Access Key ID dan Secret Access Key; simpan langsung di password manager. Jangan tempel di chat atau commit.
 - [ ] Catat secara privat project ref, region Storage, endpoint S3, dan pasangan kredensial.
@@ -105,6 +106,13 @@ Jalankan dan catat hasil nyata dari:
   - Session pooler port `5432` untuk migrasi bila direct connection tidak dapat digunakan.
 - [ ] Simpan host, port, database, username, password, region, project ref, dan endpoint di password manager/tempat aman.
 - [ ] Jangan mengaktifkan add-on berbayar seperti IPv4 tanpa persetujuan dan pemeriksaan biaya.
+
+**Dokumentasi resmi yang diperiksa 2026-12-09:**
+[Regions](https://supabase.com/docs/guides/platform/regions) ·
+[Pricing](https://supabase.com/pricing) ·
+[Storage buckets](https://supabase.com/docs/guides/storage/buckets/fundamentals) ·
+[S3 authentication](https://supabase.com/docs/guides/storage/s3/authentication) ·
+[Postgres connections and pooler](https://supabase.com/docs/guides/database/connecting-to-postgres#connection-pooler).
 
 ### Tahap 6 — Vercel: import dan environment (pengguna, dipandu asisten)
 

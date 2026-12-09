@@ -9,6 +9,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 use Tests\TestCase;
 
 class LetterRequestControllerTest extends TestCase
@@ -62,6 +63,35 @@ class LetterRequestControllerTest extends TestCase
             'status' => LetterRequest::STATUS_DIAJUKAN,
         ]);
         Storage::disk($disk)->assertExists($letterRequest->attachment);
+    }
+
+    public function test_warga_submission_continues_when_attachment_storage_fails(): void
+    {
+        $warga = $this->createWarga();
+        $letterType = $this->createLetterType();
+
+        Storage::shouldReceive('disk')
+            ->once()
+            ->andThrow(new RuntimeException('Storage unavailable'));
+
+        $this->actingAs($warga)
+            ->post(route('warga.letter-requests.store'), [
+                'letter_type_id' => $letterType->id,
+                'purpose' => 'Mengurus surat keterangan domisili.',
+                'attachment' => UploadedFile::fake()->createWithContent(
+                    'lampiran.pdf',
+                    '%PDF-1.4 sample attachment',
+                ),
+            ])
+            ->assertRedirect(route('warga.letter-requests.index'))
+            ->assertSessionHas('success')
+            ->assertSessionHas('warning');
+
+        $this->assertDatabaseHas('letter_requests', [
+            'user_id' => $warga->id,
+            'letter_type_id' => $letterType->id,
+            'status' => LetterRequest::STATUS_DIAJUKAN,
+        ]);
     }
 
     public function test_warga_can_download_their_own_attachment(): void

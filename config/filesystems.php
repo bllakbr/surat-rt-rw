@@ -1,5 +1,13 @@
 <?php
 
+$defaultDisk = env('FILESYSTEM_DISK', 'local');
+
+if (env('APP_ENV') === 'production'
+    && $defaultDisk === 's3'
+    && (! env('AWS_ACCESS_KEY_ID') || ! env('AWS_SECRET_ACCESS_KEY'))) {
+    $defaultDisk = 'local';
+}
+
 return [
 
     /*
@@ -13,7 +21,7 @@ return [
     |
     */
 
-    'default' => env('FILESYSTEM_DISK', 'local'),
+    'default' => $defaultDisk,
 
     /*
     |--------------------------------------------------------------------------

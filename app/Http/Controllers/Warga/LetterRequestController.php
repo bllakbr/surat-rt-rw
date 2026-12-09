@@ -66,9 +66,17 @@ class LetterRequestController extends Controller
         }
 
         $data = $request->validated();
+        $attachmentWarning = null;
 
         if ($request->hasFile('attachment')) {
-            $data['attachment'] = $request->file('attachment')->store('attachments');
+            try {
+                $data['attachment'] = $request->file('attachment')->store('attachments');
+            } catch (Throwable $e) {
+                unset($data['attachment']);
+                $attachmentWarning = 'Lampiran belum dapat disimpan, tetapi pengajuan tetap berhasil dikirim.';
+
+                report($e);
+            }
         }
 
         try {
@@ -94,9 +102,15 @@ class LetterRequestController extends Controller
             throw $e;
         }
 
-        return redirect()
+        $redirect = redirect()
             ->route('warga.letter-requests.index')
             ->with('success', 'Pengajuan surat berhasil dikirim.');
+
+        if ($attachmentWarning) {
+            $redirect->with('warning', $attachmentWarning);
+        }
+
+        return $redirect;
     }
 
     public function show(LetterRequest $letterRequest)

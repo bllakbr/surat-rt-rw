@@ -69,7 +69,7 @@ class LetterTypeController extends Controller
 
     private function forgetLetterTypeCache(): void
     {
-        Cache::forget('letter-types.options');
+        Cache::forget('letter-types.options.v2');
         Cache::forget('letter-types.count');
     }
 }

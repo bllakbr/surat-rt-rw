@@ -6,6 +6,7 @@ use App\Models\LetterRequest;
 use App\Models\LetterType;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
 
 class LetterRequestControllerTest extends TestCase
@@ -21,6 +22,22 @@ class LetterRequestControllerTest extends TestCase
         $this->actingAs($warga)
             ->get(route('admin.letter-requests.index'))
             ->assertForbidden();
+    }
+
+    public function test_admin_letter_request_list_renders_when_legacy_type_cache_is_stale(): void
+    {
+        $admin = User::factory()->create([
+            'role' => User::ROLE_ADMIN,
+        ]);
+        LetterType::create([
+            'name' => 'Surat Keterangan Domisili',
+        ]);
+        Cache::put('letter-types.options', ['legacy string value'], 3600);
+
+        $this->actingAs($admin)
+            ->get(route('admin.letter-requests.index'))
+            ->assertOk()
+            ->assertSee('Surat Keterangan Domisili');
     }
 
     public function test_admin_approval_updates_request_and_adds_status_log(): void

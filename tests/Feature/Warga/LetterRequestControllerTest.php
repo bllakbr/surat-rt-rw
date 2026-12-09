@@ -7,6 +7,7 @@ use App\Models\LetterType;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -18,6 +19,18 @@ class LetterRequestControllerTest extends TestCase
     {
         $this->get(route('warga.letter-requests.index'))
             ->assertRedirect(route('login'));
+    }
+
+    public function test_warga_letter_request_list_renders_when_legacy_type_cache_is_stale(): void
+    {
+        $warga = $this->createWarga();
+        $this->createLetterType();
+        Cache::put('letter-types.options', ['legacy string value'], 3600);
+
+        $this->actingAs($warga)
+            ->get(route('warga.letter-requests.index'))
+            ->assertOk()
+            ->assertSee('Surat Keterangan Domisili');
     }
 
     public function test_warga_submission_stores_attachment_and_initial_status_log(): void

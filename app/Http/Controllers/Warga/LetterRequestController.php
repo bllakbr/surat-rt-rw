@@ -19,7 +19,7 @@ class LetterRequestController extends Controller
 {
     private function letterTypes()
     {
-        return Cache::remember('letter-types.options', 3600, fn () => LetterType::orderBy('name')->get()
+        return Cache::remember('letter-types.options.v2', 3600, fn () => LetterType::orderBy('name')->get()
         );
     }
 

@@ -6,10 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\SubmitLetterRequest;
 use App\Models\LetterRequest;
 use App\Models\LetterType;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Throwable;
 
 class LetterRequestController extends Controller
@@ -23,8 +25,8 @@ class LetterRequestController extends Controller
         if ($request->filled('search')) {
             $search = trim($request->input('search'));
             $query->where(function ($q) use ($search) {
-                $q->where('letter_number', 'like', "%{$search}%")
-                  ->orWhere('purpose', 'like', "%{$search}%");
+                $q->where('letter_number', 'ilike', "%{$search}%")
+                    ->orWhere('purpose', 'ilike', "%{$search}%");
             });
         }
 
@@ -73,14 +75,14 @@ class LetterRequestController extends Controller
             DB::transaction(function () use ($request, $data) {
                 $letterRequest = new LetterRequest($data);
                 $letterRequest->user_id = $request->user()->id;
-                $letterRequest->status  = LetterRequest::STATUS_DIAJUKAN;
+                $letterRequest->status = LetterRequest::STATUS_DIAJUKAN;
                 $letterRequest->save();
 
                 // forceCreate: kolom log diisi langsung oleh sistem, bukan dari form
                 $letterRequest->requestLogs()->forceCreate([
                     'user_id' => $request->user()->id,
-                    'status'  => LetterRequest::STATUS_DIAJUKAN,
-                    'note'    => null,
+                    'status' => LetterRequest::STATUS_DIAJUKAN,
+                    'note' => null,
                 ]);
             });
         } catch (Throwable $e) {
@@ -174,9 +176,9 @@ class LetterRequestController extends Controller
 
         $letterRequest->load(['user', 'letterType']);
 
-        $filename = 'surat-' . \Illuminate\Support\Str::slug($letterRequest->letterType->name) . '-' . str_replace('/', '-', $letterRequest->letter_number) . '.pdf';
+        $filename = 'surat-'.Str::slug($letterRequest->letterType->name).'-'.str_replace('/', '-', $letterRequest->letter_number).'.pdf';
 
-        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('letters.template', compact('letterRequest'));
+        $pdf = Pdf::loadView('letters.template', compact('letterRequest'));
 
         return $pdf->stream($filename);
     }

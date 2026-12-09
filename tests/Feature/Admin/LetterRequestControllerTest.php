@@ -1,0 +1,59 @@
+<?php
+
+namespace Tests\Feature\Admin;
+
+use App\Models\LetterRequest;
+use App\Models\LetterType;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class LetterRequestControllerTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_warga_is_forbidden_from_admin_letter_requests(): void
+    {
+        $warga = User::factory()->create([
+            'role' => User::ROLE_WARGA,
+        ]);
+
+        $this->actingAs($warga)
+            ->get(route('admin.letter-requests.index'))
+            ->assertForbidden();
+    }
+
+    public function test_admin_approval_updates_request_and_adds_status_log(): void
+    {
+        $admin = User::factory()->create([
+            'role' => User::ROLE_ADMIN,
+        ]);
+        $warga = User::factory()->create();
+        $letterType = LetterType::create([
+            'name' => 'Surat Keterangan Domisili',
+        ]);
+        $letterRequest = $warga->letterRequests()->create([
+            'letter_type_id' => $letterType->id,
+            'purpose' => 'Mengurus surat keterangan domisili.',
+        ]);
+        $letterRequest->status = LetterRequest::STATUS_DIVERIFIKASI;
+        $letterRequest->save();
+
+        $this->actingAs($admin)
+            ->patch(route('admin.letter-requests.status', $letterRequest), [
+                'status' => LetterRequest::STATUS_DISETUJUI,
+            ])
+            ->assertRedirect(route('admin.letter-requests.show', $letterRequest));
+
+        $approvedRequest = $letterRequest->fresh();
+
+        $this->assertSame(LetterRequest::STATUS_DISETUJUI, $approvedRequest->status);
+        $this->assertNotNull($approvedRequest->letter_number);
+        $this->assertNotNull($approvedRequest->approved_at);
+        $this->assertDatabaseHas('request_logs', [
+            'letter_request_id' => $letterRequest->id,
+            'user_id' => $admin->id,
+            'status' => LetterRequest::STATUS_DISETUJUI,
+        ]);
+    }
+}

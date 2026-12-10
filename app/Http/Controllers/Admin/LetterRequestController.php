@@ -17,7 +17,13 @@ class LetterRequestController extends Controller
 {
     public function index(Request $request)
     {
-        $query = LetterRequest::with(['user', 'letterType'])->latest();
+        $query = LetterRequest::query()
+            ->select(['id', 'user_id', 'letter_type_id', 'created_at', 'status', 'letter_number'])
+            ->with([
+                'user:id,name,rt,rw',
+                'letterType:id,name',
+            ])
+            ->latest();
 
         if ($request->filled('search')) {
             $search = trim($request->input('search'));

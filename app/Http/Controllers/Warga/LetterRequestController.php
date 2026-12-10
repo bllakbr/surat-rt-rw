@@ -3,12 +3,17 @@
 namespace App\Http\Controllers\Warga;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\CreateTemporaryUploadRequest;
 use App\Http\Requests\SubmitLetterRequest;
 use App\Models\LetterRequest;
 use App\Models\LetterType;
+use App\Models\TemporaryUpload;
+use App\Models\User;
+use App\Services\TemporaryUploadManager;
 use Aws\Exception\AwsException;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -22,7 +27,17 @@ class LetterRequestController extends Controller
 {
     public function index(Request $request)
     {
-        $query = LetterRequest::with('letterType')
+        $query = LetterRequest::query()
+            ->select([
+                'id',
+                'user_id',
+                'letter_type_id',
+                'created_at',
+                'purpose',
+                'status',
+                'letter_number',
+            ])
+            ->with('letterType:id,name')
             ->where('user_id', $request->user()->id)
             ->latest();
 
@@ -61,7 +76,62 @@ class LetterRequestController extends Controller
         return view('warga.letter-requests.create', compact('letterTypes'));
     }
 
-    public function store(SubmitLetterRequest $request)
+    public function uploadUrl(
+        CreateTemporaryUploadRequest $request,
+        TemporaryUploadManager $temporaryUploads,
+    ): JsonResponse {
+        $data = $request->validated();
+        $user = $request->user();
+        $letterRequest = null;
+
+        if (! $user->isProfileComplete()) {
+            throw ValidationException::withMessages([
+                'profile' => 'Lengkapi profil sebelum mengunggah lampiran.',
+            ]);
+        }
+
+        if (filled($data['letter_request_id'] ?? null)) {
+            $letterRequest = LetterRequest::query()
+                ->where('user_id', $user->id)
+                ->findOrFail($data['letter_request_id']);
+
+            Gate::authorize('update', $letterRequest);
+        } else {
+            Gate::authorize('create', LetterRequest::class);
+        }
+
+        $letterType = LetterType::findOrFail($data['letter_type_id']);
+        $isExistingInactiveType = $letterRequest !== null
+            && $letterRequest->letter_type_id === $letterType->id;
+
+        if (! $letterType->is_active && ! $isExistingInactiveType) {
+            throw ValidationException::withMessages([
+                'letter_type_id' => 'Jenis surat tersebut sedang tidak aktif.',
+            ]);
+        }
+
+        $allowedKeys = array_column($letterType->required_attachments ?? [], 'key');
+
+        if (
+            $data['attachment_key'] !== 'attachment'
+            && ! in_array($data['attachment_key'], $allowedKeys, true)
+        ) {
+            throw ValidationException::withMessages([
+                'attachment_key' => 'Jenis lampiran tidak sesuai dengan jenis surat.',
+            ]);
+        }
+
+        return response()->json(
+            $temporaryUploads->createSignedUpload(
+                $user,
+                $data['attachment_key'],
+                $data['mime_type'],
+                (int) $data['byte_size'],
+            ),
+        );
+    }
+
+    public function store(SubmitLetterRequest $request, TemporaryUploadManager $temporaryUploads)
     {
         Gate::authorize('create', LetterRequest::class);
 
@@ -70,12 +140,36 @@ class LetterRequestController extends Controller
         }
 
         $data = $request->validated();
+        $letterType = LetterType::findOrFail($data['letter_type_id']);
+        $directUploads = $this->prepareDirectUploads(
+            $request->user(),
+            $letterType,
+            $data['uploaded_attachment'] ?? null,
+            $data['uploaded_attachments'] ?? [],
+            $temporaryUploads,
+        );
+        unset($data['uploaded_attachment'], $data['uploaded_attachments']);
         $data['additional_data'] = $data['additional_data'] ?? [];
         $attachmentWarning = null;
-        $storedTypeAttachments = $this->storeTypeAttachments($request);
+        try {
+            $storedTypeAttachments = array_merge(
+                $directUploads['paths']['attachments'] ?? [],
+                $this->storeTypeAttachments($request),
+            );
+        } catch (Throwable $exception) {
+            $temporaryUploads->deletePermanentFiles(
+                $this->flattenDirectPaths($directUploads['paths']),
+            );
+
+            throw $exception;
+        }
 
         if ($storedTypeAttachments !== []) {
             $data['attachments'] = $storedTypeAttachments;
+        }
+
+        if (isset($directUploads['paths']['attachment'])) {
+            $data['attachment'] = $directUploads['paths']['attachment'];
         }
 
         $attachment = $request->file('attachment');
@@ -108,7 +202,9 @@ class LetterRequestController extends Controller
         }
 
         try {
-            DB::transaction(function () use ($request, $data) {
+            DB::transaction(function () use ($request, $data, $directUploads) {
+                $this->claimTemporaryUploads($directUploads['uploads']);
+
                 $letterRequest = new LetterRequest($data);
                 $letterRequest->user_id = $request->user()->id;
                 $letterRequest->status = LetterRequest::STATUS_DIAJUKAN;
@@ -135,6 +231,10 @@ class LetterRequestController extends Controller
             foreach ($storedTypeAttachments as $path) {
                 Storage::delete($path);
             }
+
+            $temporaryUploads->deletePermanentFiles(
+                $this->flattenDirectPaths($directUploads['paths']),
+            );
 
             throw $e;
         }
@@ -171,15 +271,38 @@ class LetterRequestController extends Controller
         return view('warga.letter-requests.edit', compact('letterRequest', 'letterTypes'));
     }
 
-    public function update(SubmitLetterRequest $request, LetterRequest $letterRequest)
-    {
+    public function update(
+        SubmitLetterRequest $request,
+        LetterRequest $letterRequest,
+        TemporaryUploadManager $temporaryUploads,
+    ) {
         Gate::authorize('update', $letterRequest);
 
         $data = $request->validated();
+        $letterType = LetterType::findOrFail($data['letter_type_id']);
+        $directUploads = $this->prepareDirectUploads(
+            $request->user(),
+            $letterType,
+            $data['uploaded_attachment'] ?? null,
+            $data['uploaded_attachments'] ?? [],
+            $temporaryUploads,
+        );
+        unset($data['uploaded_attachment'], $data['uploaded_attachments']);
         $data['additional_data'] = $data['additional_data'] ?? [];
         $attachment = $request->file('attachment');
         $attachmentWarning = null;
-        $newTypeAttachments = $this->storeTypeAttachments($request);
+        try {
+            $newTypeAttachments = array_merge(
+                $directUploads['paths']['attachments'] ?? [],
+                $this->storeTypeAttachments($request),
+            );
+        } catch (Throwable $exception) {
+            $temporaryUploads->deletePermanentFiles(
+                $this->flattenDirectPaths($directUploads['paths']),
+            );
+
+            throw $exception;
+        }
         $previousTypeAttachments = (int) $data['letter_type_id'] === $letterRequest->letter_type_id
             ? ($letterRequest->attachments ?? [])
             : [];
@@ -214,6 +337,10 @@ class LetterRequestController extends Controller
                     Storage::delete($path);
                 }
 
+                $temporaryUploads->deletePermanentFiles(
+                    $this->flattenDirectPaths($directUploads['paths']),
+                );
+
                 throw $e;
             }
 
@@ -228,10 +355,16 @@ class LetterRequestController extends Controller
                 $newAttachmentPath = $attachmentPath;
                 $data['attachment'] = $attachmentPath;
             }
+        } elseif (isset($directUploads['paths']['attachment'])) {
+            $newAttachmentPath = $directUploads['paths']['attachment'];
+            $data['attachment'] = $newAttachmentPath;
         }
 
         try {
-            $letterRequest->fill($data)->save();
+            DB::transaction(function () use ($letterRequest, $data, $directUploads): void {
+                $this->claimTemporaryUploads($directUploads['uploads']);
+                $letterRequest->fill($data)->save();
+            });
         } catch (Throwable $e) {
             foreach ($newTypeAttachments as $path) {
                 Storage::delete($path);
@@ -240,6 +373,10 @@ class LetterRequestController extends Controller
             if ($newAttachmentPath !== null) {
                 Storage::delete($newAttachmentPath);
             }
+
+            $temporaryUploads->deletePermanentFiles(
+                $this->flattenDirectPaths($directUploads['paths']),
+            );
 
             throw $e;
         }
@@ -324,6 +461,102 @@ class LetterRequestController extends Controller
         }
 
         return null;
+    }
+
+    /**
+     * @param  array<string, string>  $attachmentTokens
+     * @return array{
+     *     paths: array{attachment?: string, attachments: array<string, string>},
+     *     uploads: Collection<int, TemporaryUpload>
+     * }
+     */
+    private function prepareDirectUploads(
+        User $user,
+        LetterType $letterType,
+        ?string $attachmentToken,
+        array $attachmentTokens,
+        TemporaryUploadManager $temporaryUploads,
+    ): array {
+        $paths = ['attachments' => []];
+        $uploads = [];
+
+        try {
+            if ($attachmentToken !== null) {
+                $upload = $temporaryUploads->findPendingUpload($user, $attachmentToken, 'attachment');
+                $paths['attachment'] = $temporaryUploads->promote($upload);
+                $uploads[] = $upload;
+            }
+
+            $allowedKeys = array_column($letterType->required_attachments ?? [], 'key');
+
+            foreach ($attachmentTokens as $key => $token) {
+                if (! filled($token)) {
+                    continue;
+                }
+
+                if (! in_array($key, $allowedKeys, true)) {
+                    throw ValidationException::withMessages([
+                        'uploaded_attachments.'.$key => 'Jenis lampiran tidak sesuai dengan jenis surat.',
+                    ]);
+                }
+
+                $upload = $temporaryUploads->findPendingUpload($user, $token, $key);
+                $paths['attachments'][$key] = $temporaryUploads->promote($upload);
+                $uploads[] = $upload;
+            }
+        } catch (Throwable $exception) {
+            $temporaryUploads->deletePermanentFiles($this->flattenDirectPaths($paths));
+
+            throw $exception;
+        }
+
+        return [
+            'paths' => $paths,
+            'uploads' => new Collection($uploads),
+        ];
+    }
+
+    /**
+     * @param  array{attachment?: string, attachments: array<string, string>}  $paths
+     * @return array<int, string>
+     */
+    private function flattenDirectPaths(array $paths): array
+    {
+        $files = array_values($paths['attachments']);
+
+        if (isset($paths['attachment'])) {
+            $files[] = $paths['attachment'];
+        }
+
+        return $files;
+    }
+
+    /**
+     * @param  Collection<int, TemporaryUpload>  $uploads
+     */
+    private function claimTemporaryUploads(Collection $uploads): void
+    {
+        if ($uploads->isEmpty()) {
+            return;
+        }
+
+        $pendingUploads = TemporaryUpload::query()
+            ->whereKey($uploads->modelKeys())
+            ->whereNull('claimed_at')
+            ->where('expires_at', '>', now())
+            ->lockForUpdate()
+            ->get();
+
+        if ($pendingUploads->count() !== $uploads->count()) {
+            throw ValidationException::withMessages([
+                'attachments' => 'Unggahan kedaluwarsa atau sudah digunakan. Pilih file kembali.',
+            ]);
+        }
+
+        foreach ($pendingUploads as $upload) {
+            $upload->claimed_at = now();
+            $upload->save();
+        }
     }
 
     private function letterTypes(?LetterRequest $letterRequest = null): Collection

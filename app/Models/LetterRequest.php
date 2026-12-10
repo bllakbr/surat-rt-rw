@@ -72,8 +72,8 @@ class LetterRequest extends Model
      */
     public static function generateLetterNumber(self $letterRequest): string
     {
-        $year = now()->year;
-        $month = now()->month;
+        $now = now();
+        $month = $now->month;
 
         $romanMonths = [
             1 => 'I', 2 => 'II', 3 => 'III', 4 => 'IV', 5 => 'V', 6 => 'VI',
@@ -82,7 +82,10 @@ class LetterRequest extends Model
         $romanMonth = $romanMonths[$month] ?? 'I';
 
         // Hitung berapa surat yang sudah disetujui & memiliki nomor di tahun berjalan
-        $count = self::whereYear('approved_at', $year)
+        $yearStart = $now->copy()->startOfYear();
+        $yearEnd = $yearStart->copy()->addYear();
+        $count = self::where('approved_at', '>=', $yearStart)
+            ->where('approved_at', '<', $yearEnd)
             ->whereNotNull('letter_number')
             ->count();
 
@@ -94,7 +97,7 @@ class LetterRequest extends Model
         do {
             $count++;
             $sequence = str_pad((string) $count, 3, '0', STR_PAD_LEFT);
-            $candidate = "{$sequence}/RT.{$rt}/RW.{$rw}/{$romanMonth}/{$year}";
+            $candidate = "{$sequence}/RT.{$rt}/RW.{$rw}/{$romanMonth}/{$yearStart->year}";
         } while (self::where('letter_number', $candidate)->exists());
 
         return $candidate;

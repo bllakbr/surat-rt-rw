@@ -16,7 +16,12 @@ class DashboardController extends Controller
         if ($user->isAdmin()) {
             $stats = $this->adminStats();
 
-            $recentRequests = LetterRequest::with(['user', 'letterType'])
+            $recentRequests = LetterRequest::query()
+                ->select(['id', 'user_id', 'letter_type_id', 'created_at', 'status', 'letter_number'])
+                ->with([
+                    'user:id,name,rt,rw',
+                    'letterType:id,name',
+                ])
                 ->latest()
                 ->take(5)
                 ->get();
@@ -27,7 +32,9 @@ class DashboardController extends Controller
         // Warga
         $stats = $this->wargaStats($user->id);
 
-        $recentRequests = LetterRequest::with('letterType')
+        $recentRequests = LetterRequest::query()
+            ->select(['id', 'user_id', 'letter_type_id', 'created_at', 'status', 'letter_number', 'purpose'])
+            ->with('letterType:id,name')
             ->where('user_id', $user->id)
             ->latest()
             ->take(5)
@@ -52,6 +59,18 @@ class DashboardController extends Controller
                     LetterRequest::STATUS_DITOLAK,
                 ]
             )
+            ->selectSub(
+                User::query()
+                    ->where('role', User::ROLE_WARGA)
+                    ->selectRaw('count(*)'),
+                'total_warga',
+            )
+            ->selectSub(
+                LetterType::query()
+                    ->where('is_active', true)
+                    ->selectRaw('count(*)'),
+                'total_jenis',
+            )
             ->first();
 
         return [
@@ -60,8 +79,8 @@ class DashboardController extends Controller
             'diverifikasi' => (int) ($letterStats->diverifikasi ?? 0),
             'disetujui' => (int) ($letterStats->disetujui ?? 0),
             'ditolak' => (int) ($letterStats->ditolak ?? 0),
-            'total_warga' => User::where('role', User::ROLE_WARGA)->count(),
-            'total_jenis' => LetterType::where('is_active', true)->count(),
+            'total_warga' => (int) $letterStats->total_warga,
+            'total_jenis' => (int) $letterStats->total_jenis,
         ];
     }
 

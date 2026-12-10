@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\LetterRequestController as AdminLetterRequestController;
 use App\Http\Controllers\Admin\LetterTypeController;
 use App\Http\Controllers\Admin\StaffController;
+use App\Http\Controllers\Cron\PruneTemporaryUploadsController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Warga\LetterRequestController;
@@ -13,7 +14,7 @@ Route::get('/', function () {
 });
 
 Route::get('/dashboard', DashboardController::class)
-    ->middleware(['auth', 'active', 'verified'])
+    ->middleware(['auth', 'active', 'verified', 'performance'])
     ->name('dashboard');
 
 Route::middleware(['auth', 'active'])->group(function () {
@@ -23,7 +24,7 @@ Route::middleware(['auth', 'active'])->group(function () {
 });
 
 // ===== ADMIN =====
-Route::middleware(['auth', 'active', 'role:admin'])
+Route::middleware(['auth', 'active', 'role:admin', 'performance'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
@@ -55,10 +56,14 @@ Route::middleware(['auth', 'active', 'role:admin'])
     });
 
 // ===== WARGA =====
-Route::middleware(['auth', 'active', 'role:warga'])
+Route::middleware(['auth', 'active', 'role:warga', 'performance'])
     ->prefix('warga')
     ->name('warga.')
     ->group(function () {
+        Route::post('letter-requests/upload-url', [LetterRequestController::class, 'uploadUrl'])
+            ->middleware('throttle:30,1')
+            ->name('letter-requests.upload-url');
+
         Route::get('letter-requests/{letterRequest}/attachment/{attachmentKey?}', [LetterRequestController::class, 'attachment'])
             ->name('letter-requests.attachment');
 
@@ -68,5 +73,8 @@ Route::middleware(['auth', 'active', 'role:warga'])
         Route::resource('letter-requests', LetterRequestController::class)
             ->only(['index', 'create', 'store', 'show', 'edit', 'update', 'destroy']);
     });
+
+Route::get('/api/cron/prune-temporary-uploads', PruneTemporaryUploadsController::class)
+    ->name('cron.prune-temporary-uploads');
 
 require __DIR__.'/auth.php';

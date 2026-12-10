@@ -1,13 +1,9 @@
 <?php
 
-$defaultDisk = env('FILESYSTEM_DISK', 'local');
-
-if (env('APP_ENV') === 'production'
-    && $defaultDisk === 's3'
-    && (! env('SUPABASE_S3_ACCESS_KEY_ID', env('AWS_ACCESS_KEY_ID'))
-        || ! env('SUPABASE_S3_SECRET_ACCESS_KEY', env('AWS_SECRET_ACCESS_KEY')))) {
-    $defaultDisk = 'local';
-}
+$defaultDisk = env(
+    'FILESYSTEM_DISK',
+    env('APP_ENV') === 'production' ? 's3' : 'local',
+);
 
 return [
 
@@ -58,13 +54,13 @@ return [
 
         's3' => [
             'driver' => 's3',
-            'key' => env('SUPABASE_S3_ACCESS_KEY_ID', env('AWS_ACCESS_KEY_ID')),
-            'secret' => env('SUPABASE_S3_SECRET_ACCESS_KEY', env('AWS_SECRET_ACCESS_KEY')),
-            'region' => env('SUPABASE_S3_REGION', env('AWS_DEFAULT_REGION')),
+            'key' => env('SUPABASE_S3_ACCESS_KEY_ID') ?: env('AWS_ACCESS_KEY_ID'),
+            'secret' => env('SUPABASE_S3_SECRET_ACCESS_KEY') ?: env('AWS_SECRET_ACCESS_KEY'),
+            'region' => env('SUPABASE_S3_REGION') ?: env('AWS_DEFAULT_REGION'),
             'bucket' => env('AWS_BUCKET'),
             'url' => env('AWS_URL'),
             'endpoint' => env('AWS_ENDPOINT'),
-            'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
+            'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', true),
             'throw' => true,
             'report' => true,
         ],

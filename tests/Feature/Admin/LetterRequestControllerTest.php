@@ -7,6 +7,7 @@ use App\Models\LetterType;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Tests\TestCase;
 
 class LetterRequestControllerTest extends TestCase
@@ -38,6 +39,28 @@ class LetterRequestControllerTest extends TestCase
             ->get(route('admin.letter-requests.index'))
             ->assertOk()
             ->assertSee('Surat Keterangan Domisili');
+    }
+
+    public function test_admin_request_pages_report_server_timing_and_log_the_route_duration(): void
+    {
+        $admin = User::factory()->create([
+            'role' => User::ROLE_ADMIN,
+        ]);
+        Log::spy();
+
+        $response = $this->actingAs($admin)
+            ->get(route('admin.letter-requests.index'))
+            ->assertOk();
+
+        $this->assertTrue(
+            str_starts_with((string) $response->headers->get('Server-Timing'), 'app;dur='),
+        );
+        Log::shouldHaveReceived('info')
+            ->with('request.performance', \Mockery::on(
+                fn (array $context): bool => $context['route'] === 'admin.letter-requests.index'
+                    && $context['duration_ms'] > 0,
+            ))
+            ->once();
     }
 
     public function test_admin_approval_updates_request_and_adds_status_log(): void

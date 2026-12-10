@@ -5,10 +5,15 @@ namespace App\Http\Requests;
 use App\Models\LetterRequest;
 use App\Models\LetterType;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 class SubmitLetterRequest extends FormRequest
 {
+    private bool $letterTypeResolved = false;
+
+    private ?LetterType $resolvedLetterType = null;
+
     public function authorize(): bool
     {
         // Pembatasan akses sudah ditangani middleware & policy
@@ -23,6 +28,15 @@ class SubmitLetterRequest extends FormRequest
             'attachment' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:2048'],
             'additional_data' => ['nullable', 'array'],
             'attachments' => ['nullable', 'array'],
+            'uploaded_attachment' => [
+                'nullable',
+                'uuid',
+                Rule::exists('temporary_uploads', 'token')
+                    ->where('user_id', $this->user()?->id)
+                    ->where('attachment_key', 'attachment')
+                    ->whereNull('claimed_at'),
+            ],
+            'uploaded_attachments' => ['nullable', 'array'],
         ];
 
         $letterType = $this->selectedLetterType();
@@ -59,6 +73,9 @@ class SubmitLetterRequest extends FormRequest
         $rules['attachments'] = $attachmentKeys === []
             ? ['nullable', 'array', 'max:0']
             : ['nullable', 'array:'.implode(',', $attachmentKeys)];
+        $rules['uploaded_attachments'] = $attachmentKeys === []
+            ? ['nullable', 'array', 'max:0']
+            : ['nullable', 'array:'.implode(',', $attachmentKeys)];
 
         $existingRequest = $this->route('letterRequest');
 
@@ -69,10 +86,18 @@ class SubmitLetterRequest extends FormRequest
                 && filled($existingRequest->attachments[$key] ?? null);
 
             $rules['attachments.'.$key] = [
-                $alreadyUploaded ? 'nullable' : 'required',
+                $alreadyUploaded ? 'nullable' : 'required_without:uploaded_attachments.'.$key,
                 'file',
                 'mimes:jpg,jpeg,png,pdf',
                 'max:2048',
+            ];
+            $rules['uploaded_attachments.'.$key] = [
+                $alreadyUploaded ? 'nullable' : 'required_without:attachments.'.$key,
+                'uuid',
+                Rule::exists('temporary_uploads', 'token')
+                    ->where('user_id', $this->user()?->id)
+                    ->where('attachment_key', $key)
+                    ->whereNull('claimed_at'),
             ];
         }
 
@@ -83,6 +108,22 @@ class SubmitLetterRequest extends FormRequest
     {
         return [
             function (Validator $validator): void {
+                if ($this->hasFile('attachment') && $this->filled('uploaded_attachment')) {
+                    $validator->errors()->add(
+                        'attachment',
+                        'Pilih file langsung atau unggah melalui browser, jangan keduanya.',
+                    );
+                }
+
+                foreach ($this->file('attachments', []) as $key => $file) {
+                    if ($file !== null && $this->filled('uploaded_attachments.'.$key)) {
+                        $validator->errors()->add(
+                            'attachments.'.$key,
+                            'Pilih file langsung atau unggah melalui browser, jangan keduanya.',
+                        );
+                    }
+                }
+
                 if ($validator->errors()->has('letter_type_id')) {
                     return;
                 }
@@ -150,12 +191,19 @@ class SubmitLetterRequest extends FormRequest
 
     private function selectedLetterType(): ?LetterType
     {
+        if ($this->letterTypeResolved) {
+            return $this->resolvedLetterType;
+        }
+
+        $this->letterTypeResolved = true;
         $letterTypeId = $this->input('letter_type_id');
 
         if (! is_numeric($letterTypeId)) {
             return null;
         }
 
-        return LetterType::find((int) $letterTypeId);
+        $this->resolvedLetterType = LetterType::find((int) $letterTypeId);
+
+        return $this->resolvedLetterType;
     }
 }

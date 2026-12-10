@@ -4,6 +4,7 @@ namespace Tests\Feature\Warga;
 
 use App\Models\LetterRequest;
 use App\Models\LetterType;
+use App\Models\TemporaryUpload;
 use App\Models\User;
 use Aws\Command;
 use Aws\Exception\AwsException;
@@ -85,6 +86,202 @@ class LetterRequestControllerTest extends TestCase
         $this->assertSame(['nama_usaha' => 'Warung Melati'], $letterRequest->additional_data);
         $this->assertArrayHasKey('foto_ktp', $letterRequest->attachments);
         Storage::disk($disk)->assertExists($letterRequest->attachments['foto_ktp']);
+    }
+
+    public function test_warga_can_submit_a_required_attachment_uploaded_directly_to_storage(): void
+    {
+        $warga = $this->createWarga();
+        $letterType = LetterType::create([
+            'name' => 'Surat Keterangan Usaha',
+            'slug' => 'surat-keterangan-usaha',
+            'required_attachments' => [
+                ['key' => 'foto-ktp', 'label' => 'Foto KTP'],
+            ],
+        ]);
+        Storage::fake('s3');
+        $fileContents = '%PDF-1.4 sample attachment';
+
+        $uploadResponse = $this->actingAs($warga)
+            ->postJson(route('warga.letter-requests.upload-url'), [
+                'letter_type_id' => $letterType->id,
+                'attachment_key' => 'foto-ktp',
+                'mime_type' => 'application/pdf',
+                'byte_size' => strlen($fileContents),
+            ])
+            ->assertOk()
+            ->assertJsonStructure(['token', 'url', 'headers', 'expires_at']);
+
+        $temporaryUpload = TemporaryUpload::query()->where('token', $uploadResponse->json('token'))->sole();
+        Storage::disk('s3')->put($temporaryUpload->path, $fileContents);
+
+        $this->post(route('warga.letter-requests.store'), [
+            'letter_type_id' => $letterType->id,
+            'purpose' => 'Mengurus surat keterangan usaha.',
+            'uploaded_attachments' => ['foto-ktp' => $temporaryUpload->token],
+        ])->assertRedirect(route('warga.letter-requests.index'));
+
+        $letterRequest = LetterRequest::query()->sole();
+        $temporaryUpload->refresh();
+
+        $this->assertSame(
+            'attachments/'.$warga->id.'/',
+            substr($letterRequest->attachments['foto-ktp'], 0, strlen('attachments/'.$warga->id.'/')),
+        );
+        $this->assertNotNull($temporaryUpload->claimed_at);
+        Storage::disk('s3')->assertExists($letterRequest->attachments['foto-ktp']);
+    }
+
+    public function test_warga_can_replace_a_required_attachment_with_a_direct_upload(): void
+    {
+        $warga = $this->createWarga();
+        $letterType = LetterType::create([
+            'name' => 'Surat Keterangan Usaha',
+            'slug' => 'surat-keterangan-usaha',
+            'required_attachments' => [
+                ['key' => 'foto-ktp', 'label' => 'Foto KTP'],
+            ],
+        ]);
+        $oldPath = 'attachments/'.$warga->id.'/old.pdf';
+        $letterRequest = $warga->letterRequests()->create([
+            'letter_type_id' => $letterType->id,
+            'purpose' => 'Mengurus surat keterangan usaha.',
+            'status' => LetterRequest::STATUS_DIAJUKAN,
+            'attachments' => ['foto-ktp' => $oldPath],
+        ]);
+        config(['filesystems.default' => 's3']);
+        Storage::fake('s3');
+        Storage::disk('s3')->put($oldPath, '%PDF-1.4 old attachment');
+        $fileContents = '%PDF-1.4 replacement attachment';
+
+        $uploadResponse = $this->actingAs($warga)
+            ->postJson(route('warga.letter-requests.upload-url'), [
+                'letter_type_id' => $letterType->id,
+                'letter_request_id' => $letterRequest->id,
+                'attachment_key' => 'foto-ktp',
+                'mime_type' => 'application/pdf',
+                'byte_size' => strlen($fileContents),
+            ])
+            ->assertOk();
+
+        $temporaryUpload = TemporaryUpload::query()->where('token', $uploadResponse->json('token'))->sole();
+        Storage::disk('s3')->put($temporaryUpload->path, $fileContents);
+
+        $this->put(route('warga.letter-requests.update', $letterRequest), [
+            'letter_type_id' => $letterType->id,
+            'purpose' => 'Mengurus surat keterangan usaha dengan data terbaru.',
+            'uploaded_attachments' => ['foto-ktp' => $temporaryUpload->token],
+        ])->assertRedirect(route('warga.letter-requests.show', $letterRequest));
+
+        $letterRequest->refresh();
+
+        $this->assertNotSame($oldPath, $letterRequest->attachments['foto-ktp']);
+        $this->assertNotNull($temporaryUpload->fresh()->claimed_at);
+        Storage::disk('s3')->assertMissing($oldPath);
+        Storage::disk('s3')->assertExists($letterRequest->attachments['foto-ktp']);
+    }
+
+    public function test_warga_cannot_use_another_wargas_temporary_upload(): void
+    {
+        $owner = $this->createWarga();
+        $otherWarga = $this->createWarga();
+        $letterType = LetterType::create([
+            'name' => 'Surat Keterangan Usaha',
+            'slug' => 'surat-keterangan-usaha',
+            'required_attachments' => [
+                ['key' => 'foto-ktp', 'label' => 'Foto KTP'],
+            ],
+        ]);
+        Storage::fake('s3');
+        $fileContents = '%PDF-1.4 sample attachment';
+
+        $uploadResponse = $this->actingAs($owner)
+            ->postJson(route('warga.letter-requests.upload-url'), [
+                'letter_type_id' => $letterType->id,
+                'attachment_key' => 'foto-ktp',
+                'mime_type' => 'application/pdf',
+                'byte_size' => strlen($fileContents),
+            ])
+            ->assertOk();
+        $temporaryUpload = TemporaryUpload::query()->where('token', $uploadResponse->json('token'))->sole();
+        Storage::disk('s3')->put($temporaryUpload->path, $fileContents);
+
+        $this->actingAs($otherWarga)
+            ->from(route('warga.letter-requests.create'))
+            ->post(route('warga.letter-requests.store'), [
+                'letter_type_id' => $letterType->id,
+                'purpose' => 'Mengurus surat keterangan usaha.',
+                'uploaded_attachments' => ['foto-ktp' => $temporaryUpload->token],
+            ])
+            ->assertSessionHasErrors('uploaded_attachments.foto-ktp');
+
+        $this->assertDatabaseMissing('letter_requests', [
+            'user_id' => $otherWarga->id,
+            'letter_type_id' => $letterType->id,
+        ]);
+    }
+
+    public function test_warga_submission_rejects_a_direct_upload_with_a_mismatched_size(): void
+    {
+        $warga = $this->createWarga();
+        $letterType = LetterType::create([
+            'name' => 'Surat Keterangan Usaha',
+            'slug' => 'surat-keterangan-usaha',
+            'required_attachments' => [
+                ['key' => 'foto-ktp', 'label' => 'Foto KTP'],
+            ],
+        ]);
+        Storage::fake('s3');
+        $fileContents = '%PDF-1.4 sample attachment';
+
+        $uploadResponse = $this->actingAs($warga)
+            ->postJson(route('warga.letter-requests.upload-url'), [
+                'letter_type_id' => $letterType->id,
+                'attachment_key' => 'foto-ktp',
+                'mime_type' => 'application/pdf',
+                'byte_size' => strlen($fileContents) + 1,
+            ])
+            ->assertOk();
+        $temporaryUpload = TemporaryUpload::query()->where('token', $uploadResponse->json('token'))->sole();
+        Storage::disk('s3')->put($temporaryUpload->path, $fileContents);
+
+        $this->actingAs($warga)
+            ->from(route('warga.letter-requests.create'))
+            ->post(route('warga.letter-requests.store'), [
+                'letter_type_id' => $letterType->id,
+                'purpose' => 'Mengurus surat keterangan usaha.',
+                'uploaded_attachments' => ['foto-ktp' => $temporaryUpload->token],
+            ])
+            ->assertSessionHasErrors('attachments.foto-ktp');
+
+        $this->assertDatabaseMissing('letter_requests', [
+            'user_id' => $warga->id,
+            'letter_type_id' => $letterType->id,
+        ]);
+        Storage::disk('s3')->assertMissing($temporaryUpload->path);
+    }
+
+    public function test_warga_cannot_request_a_signed_upload_for_an_unconfigured_attachment_key(): void
+    {
+        $warga = $this->createWarga();
+        $letterType = LetterType::create([
+            'name' => 'Surat Keterangan Usaha',
+            'slug' => 'surat-keterangan-usaha',
+            'required_attachments' => [
+                ['key' => 'foto_ktp', 'label' => 'Foto KTP'],
+            ],
+        ]);
+
+        $this->actingAs($warga)
+            ->postJson(route('warga.letter-requests.upload-url'), [
+                'letter_type_id' => $letterType->id,
+                'attachment_key' => 'lampiran_lain',
+                'mime_type' => 'application/pdf',
+                'byte_size' => 100,
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('attachment_key');
+
+        $this->assertDatabaseCount('temporary_uploads', 0);
     }
 
     public function test_warga_cannot_submit_an_inactive_letter_type_but_can_edit_its_existing_request(): void

@@ -128,6 +128,7 @@
 
                     <form method="POST"
                           action="{{ route('admin.letter-requests.status', $letterRequest) }}"
+                          data-loading-feedback
                           class="space-y-4">
                         @csrf
                         @method('PATCH')
@@ -149,6 +150,9 @@
                                 </button>
                             @endforeach
                         </div>
+                        <p class="hidden text-sm text-gray-600" data-loading-message role="status" aria-live="polite">
+                            Perubahan status sedang diproses...
+                        </p>
                     </form>
                 @else
                     <p class="text-sm text-gray-500">Pengajuan ini sudah selesai diproses dan tidak bisa diubah lagi.</p>

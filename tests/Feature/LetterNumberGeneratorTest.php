@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\LetterRequest;
+use App\Enums\LetterRequestStatus;
 use App\Models\LetterType;
 use App\Models\RtRwSetting;
 use App\Models\User;
@@ -32,7 +32,7 @@ class LetterNumberGeneratorTest extends TestCase
             'letter_type_id' => $letterType->id,
             'purpose' => 'Pengajuan lama yang sudah memiliki nomor.',
         ]);
-        $existingRequest->status = LetterRequest::STATUS_DISETUJUI;
+        $existingRequest->status = LetterRequestStatus::Disetujui;
         $existingRequest->letter_number = '0001/RT.05/RW.02/XII/2026';
         $existingRequest->approved_at = '2026-12-01 10:00:00';
         $existingRequest->save();

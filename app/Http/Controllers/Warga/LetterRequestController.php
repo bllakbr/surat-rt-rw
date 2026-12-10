@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Warga;
 
+use App\Enums\LetterRequestStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CreateTemporaryUploadRequest;
 use App\Http\Requests\SubmitLetterRequest;
@@ -207,13 +208,13 @@ class LetterRequestController extends Controller
 
                 $letterRequest = new LetterRequest($data);
                 $letterRequest->user_id = $request->user()->id;
-                $letterRequest->status = LetterRequest::STATUS_DIAJUKAN;
+                $letterRequest->status = LetterRequestStatus::Diajukan;
                 $letterRequest->save();
 
                 // forceCreate: kolom log diisi langsung oleh sistem, bukan dari form
                 $letterRequest->requestLogs()->forceCreate([
                     'user_id' => $request->user()->id,
-                    'status' => LetterRequest::STATUS_DIAJUKAN,
+                    'status' => LetterRequestStatus::Diajukan,
                     'note' => null,
                 ]);
             });
@@ -361,9 +362,36 @@ class LetterRequestController extends Controller
         }
 
         try {
-            DB::transaction(function () use ($letterRequest, $data, $directUploads): void {
+            DB::transaction(function () use ($request, $letterRequest, $data, $directUploads): void {
                 $this->claimTemporaryUploads($directUploads['uploads']);
-                $letterRequest->fill($data)->save();
+
+                $lockedRequest = LetterRequest::query()
+                    ->lockForUpdate()
+                    ->findOrFail($letterRequest->id);
+
+                if (! $lockedRequest->status->canBeEditedByWarga()) {
+                    throw ValidationException::withMessages([
+                        'status' => 'Pengajuan ini tidak dapat diubah pada status saat ini.',
+                    ]);
+                }
+
+                $isResubmission = $lockedRequest->status === LetterRequestStatus::PerluPerbaikan;
+                $lockedRequest->fill($data);
+
+                if ($isResubmission) {
+                    $lockedRequest->status = LetterRequestStatus::Diajukan;
+                    $lockedRequest->admin_note = null;
+                }
+
+                $lockedRequest->save();
+
+                if ($isResubmission) {
+                    $lockedRequest->requestLogs()->forceCreate([
+                        'user_id' => $request->user()->id,
+                        'status' => LetterRequestStatus::Diajukan,
+                        'note' => 'Pengajuan diperbaiki dan dikirim ulang oleh warga.',
+                    ]);
+                }
             });
         } catch (Throwable $e) {
             foreach ($newTypeAttachments as $path) {
@@ -404,23 +432,33 @@ class LetterRequestController extends Controller
         return $redirect;
     }
 
-    public function destroy(LetterRequest $letterRequest)
+    public function cancel(Request $request, LetterRequest $letterRequest)
     {
-        Gate::authorize('delete', $letterRequest);
+        Gate::authorize('cancel', $letterRequest);
 
-        if ($letterRequest->attachment) {
-            Storage::delete($letterRequest->attachment);
-        }
+        DB::transaction(function () use ($request, $letterRequest) {
+            $letterRequest = LetterRequest::query()
+                ->lockForUpdate()
+                ->findOrFail($letterRequest->id);
 
-        foreach ($letterRequest->attachments ?? [] as $path) {
-            Storage::delete($path);
-        }
+            if (! $letterRequest->canTransitionTo(LetterRequestStatus::Dibatalkan)) {
+                throw ValidationException::withMessages([
+                    'status' => 'Pengajuan ini tidak dapat dibatalkan pada status saat ini.',
+                ]);
+            }
 
-        $letterRequest->delete();
+            $letterRequest->status = LetterRequestStatus::Dibatalkan;
+            $letterRequest->save();
+            $letterRequest->requestLogs()->forceCreate([
+                'user_id' => $request->user()->id,
+                'status' => LetterRequestStatus::Dibatalkan,
+                'note' => null,
+            ]);
+        });
 
         return redirect()
             ->route('warga.letter-requests.index')
-            ->with('success', 'Pengajuan berhasil dihapus.');
+            ->with('success', 'Pengajuan berhasil dibatalkan.');
     }
 
     public function attachment(LetterRequest $letterRequest, ?string $attachmentKey = null)

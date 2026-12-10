@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
-use App\Models\LetterRequest;
+use App\Enums\LetterRequestStatus;
 use App\Models\LetterType;
 use App\Models\RtRwSetting;
 use App\Models\User;
@@ -134,7 +134,7 @@ class RtRwSettingControllerTest extends TestCase
             'letter_type_id' => $letterType->id,
             'purpose' => 'Mengurus administrasi domisili.',
         ]);
-        $letterRequest->status = LetterRequest::STATUS_DISETUJUI;
+        $letterRequest->status = LetterRequestStatus::Disetujui;
         $letterRequest->letter_number = '001/RT.05/RW.02/XII/2026';
         $letterRequest->approved_at = now();
         $letterRequest->save();

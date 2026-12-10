@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests;
 
-use App\Models\LetterRequest;
+use App\Enums\LetterRequestStatus;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -17,14 +17,20 @@ class UpdateLetterStatusRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'status' => ['required', Rule::in([
-                LetterRequest::STATUS_DIVERIFIKASI,
-                LetterRequest::STATUS_DISETUJUI,
-                LetterRequest::STATUS_DITOLAK,
-            ])],
+            'status' => [
+                'required',
+                Rule::enum(LetterRequestStatus::class)->only([
+                    LetterRequestStatus::SedangDitinjau,
+                    LetterRequestStatus::PerluPerbaikan,
+                    LetterRequestStatus::Disetujui,
+                    LetterRequestStatus::Selesai,
+                    LetterRequestStatus::Ditolak,
+                ]),
+            ],
             'admin_note' => [
                 'nullable',
-                'required_if:status,' . LetterRequest::STATUS_DITOLAK,
+                'required_if:status,'.LetterRequestStatus::PerluPerbaikan->value.','.
+                    LetterRequestStatus::Ditolak->value,
                 'string',
                 'max:500',
             ],
@@ -34,7 +40,7 @@ class UpdateLetterStatusRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'status'     => 'status',
+            'status' => 'status',
             'admin_note' => 'catatan',
         ];
     }
@@ -42,10 +48,10 @@ class UpdateLetterStatusRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'status.required'        => 'Status pengajuan wajib dipilih.',
-            'status.in'              => 'Status yang dipilih tidak valid.',
-            'admin_note.required_if' => 'Catatan admin wajib diisi ketika menolak pengajuan untuk memberikan alasan kepada warga.',
-            'admin_note.max'         => 'Catatan admin maksimal 500 karakter.',
+            'status.required' => 'Status pengajuan wajib dipilih.',
+            'status.enum' => 'Status yang dipilih tidak valid.',
+            'admin_note.required_if' => 'Catatan admin wajib diisi ketika meminta perbaikan atau menolak pengajuan.',
+            'admin_note.max' => 'Catatan admin maksimal 500 karakter.',
         ];
     }
 }

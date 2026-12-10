@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Warga;
 
+use App\Enums\LetterRequestStatus;
 use App\Models\LetterRequest;
 use App\Models\LetterType;
 use App\Models\RtRwSetting;
@@ -14,6 +15,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -146,7 +148,7 @@ class LetterRequestControllerTest extends TestCase
         $letterRequest = $warga->letterRequests()->create([
             'letter_type_id' => $letterType->id,
             'purpose' => 'Mengurus surat keterangan usaha.',
-            'status' => LetterRequest::STATUS_DIAJUKAN,
+            'status' => LetterRequestStatus::Diajukan,
             'attachments' => ['foto-ktp' => $oldPath],
         ]);
         config(['filesystems.default' => 's3']);
@@ -355,7 +357,7 @@ class LetterRequestControllerTest extends TestCase
             'letter_type_id' => $this->createLetterType()->id,
             'purpose' => 'Mengurus surat keterangan domisili.',
         ]);
-        $letterRequest->status = LetterRequest::STATUS_DISETUJUI;
+        $letterRequest->status = LetterRequestStatus::Disetujui;
         $letterRequest->letter_number = '001/RT.01/RW.02/XII/2026';
         $letterRequest->save();
 
@@ -375,7 +377,7 @@ class LetterRequestControllerTest extends TestCase
             'letter_type_id' => $this->createLetterType()->id,
             'purpose' => 'Mengurus surat keterangan domisili.',
         ]);
-        $letterRequest->status = LetterRequest::STATUS_DISETUJUI;
+        $letterRequest->status = LetterRequestStatus::Disetujui;
         $letterRequest->letter_number = '001/RT.01/RW.02/XII/2026';
         $letterRequest->save();
 
@@ -393,7 +395,7 @@ class LetterRequestControllerTest extends TestCase
             'letter_type_id' => $this->createLetterType()->id,
             'purpose' => 'Mengurus surat keterangan domisili.',
         ]);
-        $letterRequest->status = LetterRequest::STATUS_DISETUJUI;
+        $letterRequest->status = LetterRequestStatus::Disetujui;
         $letterRequest->save();
 
         $this->actingAs($warga)
@@ -414,7 +416,7 @@ class LetterRequestControllerTest extends TestCase
             'letter_type_id' => $this->createLetterType()->id,
             'purpose' => 'Mengurus surat keterangan domisili.',
         ]);
-        $letterRequest->status = LetterRequest::STATUS_DISETUJUI;
+        $letterRequest->status = LetterRequestStatus::Disetujui;
         $letterRequest->save();
 
         $this->actingAs($otherWarga)
@@ -460,11 +462,11 @@ class LetterRequestControllerTest extends TestCase
             ->where('user_id', $warga->id)
             ->sole();
 
-        $this->assertSame(LetterRequest::STATUS_DIAJUKAN, $letterRequest->status);
+        $this->assertSame(LetterRequestStatus::Diajukan, $letterRequest->status);
         $this->assertDatabaseHas('request_logs', [
             'letter_request_id' => $letterRequest->id,
             'user_id' => $warga->id,
-            'status' => LetterRequest::STATUS_DIAJUKAN,
+            'status' => LetterRequestStatus::Diajukan->value,
         ]);
         Storage::disk($disk)->assertExists($letterRequest->attachment);
 
@@ -472,6 +474,140 @@ class LetterRequestControllerTest extends TestCase
             'Warga letter request attachment diagnostics',
             \Mockery::any(),
         ]);
+    }
+
+    public function test_warga_can_fix_and_resubmit_a_request_that_needs_revision(): void
+    {
+        $warga = $this->createWarga();
+        $letterType = $this->createLetterType();
+        $letterRequest = $warga->letterRequests()->create([
+            'letter_type_id' => $letterType->id,
+            'purpose' => 'Mengurus surat keterangan domisili.',
+        ]);
+        $letterRequest->status = LetterRequestStatus::PerluPerbaikan;
+        $letterRequest->admin_note = 'Lampiran KTP tidak terbaca.';
+        $letterRequest->save();
+
+        $this->actingAs($warga)
+            ->put(route('warga.letter-requests.update', $letterRequest), [
+                'letter_type_id' => $letterType->id,
+                'purpose' => 'Mengurus surat keterangan domisili dengan lampiran yang diperbaiki.',
+            ])
+            ->assertRedirect(route('warga.letter-requests.show', $letterRequest));
+
+        $letterRequest->refresh();
+
+        $this->assertSame(LetterRequestStatus::Diajukan, $letterRequest->status);
+        $this->assertNull($letterRequest->admin_note);
+        $this->assertDatabaseHas('request_logs', [
+            'letter_request_id' => $letterRequest->id,
+            'user_id' => $warga->id,
+            'status' => LetterRequestStatus::Diajukan->value,
+            'note' => 'Pengajuan diperbaiki dan dikirim ulang oleh warga.',
+        ]);
+    }
+
+    public function test_warga_cannot_edit_a_request_while_it_is_in_review(): void
+    {
+        $warga = $this->createWarga();
+        $letterType = $this->createLetterType();
+        $letterRequest = $warga->letterRequests()->create([
+            'letter_type_id' => $letterType->id,
+            'purpose' => 'Mengurus surat keterangan domisili.',
+        ]);
+        $letterRequest->status = LetterRequestStatus::SedangDitinjau;
+        $letterRequest->save();
+
+        $this->actingAs($warga)
+            ->put(route('warga.letter-requests.update', $letterRequest), [
+                'letter_type_id' => $letterType->id,
+                'purpose' => 'Mengubah pengajuan saat sedang ditinjau.',
+            ])
+            ->assertForbidden();
+
+        $this->assertSame(
+            LetterRequestStatus::SedangDitinjau,
+            $letterRequest->fresh()->status,
+        );
+    }
+
+    #[DataProvider('cancellableStatuses')]
+    public function test_warga_can_cancel_a_request_in_an_allowed_status(
+        LetterRequestStatus $status,
+    ): void {
+        $warga = $this->createWarga();
+        $letterRequest = $warga->letterRequests()->create([
+            'letter_type_id' => $this->createLetterType()->id,
+            'purpose' => 'Mengurus surat keterangan domisili.',
+        ]);
+        $letterRequest->status = $status;
+        $letterRequest->save();
+
+        $this->actingAs($warga)
+            ->patch(route('warga.letter-requests.cancel', $letterRequest))
+            ->assertRedirect(route('warga.letter-requests.index'))
+            ->assertSessionHas('success');
+
+        $this->assertSame(LetterRequestStatus::Dibatalkan, $letterRequest->fresh()->status);
+        $this->assertDatabaseHas('request_logs', [
+            'letter_request_id' => $letterRequest->id,
+            'user_id' => $warga->id,
+            'status' => LetterRequestStatus::Dibatalkan->value,
+        ]);
+    }
+
+    public function test_warga_cannot_cancel_a_request_while_it_is_in_review(): void
+    {
+        $warga = $this->createWarga();
+        $letterRequest = $warga->letterRequests()->create([
+            'letter_type_id' => $this->createLetterType()->id,
+            'purpose' => 'Mengurus surat keterangan domisili.',
+        ]);
+        $letterRequest->status = LetterRequestStatus::SedangDitinjau;
+        $letterRequest->save();
+
+        $this->actingAs($warga)
+            ->patch(route('warga.letter-requests.cancel', $letterRequest))
+            ->assertForbidden();
+
+        $this->assertSame(
+            LetterRequestStatus::SedangDitinjau,
+            $letterRequest->fresh()->status,
+        );
+    }
+
+    public function test_warga_detail_displays_status_history_with_actor_and_note(): void
+    {
+        $warga = $this->createWarga();
+        $admin = User::factory()->create([
+            'role' => User::ROLE_ADMIN,
+        ]);
+        $letterRequest = $warga->letterRequests()->create([
+            'letter_type_id' => $this->createLetterType()->id,
+            'purpose' => 'Mengurus surat keterangan domisili.',
+        ]);
+        $letterRequest->status = LetterRequestStatus::PerluPerbaikan;
+        $letterRequest->save();
+        $letterRequest->requestLogs()->forceCreate([
+            'user_id' => $admin->id,
+            'status' => LetterRequestStatus::PerluPerbaikan,
+            'note' => 'Lampiran KTP tidak terbaca.',
+        ]);
+
+        $this->actingAs($warga)
+            ->get(route('warga.letter-requests.show', $letterRequest))
+            ->assertOk()
+            ->assertSee('Perlu Perbaikan')
+            ->assertSee('Lampiran KTP tidak terbaca.')
+            ->assertSee($admin->name);
+    }
+
+    public static function cancellableStatuses(): array
+    {
+        return [
+            'diajukan' => [LetterRequestStatus::Diajukan],
+            'perlu perbaikan' => [LetterRequestStatus::PerluPerbaikan],
+        ];
     }
 
     public function test_warga_submission_continues_when_attachment_storage_fails(): void
@@ -506,7 +642,7 @@ class LetterRequestControllerTest extends TestCase
         $this->assertDatabaseHas('letter_requests', [
             'user_id' => $warga->id,
             'letter_type_id' => $letterType->id,
-            'status' => LetterRequest::STATUS_DIAJUKAN,
+            'status' => LetterRequestStatus::Diajukan->value,
         ]);
 
         Log::shouldHaveReceived('warning')
@@ -564,7 +700,7 @@ class LetterRequestControllerTest extends TestCase
         $letterRequest = $warga->letterRequests()->create([
             'letter_type_id' => $letterType->id,
             'purpose' => 'Mengurus surat keterangan domisili.',
-            'status' => LetterRequest::STATUS_DIAJUKAN,
+            'status' => LetterRequestStatus::Diajukan,
             'attachment' => 'attachments/current.pdf',
         ]);
         $disk = \Mockery::mock();
@@ -606,7 +742,7 @@ class LetterRequestControllerTest extends TestCase
         $letterRequest = $warga->letterRequests()->create([
             'letter_type_id' => $letterType->id,
             'purpose' => 'Mengurus surat keterangan domisili.',
-            'status' => LetterRequest::STATUS_DIAJUKAN,
+            'status' => LetterRequestStatus::Diajukan,
             'attachment' => 'attachments/current.pdf',
         ]);
         Storage::shouldReceive('disk')

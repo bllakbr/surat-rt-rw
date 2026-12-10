@@ -124,7 +124,7 @@
                         </div>
                         <h3 class="text-lg font-bold text-gray-900">Pelacakan Status Waktu Nyata</h3>
                         <p class="mt-2 text-sm leading-relaxed text-gray-600">
-                            Setiap permohonan dilengkapi lini masa riwayat status: Diajukan &rarr; Diverifikasi &rarr; Disetujui/Ditolak secara transparan.
+                            Setiap permohonan dilengkapi lini masa riwayat status dari diajukan hingga selesai, termasuk revisi dan pembatalan.
                         </p>
                     </div>
 

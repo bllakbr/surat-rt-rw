@@ -57,7 +57,7 @@
             </div>
 
             {{-- Kartu Statistik Status Surat --}}
-            <div class="grid grid-cols-2 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            <div class="grid grid-cols-2 gap-4 md:grid-cols-4 xl:grid-cols-8">
                 {{-- Total Pengajuan --}}
                 <div class="p-5 bg-white border-l-4 border-indigo-600 shadow-sm sm:rounded-lg">
                     <div class="text-xs font-semibold tracking-wide text-gray-500 uppercase">Total Pengajuan</div>
@@ -65,18 +65,25 @@
                     <div class="mt-1 text-xs text-gray-500">Semua riwayat surat</div>
                 </div>
 
-                {{-- Diajukan (Menunggu Verifikasi) --}}
+                {{-- Diajukan --}}
                 <div class="p-5 bg-white border-l-4 border-yellow-500 shadow-sm sm:rounded-lg">
                     <div class="text-xs font-semibold tracking-wide text-yellow-700 uppercase">Diajukan</div>
                     <div class="mt-2 text-3xl font-extrabold text-yellow-600">{{ $stats['diajukan'] }}</div>
-                    <div class="mt-1 text-xs text-gray-500">Menunggu verifikasi</div>
+                    <div class="mt-1 text-xs text-gray-500">Menunggu ditinjau</div>
                 </div>
 
-                {{-- Diverifikasi (Sedang Diproses) --}}
+                {{-- Sedang Ditinjau --}}
                 <div class="p-5 bg-white border-l-4 border-blue-500 shadow-sm sm:rounded-lg">
-                    <div class="text-xs font-semibold tracking-wide text-blue-700 uppercase">Diverifikasi</div>
-                    <div class="mt-2 text-3xl font-extrabold text-blue-600">{{ $stats['diverifikasi'] }}</div>
-                    <div class="mt-1 text-xs text-gray-500">Sedang diproses Pengurus</div>
+                    <div class="text-xs font-semibold tracking-wide text-blue-700 uppercase">Sedang Ditinjau</div>
+                    <div class="mt-2 text-3xl font-extrabold text-blue-600">{{ $stats['sedang_ditinjau'] }}</div>
+                    <div class="mt-1 text-xs text-gray-500">Diproses pengurus</div>
+                </div>
+
+                {{-- Perlu Perbaikan --}}
+                <div class="p-5 bg-white border-l-4 border-orange-500 shadow-sm sm:rounded-lg">
+                    <div class="text-xs font-semibold tracking-wide text-orange-700 uppercase">Perlu Perbaikan</div>
+                    <div class="mt-2 text-3xl font-extrabold text-orange-600">{{ $stats['perlu_perbaikan'] }}</div>
+                    <div class="mt-1 text-xs text-gray-500">Menunggu warga</div>
                 </div>
 
                 {{-- Disetujui --}}
@@ -86,11 +93,25 @@
                     <div class="mt-1 text-xs text-gray-500">Siap dicetak</div>
                 </div>
 
+                {{-- Selesai --}}
+                <div class="p-5 bg-white border-l-4 border-emerald-500 shadow-sm sm:rounded-lg">
+                    <div class="text-xs font-semibold tracking-wide text-emerald-700 uppercase">Selesai</div>
+                    <div class="mt-2 text-3xl font-extrabold text-emerald-600">{{ $stats['selesai'] }}</div>
+                    <div class="mt-1 text-xs text-gray-500">Proses selesai</div>
+                </div>
+
                 {{-- Ditolak --}}
                 <div class="p-5 bg-white border-l-4 border-red-500 shadow-sm sm:rounded-lg">
                     <div class="text-xs font-semibold tracking-wide text-red-700 uppercase">Ditolak</div>
                     <div class="mt-2 text-3xl font-extrabold text-red-600">{{ $stats['ditolak'] }}</div>
-                    <div class="mt-1 text-xs text-gray-500">Perlu perbaikan/ditolak</div>
+                    <div class="mt-1 text-xs text-gray-500">Tidak dapat diproses</div>
+                </div>
+
+                {{-- Dibatalkan --}}
+                <div class="p-5 bg-white border-l-4 border-gray-500 shadow-sm sm:rounded-lg">
+                    <div class="text-xs font-semibold tracking-wide text-gray-700 uppercase">Dibatalkan</div>
+                    <div class="mt-2 text-3xl font-extrabold text-gray-600">{{ $stats['dibatalkan'] }}</div>
+                    <div class="mt-1 text-xs text-gray-500">Dibatalkan warga</div>
                 </div>
             </div>
 

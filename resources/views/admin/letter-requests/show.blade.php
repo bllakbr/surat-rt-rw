@@ -120,9 +120,11 @@
                 @can('process', $letterRequest)
                     @php
                         $buttons = [
-                            'diverifikasi' => ['Verifikasi', 'bg-blue-600 hover:bg-blue-500'],
-                            'disetujui'    => ['Setujui',    'bg-green-600 hover:bg-green-500'],
-                            'ditolak'      => ['Tolak',      'bg-red-600 hover:bg-red-500'],
+                            'sedang_ditinjau' => ['Tinjau', 'bg-blue-600 hover:bg-blue-500'],
+                            'perlu_perbaikan' => ['Minta Perbaikan', 'bg-orange-600 hover:bg-orange-500'],
+                            'disetujui' => ['Setujui', 'bg-green-600 hover:bg-green-500'],
+                            'selesai' => ['Selesaikan', 'bg-emerald-600 hover:bg-emerald-500'],
+                            'ditolak' => ['Tolak', 'bg-red-600 hover:bg-red-500'],
                         ];
                     @endphp
 
@@ -134,7 +136,7 @@
                         @method('PATCH')
 
                         <div>
-                            <x-input-label for="admin_note" value="Catatan (wajib jika menolak)" />
+                            <x-input-label for="admin_note" value="Catatan (wajib untuk perbaikan atau penolakan)" />
                             <textarea id="admin_note" name="admin_note" rows="3"
                                       class="block w-full mt-1 border-gray-300 rounded-md shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
                                       placeholder="Contoh: data sudah sesuai / lampiran KTP tidak terbaca">{{ old('admin_note') }}</textarea>
@@ -143,10 +145,10 @@
                         </div>
 
                         <div class="flex flex-wrap items-center gap-3">
-                            @foreach ($letterRequest->allowedTransitions() as $next)
-                                <button type="submit" name="status" value="{{ $next }}"
-                                        class="inline-flex items-center px-4 py-2 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest {{ $buttons[$next][1] }}">
-                                    {{ $buttons[$next][0] }}
+                            @foreach ($letterRequest->adminAllowedTransitions() as $next)
+                                <button type="submit" name="status" value="{{ $next->value }}"
+                                        class="inline-flex items-center px-4 py-2 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest {{ $buttons[$next->value][1] }}">
+                                    {{ $buttons[$next->value][0] }}
                                 </button>
                             @endforeach
                         </div>

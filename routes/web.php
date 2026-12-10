@@ -80,7 +80,10 @@ Route::middleware(['auth', 'active', 'role:warga', 'performance'])
             ->name('letter-requests.pdf');
 
         Route::resource('letter-requests', LetterRequestController::class)
-            ->only(['index', 'create', 'store', 'show', 'edit', 'update', 'destroy']);
+            ->only(['index', 'create', 'store', 'show', 'edit', 'update']);
+
+        Route::patch('letter-requests/{letterRequest}/cancel', [LetterRequestController::class, 'cancel'])
+            ->name('letter-requests.cancel');
     });
 
 Route::get('/api/cron/prune-temporary-uploads', PruneTemporaryUploadsController::class)

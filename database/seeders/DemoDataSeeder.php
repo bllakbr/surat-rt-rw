@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\LetterRequestStatus;
 use App\Models\LetterRequest;
 use App\Models\LetterType;
 use App\Models\User;
@@ -110,21 +111,22 @@ class DemoDataSeeder extends Seeder
                 'purpose' => 'Untuk kelengkapan berkas pendaftaran sekolah anak (PPDB SMA Negeri 1 Jakarta).',
             ],
             [
-                'status' => LetterRequest::STATUS_DIAJUKAN,
                 'admin_note' => null,
                 'letter_number' => null,
                 'approved_at' => null,
             ]
         );
+        $req1->status = LetterRequestStatus::Diajukan;
+        $req1->save();
         if ($req1->requestLogs()->count() === 0) {
             $req1->requestLogs()->forceCreate([
                 'user_id' => $wargaEntities[0]->id,
-                'status' => LetterRequest::STATUS_DIAJUKAN,
+                'status' => LetterRequestStatus::Diajukan,
                 'note' => 'Pengajuan dibuat oleh warga.',
             ]);
         }
 
-        // Skenario B: Status "diverifikasi".
+        // Skenario B: Status "sedang_ditinjau".
         $req2 = LetterRequest::firstOrCreate(
             [
                 'user_id' => $wargaEntities[1]->id,
@@ -132,21 +134,22 @@ class DemoDataSeeder extends Seeder
                 'purpose' => 'Persyaratan administrasi melamar pekerjaan sebagai staf logistik di BUMN.',
             ],
             [
-                'status' => LetterRequest::STATUS_DIVERIFIKASI,
                 'admin_note' => 'Berkas KTP dan bukti KK sudah sesuai, menunggu persetujuan ketua.',
                 'letter_number' => null,
                 'approved_at' => null,
             ]
         );
+        $req2->status = LetterRequestStatus::SedangDitinjau;
+        $req2->save();
         if ($req2->requestLogs()->count() === 0) {
             $req2->requestLogs()->forceCreate([
                 'user_id' => $wargaEntities[1]->id,
-                'status' => LetterRequest::STATUS_DIAJUKAN,
+                'status' => LetterRequestStatus::Diajukan,
                 'note' => null,
             ]);
             $req2->requestLogs()->forceCreate([
                 'user_id' => $admin->id,
-                'status' => LetterRequest::STATUS_DIVERIFIKASI,
+                'status' => LetterRequestStatus::SedangDitinjau,
                 'note' => 'Berkas telah diverifikasi oleh pengurus RT.',
             ]);
         }
@@ -159,11 +162,12 @@ class DemoDataSeeder extends Seeder
                 'purpose' => 'Pengajuan beasiswa KIP Kuliah di universitas negeri semester ganjil.',
             ],
             [
-                'status' => LetterRequest::STATUS_DISETUJUI,
                 'admin_note' => 'Kondisi ekonomi keluarga telah divalidasi sesuai kriteria.',
                 'approved_at' => now()->subDays(1),
             ]
         );
+        $req3->status = LetterRequestStatus::Disetujui;
+        $req3->save();
         if (empty($req3->letter_number)) {
             $req3->letter_number = $letterNumberGenerator->generate($req3);
             $req3->approved_at = now()->subDays(1);
@@ -172,17 +176,17 @@ class DemoDataSeeder extends Seeder
         if ($req3->requestLogs()->count() === 0) {
             $req3->requestLogs()->forceCreate([
                 'user_id' => $wargaEntities[2]->id,
-                'status' => LetterRequest::STATUS_DIAJUKAN,
+                'status' => LetterRequestStatus::Diajukan,
                 'note' => null,
             ]);
             $req3->requestLogs()->forceCreate([
                 'user_id' => $admin->id,
-                'status' => LetterRequest::STATUS_DIVERIFIKASI,
+                'status' => LetterRequestStatus::SedangDitinjau,
                 'note' => 'Berkas lengkap dan sesuai.',
             ]);
             $req3->requestLogs()->forceCreate([
                 'user_id' => $admin->id,
-                'status' => LetterRequest::STATUS_DISETUJUI,
+                'status' => LetterRequestStatus::Disetujui,
                 'note' => 'Surat disetujui dan nomor resmi diterbitkan.',
             ]);
         }
@@ -195,26 +199,27 @@ class DemoDataSeeder extends Seeder
                 'purpose' => 'Penggantian KTP lama yang hilang saat perjalanan dinas.',
             ],
             [
-                'status' => LetterRequest::STATUS_DITOLAK,
                 'admin_note' => 'Surat kehilangan dari kantor polisi belum dilampirkan. Mohon ajukan kembali dengan melampirkan berkas laporan kehilangan.',
                 'letter_number' => null,
                 'approved_at' => null,
             ]
         );
+        $req4->status = LetterRequestStatus::Ditolak;
+        $req4->save();
         if ($req4->requestLogs()->count() === 0) {
             $req4->requestLogs()->forceCreate([
                 'user_id' => $wargaEntities[0]->id,
-                'status' => LetterRequest::STATUS_DIAJUKAN,
+                'status' => LetterRequestStatus::Diajukan,
                 'note' => null,
             ]);
             $req4->requestLogs()->forceCreate([
                 'user_id' => $admin->id,
-                'status' => LetterRequest::STATUS_DIVERIFIKASI,
+                'status' => LetterRequestStatus::SedangDitinjau,
                 'note' => 'Pengecekan kelengkapan lampiran.',
             ]);
             $req4->requestLogs()->forceCreate([
                 'user_id' => $admin->id,
-                'status' => LetterRequest::STATUS_DITOLAK,
+                'status' => LetterRequestStatus::Ditolak,
                 'note' => 'Surat kehilangan dari kantor polisi belum dilampirkan. Mohon ajukan kembali dengan melampirkan berkas laporan kehilangan.',
             ]);
         }
@@ -227,22 +232,23 @@ class DemoDataSeeder extends Seeder
                 'purpose' => 'Pengurusan perubahan data status perkawinan pada KTP elektronik.',
             ],
             [
-                'status' => LetterRequest::STATUS_DIAJUKAN,
                 'admin_note' => null,
                 'letter_number' => null,
                 'approved_at' => null,
             ]
         );
+        $req5->status = LetterRequestStatus::Diajukan;
+        $req5->save();
         if ($req5->requestLogs()->count() === 0) {
             $req5->requestLogs()->forceCreate([
                 'user_id' => $wargaUtama->id,
-                'status' => LetterRequest::STATUS_DIAJUKAN,
+                'status' => LetterRequestStatus::Diajukan,
                 'note' => 'Pengajuan baru oleh warga.',
             ]);
         }
 
         // Pastikan seluruh surat yang berstatus disetujui memiliki nomor surat resmi
-        $approvedWithoutNumber = LetterRequest::where('status', LetterRequest::STATUS_DISETUJUI)
+        $approvedWithoutNumber = LetterRequest::where('status', LetterRequestStatus::Disetujui->value)
             ->whereNull('letter_number')
             ->get();
         foreach ($approvedWithoutNumber as $unNumbered) {

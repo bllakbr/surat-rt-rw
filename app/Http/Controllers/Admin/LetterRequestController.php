@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\LetterRequestStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdateLetterStatusRequest;
 use App\Models\LetterRequest;
@@ -13,6 +14,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 class LetterRequestController extends Controller
 {
@@ -72,14 +74,20 @@ class LetterRequestController extends Controller
     ) {
         Gate::authorize('process', $letterRequest);
 
-        $newStatus = $request->validated('status');
+        $newStatus = LetterRequestStatus::from($request->validated('status'));
         $note = $request->validated('admin_note');
 
-        if (! $letterRequest->canTransitionTo($newStatus)) {
-            return back()->with('error', 'Perubahan status tersebut tidak diizinkan.');
-        }
-
         DB::transaction(function () use ($request, $letterRequest, $newStatus, $note, $letterNumberGenerator) {
+            $letterRequest = LetterRequest::query()
+                ->lockForUpdate()
+                ->findOrFail($letterRequest->id);
+
+            if (! $letterRequest->canTransitionTo($newStatus)) {
+                throw ValidationException::withMessages([
+                    'status' => 'Perubahan status tersebut tidak diizinkan.',
+                ]);
+            }
+
             // status & admin_note tidak ada di $fillable, jadi diisi manual
             $letterRequest->status = $newStatus;
 
@@ -89,7 +97,7 @@ class LetterRequestController extends Controller
             }
 
             // Jika status disetujui, buat nomor surat dan waktu persetujuan otomatis
-            if ($newStatus === LetterRequest::STATUS_DISETUJUI) {
+            if ($newStatus === LetterRequestStatus::Disetujui) {
                 if (empty($letterRequest->letter_number)) {
                     $letterRequest->letter_number = $letterNumberGenerator->generate($letterRequest);
                 }

@@ -33,10 +33,11 @@
                     <div class="sm:col-span-3">
                         <select name="status" class="w-full text-sm border-gray-300 rounded-md shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
                             <option value="">Semua Status</option>
-                            <option value="diajukan" @selected(request('status') === 'diajukan')>Diajukan</option>
-                            <option value="diverifikasi" @selected(request('status') === 'diverifikasi')>Diverifikasi</option>
-                            <option value="disetujui" @selected(request('status') === 'disetujui')>Disetujui</option>
-                            <option value="ditolak" @selected(request('status') === 'ditolak')>Ditolak</option>
+                            @foreach (\App\Enums\LetterRequestStatus::cases() as $status)
+                                <option value="{{ $status->value }}" @selected(request('status') === $status->value)>
+                                    {{ $status->label() }}
+                                </option>
+                            @endforeach
                         </select>
                     </div>
 

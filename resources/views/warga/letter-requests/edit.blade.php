@@ -12,7 +12,9 @@
             <div class="p-6 bg-white shadow-sm sm:rounded-lg">
                 @include('warga.letter-requests._form', [
                     'action'      => route('warga.letter-requests.update', $letterRequest),
-                    'submitLabel' => 'Simpan Perubahan',
+                    'submitLabel' => $letterRequest->status === \App\Enums\LetterRequestStatus::PerluPerbaikan
+                        ? 'Kirim Ulang Pengajuan'
+                        : 'Simpan Perubahan',
                     'cancelUrl'   => route('warga.letter-requests.show', $letterRequest),
                 ])
             </div>

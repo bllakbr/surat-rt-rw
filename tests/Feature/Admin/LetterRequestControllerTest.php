@@ -2,12 +2,13 @@
 
 namespace Tests\Feature\Admin;
 
-use App\Models\LetterRequest;
+use App\Enums\LetterRequestStatus;
 use App\Models\LetterType;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class LetterRequestControllerTest extends TestCase
@@ -56,7 +57,7 @@ class LetterRequestControllerTest extends TestCase
             'letter_type_id' => $letterType->id,
             'purpose' => 'Mengurus surat keterangan domisili.',
         ]);
-        $letterRequest->status = LetterRequest::STATUS_DISETUJUI;
+        $letterRequest->status = LetterRequestStatus::Disetujui;
         $letterRequest->letter_number = '001/RT.01/RW.02/XII/2026';
         $letterRequest->save();
 
@@ -82,7 +83,7 @@ class LetterRequestControllerTest extends TestCase
             'letter_type_id' => $letterType->id,
             'purpose' => 'Mengurus surat keterangan domisili.',
         ]);
-        $letterRequest->status = LetterRequest::STATUS_DISETUJUI;
+        $letterRequest->status = LetterRequestStatus::Disetujui;
         $letterRequest->letter_number = '001/RT.01/RW.02/XII/2026';
         $letterRequest->save();
 
@@ -129,7 +130,7 @@ class LetterRequestControllerTest extends TestCase
             'letter_type_id' => $letterType->id,
             'purpose' => 'Mengurus surat keterangan domisili.',
         ]);
-        $letterRequest->status = LetterRequest::STATUS_DISETUJUI;
+        $letterRequest->status = LetterRequestStatus::Disetujui;
         $letterRequest->save();
 
         $this->actingAs($admin)
@@ -154,7 +155,7 @@ class LetterRequestControllerTest extends TestCase
             'letter_type_id' => $letterType->id,
             'purpose' => 'Mengurus surat keterangan domisili.',
         ]);
-        $letterRequest->status = LetterRequest::STATUS_DISETUJUI;
+        $letterRequest->status = LetterRequestStatus::Disetujui;
         $letterRequest->save();
 
         $this->actingAs($warga)
@@ -197,24 +198,92 @@ class LetterRequestControllerTest extends TestCase
             'letter_type_id' => $letterType->id,
             'purpose' => 'Mengurus surat keterangan domisili.',
         ]);
-        $letterRequest->status = LetterRequest::STATUS_DIVERIFIKASI;
+        $letterRequest->status = LetterRequestStatus::SedangDitinjau;
         $letterRequest->save();
 
         $this->actingAs($admin)
             ->patch(route('admin.letter-requests.status', $letterRequest), [
-                'status' => LetterRequest::STATUS_DISETUJUI,
+                'status' => LetterRequestStatus::Disetujui->value,
             ])
             ->assertRedirect(route('admin.letter-requests.show', $letterRequest));
 
         $approvedRequest = $letterRequest->fresh();
 
-        $this->assertSame(LetterRequest::STATUS_DISETUJUI, $approvedRequest->status);
+        $this->assertSame(LetterRequestStatus::Disetujui, $approvedRequest->status);
         $this->assertNotNull($approvedRequest->letter_number);
         $this->assertNotNull($approvedRequest->approved_at);
         $this->assertDatabaseHas('request_logs', [
             'letter_request_id' => $letterRequest->id,
             'user_id' => $admin->id,
-            'status' => LetterRequest::STATUS_DISETUJUI,
+            'status' => LetterRequestStatus::Disetujui->value,
         ]);
+    }
+
+    public function test_admin_cannot_skip_from_submitted_to_approved(): void
+    {
+        $admin = User::factory()->create([
+            'role' => User::ROLE_ADMIN,
+        ]);
+        $warga = User::factory()->create();
+        $letterRequest = $warga->letterRequests()->create([
+            'letter_type_id' => LetterType::create([
+                'name' => 'Surat Keterangan Domisili',
+            ])->id,
+            'purpose' => 'Mengurus surat keterangan domisili.',
+        ]);
+
+        $this->actingAs($admin)
+            ->from(route('admin.letter-requests.show', $letterRequest))
+            ->patch(route('admin.letter-requests.status', $letterRequest), [
+                'status' => LetterRequestStatus::Disetujui->value,
+            ])
+            ->assertRedirect(route('admin.letter-requests.show', $letterRequest))
+            ->assertSessionHasErrors('status');
+
+        $this->assertSame(LetterRequestStatus::Diajukan, $letterRequest->fresh()->status);
+        $this->assertDatabaseMissing('request_logs', [
+            'letter_request_id' => $letterRequest->id,
+            'status' => LetterRequestStatus::Disetujui->value,
+        ]);
+    }
+
+    #[DataProvider('statusesRequiringNotes')]
+    public function test_admin_must_provide_note_for_revision_or_rejection(
+        LetterRequestStatus $status,
+    ): void {
+        $admin = User::factory()->create([
+            'role' => User::ROLE_ADMIN,
+        ]);
+        $warga = User::factory()->create();
+        $letterRequest = $warga->letterRequests()->create([
+            'letter_type_id' => LetterType::create([
+                'name' => 'Surat Keterangan Domisili',
+            ])->id,
+            'purpose' => 'Mengurus surat keterangan domisili.',
+        ]);
+        $letterRequest->status = LetterRequestStatus::SedangDitinjau;
+        $letterRequest->save();
+
+        $this->actingAs($admin)
+            ->from(route('admin.letter-requests.show', $letterRequest))
+            ->patch(route('admin.letter-requests.status', $letterRequest), [
+                'status' => $status->value,
+            ])
+            ->assertRedirect(route('admin.letter-requests.show', $letterRequest))
+            ->assertSessionHasErrors('admin_note');
+
+        $this->assertSame(LetterRequestStatus::SedangDitinjau, $letterRequest->fresh()->status);
+        $this->assertDatabaseMissing('request_logs', [
+            'letter_request_id' => $letterRequest->id,
+            'status' => $status->value,
+        ]);
+    }
+
+    public static function statusesRequiringNotes(): array
+    {
+        return [
+            'perlu perbaikan' => [LetterRequestStatus::PerluPerbaikan],
+            'ditolak' => [LetterRequestStatus::Ditolak],
+        ];
     }
 }

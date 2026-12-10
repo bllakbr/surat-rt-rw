@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\LetterRequestStatus;
 use App\Models\LetterRequest;
 use App\Models\LetterType;
 use App\Models\User;
@@ -49,14 +50,20 @@ class DashboardController extends Controller
             ->selectRaw(
                 'count(*) as total,
                 sum(case when status = ? then 1 else 0 end) as diajukan,
-                sum(case when status = ? then 1 else 0 end) as diverifikasi,
+                sum(case when status = ? then 1 else 0 end) as sedang_ditinjau,
+                sum(case when status = ? then 1 else 0 end) as perlu_perbaikan,
                 sum(case when status = ? then 1 else 0 end) as disetujui,
-                sum(case when status = ? then 1 else 0 end) as ditolak',
+                sum(case when status = ? then 1 else 0 end) as selesai,
+                sum(case when status = ? then 1 else 0 end) as ditolak,
+                sum(case when status = ? then 1 else 0 end) as dibatalkan',
                 [
-                    LetterRequest::STATUS_DIAJUKAN,
-                    LetterRequest::STATUS_DIVERIFIKASI,
-                    LetterRequest::STATUS_DISETUJUI,
-                    LetterRequest::STATUS_DITOLAK,
+                    LetterRequestStatus::Diajukan->value,
+                    LetterRequestStatus::SedangDitinjau->value,
+                    LetterRequestStatus::PerluPerbaikan->value,
+                    LetterRequestStatus::Disetujui->value,
+                    LetterRequestStatus::Selesai->value,
+                    LetterRequestStatus::Ditolak->value,
+                    LetterRequestStatus::Dibatalkan->value,
                 ]
             )
             ->selectSub(
@@ -76,9 +83,12 @@ class DashboardController extends Controller
         return [
             'total' => (int) ($letterStats->total ?? 0),
             'diajukan' => (int) ($letterStats->diajukan ?? 0),
-            'diverifikasi' => (int) ($letterStats->diverifikasi ?? 0),
+            'sedang_ditinjau' => (int) ($letterStats->sedang_ditinjau ?? 0),
+            'perlu_perbaikan' => (int) ($letterStats->perlu_perbaikan ?? 0),
             'disetujui' => (int) ($letterStats->disetujui ?? 0),
+            'selesai' => (int) ($letterStats->selesai ?? 0),
             'ditolak' => (int) ($letterStats->ditolak ?? 0),
+            'dibatalkan' => (int) ($letterStats->dibatalkan ?? 0),
             'total_warga' => (int) $letterStats->total_warga,
             'total_jenis' => (int) $letterStats->total_jenis,
         ];
@@ -91,14 +101,20 @@ class DashboardController extends Controller
             ->selectRaw(
                 'count(*) as total,
                 sum(case when status = ? then 1 else 0 end) as diajukan,
-                sum(case when status = ? then 1 else 0 end) as diverifikasi,
+                sum(case when status = ? then 1 else 0 end) as sedang_ditinjau,
+                sum(case when status = ? then 1 else 0 end) as perlu_perbaikan,
                 sum(case when status = ? then 1 else 0 end) as disetujui,
-                sum(case when status = ? then 1 else 0 end) as ditolak',
+                sum(case when status = ? then 1 else 0 end) as selesai,
+                sum(case when status = ? then 1 else 0 end) as ditolak,
+                sum(case when status = ? then 1 else 0 end) as dibatalkan',
                 [
-                    LetterRequest::STATUS_DIAJUKAN,
-                    LetterRequest::STATUS_DIVERIFIKASI,
-                    LetterRequest::STATUS_DISETUJUI,
-                    LetterRequest::STATUS_DITOLAK,
+                    LetterRequestStatus::Diajukan->value,
+                    LetterRequestStatus::SedangDitinjau->value,
+                    LetterRequestStatus::PerluPerbaikan->value,
+                    LetterRequestStatus::Disetujui->value,
+                    LetterRequestStatus::Selesai->value,
+                    LetterRequestStatus::Ditolak->value,
+                    LetterRequestStatus::Dibatalkan->value,
                 ]
             )
             ->first();
@@ -106,9 +122,12 @@ class DashboardController extends Controller
         return [
             'total' => (int) ($letterStats->total ?? 0),
             'diajukan' => (int) ($letterStats->diajukan ?? 0),
-            'diverifikasi' => (int) ($letterStats->diverifikasi ?? 0),
+            'sedang_ditinjau' => (int) ($letterStats->sedang_ditinjau ?? 0),
+            'perlu_perbaikan' => (int) ($letterStats->perlu_perbaikan ?? 0),
             'disetujui' => (int) ($letterStats->disetujui ?? 0),
+            'selesai' => (int) ($letterStats->selesai ?? 0),
             'ditolak' => (int) ($letterStats->ditolak ?? 0),
+            'dibatalkan' => (int) ($letterStats->dibatalkan ?? 0),
         ];
     }
 }

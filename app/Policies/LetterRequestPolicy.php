@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\LetterRequestStatus;
 use App\Models\LetterRequest;
 use App\Models\User;
 
@@ -24,20 +25,21 @@ class LetterRequestPolicy
     }
 
     /**
-     * Pemilik boleh mengubah, selama status masih "diajukan".
+     * Pemilik boleh mengubah saat diajukan atau perlu perbaikan.
      */
     public function update(User $user, LetterRequest $letterRequest): bool
     {
         return $this->isOwner($user, $letterRequest)
-            && $letterRequest->status === LetterRequest::STATUS_DIAJUKAN;
+            && $letterRequest->status->canBeEditedByWarga();
     }
 
     /**
-     * Pemilik boleh menghapus, selama status masih "diajukan".
+     * Pemilik boleh membatalkan saat diajukan atau perlu perbaikan.
      */
-    public function delete(User $user, LetterRequest $letterRequest): bool
+    public function cancel(User $user, LetterRequest $letterRequest): bool
     {
-        return $this->update($user, $letterRequest);
+        return $this->isOwner($user, $letterRequest)
+            && $letterRequest->status->canBeCancelledByWarga();
     }
 
     private function isOwner(User $user, LetterRequest $letterRequest): bool
@@ -51,7 +53,7 @@ class LetterRequestPolicy
     public function process(User $user, LetterRequest $letterRequest): bool
     {
         return $user->isAdmin()
-            && count($letterRequest->allowedTransitions()) > 0;
+            && count($letterRequest->adminAllowedTransitions()) > 0;
     }
 
     /**
@@ -59,7 +61,11 @@ class LetterRequestPolicy
      */
     public function print(User $user, LetterRequest $letterRequest): bool
     {
-        return $letterRequest->status === LetterRequest::STATUS_DISETUJUI
+        return in_array(
+            $letterRequest->status,
+            [LetterRequestStatus::Disetujui, LetterRequestStatus::Selesai],
+            true,
+        )
             && ($user->isAdmin() || $this->isOwner($user, $letterRequest));
     }
 }

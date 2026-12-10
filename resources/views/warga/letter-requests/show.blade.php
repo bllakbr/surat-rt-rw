@@ -31,6 +31,12 @@
                             <dd class="text-gray-900">{{ $letterRequest->approved_at->locale('id')->translatedFormat('j M Y, H:i') }} WIB</dd>
                         </div>
                     @endif
+                    @if ($letterRequest->admin_note)
+                        <div>
+                            <dt class="text-gray-500">Catatan dari Pengurus</dt>
+                            <dd class="text-gray-900 whitespace-pre-line">{{ $letterRequest->admin_note }}</dd>
+                        </div>
+                    @endif
                     <div>
                         <dt class="text-gray-500">Tanggal Pengajuan</dt>
                         <dd class="text-gray-900">{{ $letterRequest->created_at->locale('id')->translatedFormat('j M Y, H:i') }}</dd>
@@ -97,17 +103,19 @@
                         @can('update', $letterRequest)
                             <a href="{{ route('warga.letter-requests.edit', $letterRequest) }}"
                                class="inline-flex items-center px-4 py-2 text-xs font-semibold tracking-widest text-white uppercase bg-indigo-600 border border-transparent rounded-md hover:bg-indigo-500">
-                                Ubah
+                                {{ $letterRequest->status === \App\Enums\LetterRequestStatus::PerluPerbaikan ? 'Perbaiki & Kirim Ulang' : 'Ubah' }}
                             </a>
+                        @endcan
 
+                        @can('cancel', $letterRequest)
                             <form method="POST"
-                                  action="{{ route('warga.letter-requests.destroy', $letterRequest) }}"
-                                  onsubmit="return confirm('Hapus pengajuan ini? Tindakan ini tidak bisa dibatalkan.');">
+                                  action="{{ route('warga.letter-requests.cancel', $letterRequest) }}"
+                                  onsubmit="return confirm('Batalkan pengajuan ini? Tindakan ini tidak bisa dibatalkan.');">
                                 @csrf
-                                @method('DELETE')
+                                @method('PATCH')
                                 <button type="submit"
                                         class="inline-flex items-center px-4 py-2 text-xs font-semibold tracking-widest text-white uppercase bg-red-600 border border-transparent rounded-md hover:bg-red-500">
-                                    Hapus
+                                    Batalkan
                                 </button>
                             </form>
                         @endcan

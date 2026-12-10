@@ -8,13 +8,14 @@
 
         <div>
             <x-input-label for="password" value="Kata Sandi" />
-            <x-text-input id="password" name="password" type="password" required autofocus autocomplete="new-password" class="block w-full mt-1" />
+            <x-password-input id="password" name="password" required autofocus autocomplete="new-password" class="mt-1" />
+            <p class="mt-1 text-xs text-gray-500">Minimal 8 karakter.</p>
             <x-input-error class="mt-2" :messages="$errors->get('password')" />
         </div>
 
         <div class="mt-4">
             <x-input-label for="password_confirmation" value="Konfirmasi Kata Sandi" />
-            <x-text-input id="password_confirmation" name="password_confirmation" type="password" required autocomplete="new-password" class="block w-full mt-1" />
+            <x-password-input id="password_confirmation" name="password_confirmation" required autocomplete="new-password" class="mt-1" />
             <x-input-error class="mt-2" :messages="$errors->get('password_confirmation')" />
         </div>
 

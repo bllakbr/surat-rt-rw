@@ -36,24 +36,22 @@
         <!-- Password -->
         <div>
             <x-input-label for="password" value="Kata Sandi" />
-            <x-text-input id="password"
-                          class="block w-full mt-1 text-sm border-gray-300 rounded-lg shadow-xs focus:border-indigo-500 focus:ring-indigo-500"
-                          type="password"
-                          name="password"
-                          placeholder="Minimal 8 karakter"
-                          required autocomplete="new-password" />
+            <x-password-input id="password"
+                              class="mt-1 text-sm rounded-lg shadow-xs"
+                              name="password"
+                              required autocomplete="new-password" />
+            <p class="mt-1 text-xs text-gray-500">Minimal 8 karakter.</p>
             <x-input-error :messages="$errors->get('password')" class="mt-2" />
         </div>
 
         <!-- Confirm Password -->
         <div>
             <x-input-label for="password_confirmation" value="Ulangi Kata Sandi" />
-            <x-text-input id="password_confirmation"
-                          class="block w-full mt-1 text-sm border-gray-300 rounded-lg shadow-xs focus:border-indigo-500 focus:ring-indigo-500"
-                          type="password"
-                          name="password_confirmation"
-                          placeholder="Konfirmasi kata sandi"
-                          required autocomplete="new-password" />
+            <x-password-input id="password_confirmation"
+                              class="mt-1 text-sm rounded-lg shadow-xs"
+                              name="password_confirmation"
+                              placeholder="Konfirmasi kata sandi"
+                              required autocomplete="new-password" />
             <x-input-error :messages="$errors->get('password_confirmation')" class="mt-2" />
         </div>
 

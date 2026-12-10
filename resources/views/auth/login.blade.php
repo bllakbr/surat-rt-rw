@@ -34,12 +34,11 @@
                 @endif
             </div>
 
-            <x-text-input id="password"
-                          class="block w-full mt-1 text-sm border-gray-300 rounded-lg shadow-xs focus:border-indigo-500 focus:ring-indigo-500"
-                          type="password"
-                          name="password"
-                          placeholder="••••••••"
-                          required autocomplete="current-password" />
+            <x-password-input id="password"
+                              class="mt-1 text-sm rounded-lg shadow-xs"
+                              name="password"
+                              placeholder="••••••••"
+                              required autocomplete="current-password" />
 
             <x-input-error :messages="$errors->get('password')" class="mt-2" />
         </div>

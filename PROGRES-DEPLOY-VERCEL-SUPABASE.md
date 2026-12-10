@@ -4,7 +4,7 @@ Dokumen ini adalah sumber status untuk pekerjaan deploy lintas sesi. Pada awal s
 
 ## Status saat ini
 
-- **Tahap aktif:** Deployment dan aplikasi selesai untuk tujuan Tahap 8. Deployment Production fallback `44eb756` berstatus Ready; `/up` HTTP 200, daftar/pencarian admin dan warga, workflow status, PDF, serta pengajuan tanpa lampiran lulus. Lampiran permanen Supabase S3 masih menyisakan konfigurasi environment yang perlu diperbaiki secara terpisah.
+- **Tahap aktif:** Deployment dan aplikasi selesai untuk tujuan Tahap 8. Upload serta akses lampiran permanen Supabase S3 di Production sudah lulus; pemilik dapat mengakses lampiran, warga lain mendapat 403, dan pengguna anonim diarahkan ke login. `/up`, daftar/pencarian admin dan warga, workflow status, PDF, serta pengajuan tanpa lampiran juga lulus.
 - **Tahap terakhir selesai:** Tahap 7 — seluruh migrasi Laravel berhasil dijalankan pada Supabase; akun admin yang sudah ada dipromosikan ke super admin tanpa mengubah password.
 - **Tahap berikutnya:** Tidak ada Tahap deployment lanjutan. Tahap 9 dilewati karena pengguna tidak ingin memasang domain kustom.
 - **Batasan:** GitHub Actions run `48321443465` berhasil membangun image dan menjalankan container dengan HTTP `/up` yang lulus. Docker Desktop/WSL lokal belum tersedia dan virtualisasi firmware terdeteksi nonaktif.
@@ -15,6 +15,7 @@ Dokumen ini adalah sumber status untuk pekerjaan deploy lintas sesi. Pada awal s
 
 ### Riwayat yang sudah diverifikasi
 
+- **2026-12-10 — Lampiran Supabase S3 Production lulus.** Pengguna mengonfirmasi upload dan akses lampiran berhasil di Production. Variabel key/secret/region menggunakan `SUPABASE_S3_ACCESS_KEY_ID`, `SUPABASE_S3_SECRET_ACCESS_KEY`, dan `SUPABASE_S3_REGION`; bucket, endpoint, dan pengaturan path-style tetap menggunakan variabel `AWS_*` yang tercantum di bawah. Pemilik dapat mengakses lampirannya, warga lain menerima 403, dan pengguna anonim diarahkan ke login. Log diagnostik sementara untuk lampiran dan lampiran yang tidak dikirim saat update dihapus; penanganan serta log kegagalan penyimpanan tetap dipertahankan.
 - **2026-12-09 — Tahap 1 selesai.** PHP lokal 8.4.27 dan Composer 2.11.1 tersedia; `composer check-platform-reqs --lock` berhasil. Kode dan dokumentasi resmi Vercel/Supabase diperiksa. Belum ada perubahan kode.
 - **2026-12-09 — Tahap 2 selesai.** Branch lokal `deploy/vercel-supabase` dibuat. File Docker/Container, Vercel, dan `.dockerignore` disiapkan; `Caddyfile` yang sudah ada dipakai tanpa diubah. Dependensi S3 ditambahkan, requirement PHP diubah ke `^8.4` setelah disetujui, serta konfigurasi PostgreSQL/S3/proxy dan pencarian disesuaikan. Tes terfokus lulus 6/6.
 - **2026-12-09 — Tahap 3 sebagian terverifikasi.** `composer install`, `composer check-platform-reqs --lock`, `composer audit`, `vendor/bin/pint --test`, `php artisan test` (31 tes), dan `npm run build` lulus. `npm ci` gagal dengan EPERM karena file native Vite sedang dikunci proses `npm run dev`; `npm install` memulihkan dependency dan build frontend lulus. Build dan boot HTTP Docker belum dijalankan karena Docker CLI tidak tersedia.
@@ -165,9 +166,9 @@ Jalankan dan catat hasil nyata dari:
 | `CACHE_STORE` | `database` | Nilai tetap | Ya |
 | `QUEUE_CONNECTION` | `sync` | Nilai runtime | Ya |
 | `FILESYSTEM_DISK` | `s3` | Nilai tetap | Ya |
-| `AWS_ACCESS_KEY_ID` | `<secret access key ID>` | Supabase Storage S3 settings | Ya |
-| `AWS_SECRET_ACCESS_KEY` | `<secret access key>` | Supabase Storage S3 settings | Ya |
-| `AWS_DEFAULT_REGION` | `ap-southeast-1` | Supabase Storage S3 settings | Ya |
+| `SUPABASE_S3_ACCESS_KEY_ID` | `<secret access key ID>` | Supabase Storage S3 settings | Ya |
+| `SUPABASE_S3_SECRET_ACCESS_KEY` | `<secret access key>` | Supabase Storage S3 settings | Ya |
+| `SUPABASE_S3_REGION` | `ap-southeast-1` | Supabase Storage S3 settings | Ya |
 | `AWS_BUCKET` | `surat-rt-rw-attachments` | Supabase Storage | Ya |
 | `AWS_ENDPOINT` | `https://dymmyjxmgxlikadsxleb.storage.supabase.co/storage/v1/s3` | Supabase Storage S3 settings | Ya |
 | `AWS_USE_PATH_STYLE_ENDPOINT` | `true` | Nilai konfigurasi S3 | Ya |
@@ -208,11 +209,11 @@ Jalankan dan catat hasil nyata dari:
 - [x] Buat satu jenis surat uji Production dan dua akun warga sintetis dengan persetujuan; profil pemohon lengkap. Data dipertahankan dan identitas sintetis dicatat pada riwayat.
 - [x] Buat pengajuan sintetis tanpa lampiran ID `1`; alur status `diajukan` → `diverifikasi` → `disetujui` dan riwayat log terverifikasi.
 - [x] Jaga aplikasi tetap normal ketika Storage S3 gagal; pengajuan tetap tersimpan tanpa lampiran dan tidak menghasilkan HTTP 500.
-- [ ] Uji lampiran permanen 2 MiB serta privasi objek ditunda sampai secret S3 ter-inject ke Container Vercel.
+- [x] Uji upload lampiran permanen 2 MiB dan privasi objek di Production: pemilik dapat mengakses, warga lain mendapat 403, dan anonim diarahkan ke login.
 - [x] Unduh PDF sintetis sebagai pemohon dan admin (HTTP 200, `application/pdf`); warga lain mendapat 403, anonim diarahkan ke login.
-- [x] Uji batas lebih dari 2 MiB: 2 MiB + 1 byte ditolak runtime; tepat 2 MiB mencapai Storage tetapi tertahan oleh kredensial S3.
+- [x] Uji batas lebih dari 2 MiB: 2 MiB + 1 byte ditolak runtime; upload tepat 2 MiB berhasil di Production.
 - [x] Risiko dan hasil verifikasi utama dicatat redacted.
-- [x] Tahap 8 ditutup sebagai produksi Ready dengan fallback Storage yang aman.
+- [x] Tahap 8 ditutup setelah upload dan akses lampiran Supabase S3 Production terverifikasi.
 
 ### Tahap 9 — Domain kustom (opsional, pengguna dipandu asisten)
 

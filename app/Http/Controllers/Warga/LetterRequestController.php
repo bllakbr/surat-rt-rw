@@ -72,17 +72,6 @@ class LetterRequestController extends Controller
         $attachment = $request->file('attachment');
         $hasAttachment = $request->hasFile('attachment');
 
-        Log::warning('Warga letter request attachment diagnostics', [
-            'attachment_has_file' => $hasAttachment,
-            'attachment_size_bytes' => $attachment?->getSize(),
-            'attachment_upload_error' => $attachment?->getError(),
-            'default_disk' => config('filesystems.default'),
-            's3_key_configured' => filled(config('filesystems.disks.s3.key')),
-            's3_secret_configured' => filled(config('filesystems.disks.s3.secret')),
-            'exception_class' => null,
-            'aws_error_code' => null,
-        ]);
-
         if ($hasAttachment) {
             try {
                 $attachmentPath = $attachment->store('attachments');
@@ -206,11 +195,6 @@ class LetterRequestController extends Controller
 
                 $data['attachment'] = $attachmentPath;
             }
-        } else {
-            Log::warning('Warga letter request attachment omitted during update', [
-                'exception_class' => null,
-                'aws_error_code' => null,
-            ]);
         }
 
         $letterRequest->fill($data)->save();

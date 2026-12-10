@@ -70,20 +70,10 @@ class LetterRequestControllerTest extends TestCase
         ]);
         Storage::disk($disk)->assertExists($letterRequest->attachment);
 
-        Log::shouldHaveReceived('warning')
-            ->with('Warga letter request attachment diagnostics', \Mockery::on(
-                fn (array $context): bool => $context === [
-                    'attachment_has_file' => true,
-                    'attachment_size_bytes' => strlen($attachmentContent),
-                    'attachment_upload_error' => UPLOAD_ERR_OK,
-                    'default_disk' => $disk,
-                    's3_key_configured' => true,
-                    's3_secret_configured' => true,
-                    'exception_class' => null,
-                    'aws_error_code' => null,
-                ],
-            ))
-            ->once();
+        Log::shouldNotHaveReceived('warning', [
+            'Warga letter request attachment diagnostics',
+            \Mockery::any(),
+        ]);
     }
 
     public function test_warga_submission_continues_when_attachment_storage_fails(): void

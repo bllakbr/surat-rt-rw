@@ -24,7 +24,7 @@ class UpdateLetterStatusRequest extends FormRequest
             ])],
             'admin_note' => [
                 'nullable',
-                'required_if:status,' . LetterRequest::STATUS_DITOLAK,
+                'required_if:status,'.LetterRequest::STATUS_DITOLAK,
                 'string',
                 'max:500',
             ],
@@ -34,7 +34,7 @@ class UpdateLetterStatusRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'status'     => 'status',
+            'status' => 'status',
             'admin_note' => 'catatan',
         ];
     }
@@ -42,10 +42,10 @@ class UpdateLetterStatusRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'status.required'        => 'Status pengajuan wajib dipilih.',
-            'status.in'              => 'Status yang dipilih tidak valid.',
+            'status.required' => 'Status pengajuan wajib dipilih.',
+            'status.in' => 'Status yang dipilih tidak valid.',
             'admin_note.required_if' => 'Catatan admin wajib diisi ketika menolak pengajuan untuk memberikan alasan kepada warga.',
-            'admin_note.max'         => 'Catatan admin maksimal 500 karakter.',
+            'admin_note.max' => 'Catatan admin maksimal 500 karakter.',
         ];
     }
 }

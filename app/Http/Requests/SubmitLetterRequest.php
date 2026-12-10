@@ -16,8 +16,8 @@ class SubmitLetterRequest extends FormRequest
     {
         return [
             'letter_type_id' => ['required', 'exists:letter_types,id'],
-            'purpose'        => ['required', 'string', 'min:10', 'max:500'],
-            'attachment'     => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:2048'],
+            'purpose' => ['required', 'string', 'min:10', 'max:500'],
+            'attachment' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:2048'],
         ];
     }
 
@@ -25,8 +25,8 @@ class SubmitLetterRequest extends FormRequest
     {
         return [
             'letter_type_id' => 'jenis surat',
-            'purpose'        => 'keperluan',
-            'attachment'     => 'lampiran',
+            'purpose' => 'keperluan',
+            'attachment' => 'lampiran',
         ];
     }
 
@@ -34,13 +34,13 @@ class SubmitLetterRequest extends FormRequest
     {
         return [
             'letter_type_id.required' => 'Pilih jenis surat yang ingin diajukan.',
-            'letter_type_id.exists'   => 'Jenis surat yang dipilih tidak valid.',
-            'purpose.required'        => 'Keperluan pengajuan surat wajib diisi.',
-            'purpose.min'             => 'Keperluan minimal 10 karakter agar maksud permohonan jelas.',
-            'purpose.max'             => 'Keperluan maksimal 500 karakter.',
-            'attachment.file'         => 'Lampiran harus berupa berkas yang valid.',
-            'attachment.mimes'        => 'Lampiran harus berformat JPG, JPEG, PNG, atau PDF.',
-            'attachment.max'          => 'Ukuran lampiran maksimal 2MB (2048 KB).',
+            'letter_type_id.exists' => 'Jenis surat yang dipilih tidak valid.',
+            'purpose.required' => 'Keperluan pengajuan surat wajib diisi.',
+            'purpose.min' => 'Keperluan minimal 10 karakter agar maksud permohonan jelas.',
+            'purpose.max' => 'Keperluan maksimal 500 karakter.',
+            'attachment.file' => 'Lampiran harus berupa berkas yang valid.',
+            'attachment.mimes' => 'Lampiran harus berformat JPG, JPEG, PNG, atau PDF.',
+            'attachment.max' => 'Ukuran lampiran maksimal 2MB (2048 KB).',
         ];
     }
 }

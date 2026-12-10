@@ -45,7 +45,9 @@ class PasswordUpdateTest extends TestCase
             ]);
 
         $response
-            ->assertSessionHasErrorsIn('updatePassword', 'current_password')
+            ->assertSessionHasErrorsIn('updatePassword', [
+                'current_password' => 'Kata sandi salah.',
+            ])
             ->assertRedirect('/profile');
     }
 }

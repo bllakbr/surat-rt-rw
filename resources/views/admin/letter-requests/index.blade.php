@@ -1,4 +1,6 @@
 <x-app-layout>
+    <x-slot name="title">Pengajuan Surat</x-slot>
+
     <x-slot name="header">
         <h2 class="text-xl font-semibold leading-tight text-gray-800">
             Semua Pengajuan Surat
@@ -7,7 +9,7 @@
 
     <div class="py-8">
         <div class="max-w-6xl mx-auto space-y-4 sm:px-6 lg:px-8">
-            {{-- Form Pencarian dan Filter --}}
+            {{-- Form pencarian dan penyaringan --}}
             <div class="p-4 bg-white shadow-sm sm:rounded-lg">
                 <form method="GET" action="{{ route('admin.letter-requests.index') }}" class="grid grid-cols-1 gap-3 sm:grid-cols-12">
                     {{-- Input Pencarian --}}
@@ -23,7 +25,7 @@
                         </div>
                     </div>
 
-                    {{-- Filter Status --}}
+                    {{-- Penyaringan status --}}
                     <div class="sm:col-span-3">
                         <select name="status" class="w-full text-sm border-gray-300 rounded-md shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
                             <option value="">Semua Status</option>
@@ -34,7 +36,7 @@
                         </select>
                     </div>
 
-                    {{-- Filter Jenis Surat --}}
+                    {{-- Penyaringan jenis surat --}}
                     <div class="sm:col-span-2">
                         <select name="letter_type_id" class="w-full text-sm border-gray-300 rounded-md shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
                             <option value="">Semua Jenis</option>
@@ -50,12 +52,12 @@
                     <div class="flex items-center gap-2 sm:col-span-2">
                         <button type="submit"
                                 class="inline-flex items-center justify-center flex-1 px-4 py-2 text-xs font-semibold tracking-widest text-white uppercase bg-indigo-600 border border-transparent rounded-md hover:bg-indigo-500">
-                            Filter
+                            Terapkan
                         </button>
                         @if (request()->hasAny(['search', 'status', 'letter_type_id']))
                             <a href="{{ route('admin.letter-requests.index') }}"
                                class="inline-flex items-center justify-center px-3 py-2 text-xs font-semibold tracking-widest text-gray-700 uppercase bg-gray-100 border border-gray-300 rounded-md hover:bg-gray-200">
-                                Reset
+                                Bersihkan
                             </a>
                         @endif
                     </div>
@@ -77,7 +79,7 @@
                     <tbody class="divide-y divide-gray-100">
                         @forelse ($letterRequests as $item)
                             <tr>
-                                <td class="px-4 py-3 whitespace-nowrap">{{ $item->created_at->format('d-m-Y H:i') }}</td>
+                                <td class="px-4 py-3 whitespace-nowrap">{{ $item->created_at->locale('id')->translatedFormat('j M Y, H:i') }}</td>
                                 <td class="px-4 py-3">
                                     <div class="font-medium text-gray-900">{{ $item->user->name }}</div>
                                     <div class="text-xs text-gray-500">RT {{ $item->user->rt }} / RW {{ $item->user->rw }}</div>
@@ -103,10 +105,10 @@
                             <tr>
                                 <td colspan="5" class="px-4 py-8 text-center text-gray-500">
                                     @if (request()->hasAny(['search', 'status', 'letter_type_id']))
-                                        Tidak ada pengajuan yang sesuai dengan kriteria pencarian/filter.
+                                        Tidak ada pengajuan yang sesuai dengan kriteria pencarian.
                                         <div class="mt-2">
                                             <a href="{{ route('admin.letter-requests.index') }}" class="text-xs font-semibold text-indigo-600 hover:underline">
-                                                Reset Filter
+                                                Bersihkan
                                             </a>
                                         </div>
                                     @else

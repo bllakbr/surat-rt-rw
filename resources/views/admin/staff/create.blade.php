@@ -1,4 +1,6 @@
 <x-app-layout>
+    <x-slot name="title">Tambah Pengurus</x-slot>
+
     <x-slot name="header">
         <h2 class="text-xl font-semibold leading-tight text-gray-800">Tambah Pengurus</h2>
     </x-slot>

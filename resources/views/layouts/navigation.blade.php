@@ -22,7 +22,7 @@
                     </x-nav-link>
 
                     @if (auth()->user()->isAdmin())
-                        {{-- [MENU ADMIN] link khusus admin ditambahkan di bawah ini --}}
+                        {{-- Menu pengurus --}}
                         <x-nav-link :href="route('admin.letter-types.index')" :active="request()->routeIs('admin.letter-types.*')">
                             Jenis Surat
                         </x-nav-link>
@@ -52,7 +52,7 @@
                             <div>{{ auth()->user()->name }}</div>
 
                             @if (auth()->user()->isAdmin())
-                                <span class="ms-2 rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-semibold text-indigo-700">Admin</span>
+                                <span class="ms-2 rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-semibold text-indigo-700">Pengurus</span>
                             @else
                                 <span class="ms-2 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-700">Warga</span>
                             @endif
@@ -104,7 +104,7 @@
             </x-responsive-nav-link>
 
             @if (auth()->user()->isAdmin())
-                {{-- [MENU ADMIN - LAYAR KECIL] link khusus admin ditambahkan di bawah ini --}}
+                {{-- Menu pengurus di layar kecil --}}
                 <x-responsive-nav-link :href="route('admin.letter-types.index')" :active="request()->routeIs('admin.letter-types.*')">
                     Jenis Surat
                 </x-responsive-nav-link>
@@ -131,7 +131,7 @@
                 <div class="text-base font-medium text-gray-800">
                     {{ auth()->user()->name }}
                     <span class="text-xs font-semibold text-gray-500 ms-1">
-                        ({{ auth()->user()->isAdmin() ? 'Admin' : 'Warga' }})
+                        ({{ auth()->user()->isAdmin() ? 'Pengurus' : 'Warga' }})
                     </span>
                 </div>
                 <div class="text-sm font-medium text-gray-500">{{ auth()->user()->email }}</div>

@@ -1,4 +1,6 @@
 <x-app-layout>
+    <x-slot name="title">Dashboard</x-slot>
+
     <x-slot name="header">
         <h2 class="text-xl font-semibold leading-tight text-gray-800">
             Dashboard
@@ -32,7 +34,7 @@
                         </h3>
                         <p class="mt-1 text-sm text-gray-500">
                             @if (auth()->user()->isAdmin())
-                                Panel Pengurus RT/RW — Pantau dan proses permohonan surat warga secara cepat dan tertib.
+                                Pengurus — Pantau dan proses permohonan surat warga secara cepat dan tertib.
                             @else
                                 Layanan Pengajuan Surat Mandiri — Ajukan dan pantau status surat pengantar Anda di sini.
                             @endif
@@ -74,7 +76,7 @@
                 <div class="p-5 bg-white border-l-4 border-blue-500 shadow-sm sm:rounded-lg">
                     <div class="text-xs font-semibold tracking-wide text-blue-700 uppercase">Diverifikasi</div>
                     <div class="mt-2 text-3xl font-extrabold text-blue-600">{{ $stats['diverifikasi'] }}</div>
-                    <div class="mt-1 text-xs text-gray-500">Sedang diproses admin</div>
+                    <div class="mt-1 text-xs text-gray-500">Sedang diproses Pengurus</div>
                 </div>
 
                 {{-- Disetujui --}}
@@ -92,7 +94,7 @@
                 </div>
             </div>
 
-            {{-- Kartu Info Tambahan untuk Admin (Total Warga & Jenis Surat) --}}
+            {{-- Kartu info tambahan untuk pengurus (total warga dan jenis surat) --}}
             @if (auth()->user()->isAdmin())
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div class="flex items-center justify-between p-5 bg-white shadow-sm sm:rounded-lg">
@@ -152,7 +154,7 @@
                             @forelse ($recentRequests as $item)
                                 <tr>
                                     <td class="px-6 py-4 whitespace-nowrap text-gray-600">
-                                        {{ $item->created_at->format('d-m-Y H:i') }}
+                                        {{ $item->created_at->locale('id')->translatedFormat('j M Y, H:i') }}
                                     </td>
                                     @if (auth()->user()->isAdmin())
                                         <td class="px-6 py-4 whitespace-nowrap">

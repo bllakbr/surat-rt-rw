@@ -1,4 +1,6 @@
 <x-app-layout>
+    <x-slot name="title">Detail Pengajuan</x-slot>
+
     <x-slot name="header">
         <h2 class="text-xl font-semibold leading-tight text-gray-800">
             Detail Pengajuan
@@ -26,12 +28,12 @@
                     @if ($letterRequest->approved_at)
                         <div>
                             <dt class="text-gray-500">Tanggal Disetujui</dt>
-                            <dd class="text-gray-900">{{ $letterRequest->approved_at->format('d-m-Y H:i') }} WIB</dd>
+                            <dd class="text-gray-900">{{ $letterRequest->approved_at->locale('id')->translatedFormat('j M Y, H:i') }} WIB</dd>
                         </div>
                     @endif
                     <div>
                         <dt class="text-gray-500">Tanggal Pengajuan</dt>
-                        <dd class="text-gray-900">{{ $letterRequest->created_at->format('d-m-Y H:i') }}</dd>
+                        <dd class="text-gray-900">{{ $letterRequest->created_at->locale('id')->translatedFormat('j M Y, H:i') }}</dd>
                     </div>
                     <div>
                         <dt class="text-gray-500">Keperluan</dt>

@@ -10,7 +10,7 @@
             </div>
 
             <p class="mt-1 text-xs text-gray-500">
-                {{ $log->created_at->format('d-m-Y H:i') }} WIB
+                {{ $log->created_at->locale('id')->translatedFormat('j M Y, H:i') }} WIB
                 @if ($log->user)
                     &middot; oleh <span class="font-medium text-gray-700">{{ $log->user->name }}</span>
                 @endif

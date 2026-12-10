@@ -1,4 +1,6 @@
 <x-app-layout>
+    <x-slot name="title">Pengurus</x-slot>
+
     <x-slot name="header">
         <div class="flex flex-wrap items-center justify-between gap-4">
             <h2 class="text-xl font-semibold leading-tight text-gray-800">Pengurus</h2>
@@ -40,7 +42,7 @@
                                     <div class="text-gray-500">{{ $member->email }}</div>
                                     @if ($member->isSuperAdmin())
                                         <span class="inline-flex px-2 py-0.5 mt-1 text-xs font-semibold text-indigo-700 bg-indigo-100 rounded-full">
-                                            Admin Utama
+                                            Pengurus Utama
                                         </span>
                                     @endif
                                 </td>
@@ -71,7 +73,7 @@
                                     @endif
                                 </td>
                                 <td class="px-6 py-4 text-gray-600">
-                                    {{ $member->last_login_at?->format('d/m/Y H:i') ?? 'Belum pernah login' }}
+                                    {{ $member->last_login_at?->locale('id')->translatedFormat('j M Y, H:i') ?? 'Belum pernah masuk' }}
                                 </td>
                                 <td class="px-6 py-4 text-right whitespace-nowrap">
                                     @if (auth()->user()->isSuperAdmin() && $member->id !== auth()->id())

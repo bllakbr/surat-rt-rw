@@ -17,7 +17,7 @@ class AdminInvitationMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Undangan Pengurus RT/RW',
+            subject: 'Undangan Pengurus',
         );
     }
 

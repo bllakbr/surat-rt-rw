@@ -1,4 +1,4 @@
-<h1>Undangan Pengurus RT/RW</h1>
+<h1>Undangan Pengurus</h1>
 
 <p>Anda diundang untuk bergabung sebagai pengurus.</p>
 <p>Tautan ini hanya dapat digunakan satu kali dan berlaku selama 48 jam.</p>

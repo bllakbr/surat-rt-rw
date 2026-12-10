@@ -46,7 +46,7 @@
                 Lampiran saat ini:
                 <a href="{{ route('warga.letter-requests.attachment', $letterRequest) }}"
                    class="text-indigo-600 hover:underline">Unduh</a>.
-                Pilih file baru hanya jika ingin menggantinya.
+                Pilih berkas baru hanya jika ingin menggantinya.
             </p>
         @endif
 

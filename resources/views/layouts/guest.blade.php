@@ -1,3 +1,5 @@
+@props(['title' => 'Masuk'])
+
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
@@ -6,7 +8,7 @@
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
         <meta name="theme-color" content="#4f46e5">
-        <title>{{ config('app.name', 'Surat RT/RW') }} - {{ trim($__env->yieldContent('title')) ?: 'Masuk dan Registrasi' }}</title>
+        <title>{{ $title }} | {{ config('app.name', 'Surat RT/RW') }}</title>
         <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
         <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
 
@@ -14,7 +16,7 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="font-sans antialiased text-gray-900 bg-linear-to-br from-indigo-50/60 via-gray-50 to-indigo-50/40 min-h-screen flex flex-col justify-between">
-        {{-- Top Navigation Back to Home --}}
+        {{-- Navigasi kembali ke beranda --}}
         <div class="px-4 py-4 sm:px-6 lg:px-8 max-w-7xl w-full mx-auto flex items-center justify-between">
             <a href="/" class="inline-flex items-center gap-2 text-sm font-semibold text-gray-600 hover:text-indigo-600 transition">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

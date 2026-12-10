@@ -1,6 +1,8 @@
 <x-guest-layout>
+    <x-slot name="title">Aktivasi Akun Pengurus</x-slot>
+
     <div class="mb-4 text-sm text-gray-600">
-        Halo {{ $invitation->user->name }}, silakan buat kata sandi untuk mengaktifkan akun pengurus Anda.
+        Halo {{ $invitation->user->name }}, buat kata sandi untuk mengaktifkan akun Pengurus Anda.
     </div>
 
     <form method="POST" action="{{ route('staff-invitations.store', ['token' => $token]) }}">

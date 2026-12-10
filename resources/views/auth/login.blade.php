@@ -1,16 +1,18 @@
 <x-guest-layout>
+    <x-slot name="title">Masuk</x-slot>
+
     <div class="mb-6">
         <h2 class="text-xl font-bold text-gray-900">Masuk ke Akun</h2>
-        <p class="text-xs text-gray-500 mt-1">Gunakan akun pengurus atau warga Anda untuk melanjutkan.</p>
+        <p class="text-xs text-gray-500 mt-1">Gunakan akun Pengurus atau Warga untuk melanjutkan.</p>
     </div>
 
-    <!-- Session Status -->
+    <!-- Status sesi -->
     <x-auth-session-status class="mb-4" :status="session('status')" />
 
     <form method="POST" action="{{ route('login') }}" class="space-y-4">
         @csrf
 
-        <!-- Email Address -->
+        <!-- Alamat email -->
         <div>
             <x-input-label for="email" value="Alamat Email" />
             <x-text-input id="email"
@@ -23,7 +25,7 @@
             <x-input-error :messages="$errors->get('email')" class="mt-2" />
         </div>
 
-        <!-- Password -->
+        <!-- Kata sandi -->
         <div>
             <div class="flex items-center justify-between">
                 <x-input-label for="password" value="Kata Sandi" />
@@ -43,7 +45,7 @@
             <x-input-error :messages="$errors->get('password')" class="mt-2" />
         </div>
 
-        <!-- Remember Me -->
+        <!-- Ingat saya -->
         <div class="flex items-center">
             <label for="remember_me" class="inline-flex items-center">
                 <input id="remember_me" type="checkbox" class="text-indigo-600 border-gray-300 rounded shadow-xs focus:ring-indigo-500" name="remember">
@@ -62,7 +64,7 @@
     <div class="mt-6 text-center text-xs text-gray-600">
         Belum memiliki akun warga?
         <a href="{{ route('register') }}" class="font-semibold text-indigo-600 hover:text-indigo-500 hover:underline">
-            Daftar Akun Baru
+            Daftar
         </a>
     </div>
 

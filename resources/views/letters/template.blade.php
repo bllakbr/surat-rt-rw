@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>{{ $letterRequest->letterType->name }} - {{ $letterRequest->letter_number }}</title>
+    <title>{{ $letterRequest->letterType->name }} - {{ $letterRequest->letter_number }} | Surat RT/RW</title>
     <style>
         @page {
             size: A4 portrait;

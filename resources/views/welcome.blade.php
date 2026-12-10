@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#4f46e5">
-    <title>{{ config('app.name', 'Surat RT/RW') }} - Sistem Pelayanan Surat RT/RW</title>
+    <title>Beranda | {{ config('app.name', 'Surat RT/RW') }}</title>
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
 
@@ -44,7 +44,7 @@
                             @if (Route::has('register'))
                                 <a href="{{ route('register') }}"
                                    class="inline-flex items-center px-4 py-2 text-sm font-semibold text-white transition bg-indigo-600 rounded-md shadow-sm hover:bg-indigo-500">
-                                    Daftar Akun
+                                    Daftar
                                 </a>
                             @endif
                         @endauth
@@ -64,7 +64,7 @@
                 </div>
 
                 <h1 class="max-w-4xl mx-auto text-4xl font-extrabold leading-tight tracking-tight text-gray-900 sm:text-5xl lg:text-6xl">
-                    Pengurusan Surat Pengantar RT/RW <span class="text-indigo-600">Cepat, Tertib, & Resmi pake Banget</span>
+                    Pengurusan Surat Pengantar RT/RW <span class="text-indigo-600">Cepat, Tertib, dan Resmi</span>
                 </h1>
 
                 <p class="max-w-2xl mx-auto mt-6 text-lg leading-relaxed text-gray-600">
@@ -85,7 +85,7 @@
                         @if (Route::has('register'))
                             <a href="{{ route('register') }}"
                                class="inline-flex items-center px-6 py-3 text-base font-semibold text-gray-700 transition bg-white border border-gray-300 rounded-lg shadow-xs hover:bg-gray-50">
-                                Registrasi Warga Baru
+                                Daftar sebagai Warga
                             </a>
                         @endif
                     @endauth
@@ -122,7 +122,7 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                             </svg>
                         </div>
-                        <h3 class="text-lg font-bold text-gray-900">Pelacakan Status Real-time</h3>
+                        <h3 class="text-lg font-bold text-gray-900">Pelacakan Status Waktu Nyata</h3>
                         <p class="mt-2 text-sm leading-relaxed text-gray-600">
                             Setiap permohonan dilengkapi lini masa riwayat status: Diajukan &rarr; Diverifikasi &rarr; Disetujui/Ditolak secara transparan.
                         </p>

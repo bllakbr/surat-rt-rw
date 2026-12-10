@@ -1,3 +1,5 @@
+@props(['title' => 'Sistem Pelayanan Surat'])
+
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
@@ -6,7 +8,7 @@
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
         <meta name="theme-color" content="#4f46e5">
-        <title>{{ config('app.name', 'Surat RT/RW') }} - {{ trim($__env->yieldContent('title')) ?: 'Sistem Pelayanan Surat' }}</title>
+        <title>{{ $title }} | {{ config('app.name', 'Surat RT/RW') }}</title>
         <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
         <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
 

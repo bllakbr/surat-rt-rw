@@ -27,7 +27,24 @@ class PasswordResetTest extends TestCase
 
         $this->post('/forgot-password', ['email' => $user->email]);
 
-        Notification::assertSentTo($user, ResetPassword::class);
+        Notification::assertSentTo($user, ResetPassword::class, function (ResetPassword $notification) use ($user): bool {
+            $mail = $notification->toMail($user);
+
+            $this->assertSame('Atur ulang kata sandi Anda', $mail->subject);
+            $this->assertSame('Atur Ulang Kata Sandi', $mail->actionText);
+            $this->assertSame('Anda menerima email ini karena kami menerima permintaan pengaturan ulang kata sandi untuk akun Anda.', $mail->introLines[0]);
+            $this->assertStringContainsString('Tautan pengaturan ulang kata sandi ini akan kedaluwarsa dalam ', $mail->outroLines[0]);
+            $this->assertSame('Jika Anda tidak meminta pengaturan ulang kata sandi, Anda tidak perlu melakukan tindakan apa pun.', $mail->outroLines[1]);
+
+            $mailBody = (string) $mail->render();
+
+            $this->assertStringContainsString('Halo!', $mailBody);
+            $this->assertStringContainsString('Salam,', $mailBody);
+            $this->assertStringContainsString('Jika Anda kesulitan mengeklik tombol', $mailBody);
+            $this->assertStringContainsString('Hak cipta dilindungi.', $mailBody);
+
+            return true;
+        });
     }
 
     public function test_reset_password_screen_can_be_rendered(): void

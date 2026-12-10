@@ -4,8 +4,10 @@ namespace Tests\Feature\Auth;
 
 use App\Models\User;
 use Illuminate\Auth\Events\Verified;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
@@ -20,6 +22,24 @@ class EmailVerificationTest extends TestCase
         $response = $this->actingAs($user)->get('/verify-email');
 
         $response->assertStatus(200);
+    }
+
+    public function test_verification_notification_uses_indonesian_copy(): void
+    {
+        Notification::fake();
+
+        $user = User::factory()->unverified()->create();
+        $user->sendEmailVerificationNotification();
+
+        Notification::assertSentTo($user, VerifyEmail::class, function (VerifyEmail $notification) use ($user): bool {
+            $mail = $notification->toMail($user);
+
+            $this->assertSame('Verifikasi alamat email Anda', $mail->subject);
+            $this->assertSame('Verifikasi Alamat Email', $mail->actionText);
+            $this->assertSame('Klik tombol di bawah ini untuk memverifikasi alamat email Anda.', $mail->introLines[0]);
+
+            return true;
+        });
     }
 
     public function test_email_can_be_verified(): void

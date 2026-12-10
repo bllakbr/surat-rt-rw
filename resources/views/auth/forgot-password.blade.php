@@ -1,4 +1,6 @@
 <x-guest-layout>
+    <x-slot name="title">Lupa Kata Sandi</x-slot>
+
     <div class="mb-6">
         <h2 class="text-xl font-bold text-gray-900">Lupa Kata Sandi?</h2>
         <p class="text-xs text-gray-500 mt-1">
@@ -6,13 +8,13 @@
         </p>
     </div>
 
-    <!-- Session Status -->
+    <!-- Status sesi -->
     <x-auth-session-status class="mb-4" :status="session('status')" />
 
     <form method="POST" action="{{ route('password.email') }}" class="space-y-4">
         @csrf
 
-        <!-- Email Address -->
+        <!-- Alamat email -->
         <div>
             <x-input-label for="email" value="Alamat Email" />
             <x-text-input id="email"

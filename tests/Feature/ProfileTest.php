@@ -18,7 +18,11 @@ class ProfileTest extends TestCase
             ->actingAs($user)
             ->get('/profile');
 
-        $response->assertOk();
+        $response
+            ->assertOk()
+            ->assertSee('<title>Profil Saya | Surat RT/RW</title>', false)
+            ->assertSee('Perbarui Kata Sandi')
+            ->assertSee('Hapus Akun');
     }
 
     public function test_profile_information_can_be_updated(): void

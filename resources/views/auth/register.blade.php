@@ -1,4 +1,6 @@
 <x-guest-layout>
+    <x-slot name="title">Daftar</x-slot>
+
     <div class="mb-6">
         <h2 class="text-xl font-bold text-gray-900">Daftar Akun Warga</h2>
         <p class="text-xs text-gray-500 mt-1">Daftarkan akun untuk mengajukan permohonan surat secara mandiri.</p>
@@ -7,7 +9,7 @@
     <form method="POST" action="{{ route('register') }}" class="space-y-4">
         @csrf
 
-        <!-- Name -->
+        <!-- Nama -->
         <div>
             <x-input-label for="name" value="Nama Lengkap" />
             <x-text-input id="name"
@@ -20,7 +22,7 @@
             <x-input-error :messages="$errors->get('name')" class="mt-2" />
         </div>
 
-        <!-- Email Address -->
+        <!-- Alamat email -->
         <div>
             <x-input-label for="email" value="Alamat Email" />
             <x-text-input id="email"
@@ -33,7 +35,7 @@
             <x-input-error :messages="$errors->get('email')" class="mt-2" />
         </div>
 
-        <!-- Password -->
+        <!-- Kata sandi -->
         <div>
             <x-input-label for="password" value="Kata Sandi" />
             <x-password-input id="password"
@@ -44,7 +46,7 @@
             <x-input-error :messages="$errors->get('password')" class="mt-2" />
         </div>
 
-        <!-- Confirm Password -->
+        <!-- Konfirmasi kata sandi -->
         <div>
             <x-input-label for="password_confirmation" value="Ulangi Kata Sandi" />
             <x-password-input id="password_confirmation"
@@ -58,7 +60,7 @@
         <div class="pt-2">
             <button type="submit"
                     class="w-full inline-flex justify-center items-center py-2.5 px-4 border border-transparent rounded-lg shadow-sm text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-500 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition">
-                Daftar Akun Warga &rarr;
+                Daftar &rarr;
             </button>
         </div>
     </form>

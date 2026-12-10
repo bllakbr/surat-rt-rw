@@ -32,6 +32,9 @@
                         <x-nav-link :href="route('admin.staff.index')" :active="request()->routeIs('admin.staff.*')">
                             Pengurus
                         </x-nav-link>
+                        <x-nav-link :href="route('admin.settings.edit')" :active="request()->routeIs('admin.settings.*')">
+                            Pengaturan RT/RW
+                        </x-nav-link>
                     @else
                         {{-- [MENU WARGA] link khusus warga ditambahkan di bawah ini --}}
                         <x-nav-link :href="route('warga.letter-requests.index')" :active="request()->routeIs('warga.letter-requests.index', 'warga.letter-requests.show')">
@@ -113,6 +116,9 @@
                 </x-responsive-nav-link>
                 <x-responsive-nav-link :href="route('admin.staff.index')" :active="request()->routeIs('admin.staff.*')">
                     Pengurus
+                </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('admin.settings.edit')" :active="request()->routeIs('admin.settings.*')">
+                    Pengaturan RT/RW
                 </x-responsive-nav-link>
             @else
                 {{-- [MENU WARGA - LAYAR KECIL] link khusus warga ditambahkan di bawah ini --}}

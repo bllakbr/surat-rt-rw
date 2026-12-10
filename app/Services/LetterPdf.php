@@ -3,10 +3,13 @@
 namespace App\Services;
 
 use App\Models\LetterRequest;
+use App\Models\RtRwSetting;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Barryvdh\DomPDF\PDF as DompdfDocument;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use RuntimeException;
 
 class LetterPdf
 {
@@ -23,8 +26,14 @@ class LetterPdf
     private function makePdf(LetterRequest $letterRequest): DompdfDocument
     {
         $letterRequest->loadMissing(['user', 'letterType']);
+        $settings = RtRwSetting::current();
+        $images = [
+            'logo' => $this->imageDataUri($settings->logo_path),
+            'signature' => $this->imageDataUri($settings->signature_path),
+            'stamp' => $this->imageDataUri($settings->stamp_path),
+        ];
 
-        return Pdf::loadView('letters.template', compact('letterRequest'));
+        return Pdf::loadView('letters.template', compact('letterRequest', 'settings', 'images'));
     }
 
     private function filename(LetterRequest $letterRequest): string
@@ -34,12 +43,34 @@ class LetterPdf
         $letterNumber = preg_replace('/[^A-Za-z0-9-]+/', '-', $letterNumber);
 
         if (! is_string($letterNumber)) {
-            throw new \RuntimeException('Unable to create a safe letter PDF filename.');
+            throw new RuntimeException('Unable to create a safe letter PDF filename.');
         }
 
         $letterNumber = Str::lower(trim($letterNumber, '-'));
         $letterNumber = $letterNumber !== '' ? $letterNumber : 'tanpa-nomor';
 
         return 'surat-'.$letterType.'-'.$letterNumber.'.pdf';
+    }
+
+    private function imageDataUri(?string $path): ?string
+    {
+        if ($path === null || $path === '') {
+            return null;
+        }
+
+        $disk = Storage::disk('s3');
+
+        if (! $disk->exists($path)) {
+            throw new RuntimeException("The configured letter image {$path} does not exist.");
+        }
+
+        $mimeType = $disk->mimeType($path);
+        $contents = $disk->get($path);
+
+        if (! is_string($mimeType) || $contents === null) {
+            throw new RuntimeException("Unable to read the configured letter image {$path}.");
+        }
+
+        return 'data:'.$mimeType.';base64,'.base64_encode($contents);
     }
 }

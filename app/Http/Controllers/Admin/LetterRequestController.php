@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdateLetterStatusRequest;
 use App\Models\LetterRequest;
 use App\Models\LetterType;
+use App\Services\LetterNumberGenerator;
 use App\Services\LetterPdf;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -64,8 +65,11 @@ class LetterRequestController extends Controller
         return view('admin.letter-requests.show', compact('letterRequest'));
     }
 
-    public function updateStatus(UpdateLetterStatusRequest $request, LetterRequest $letterRequest)
-    {
+    public function updateStatus(
+        UpdateLetterStatusRequest $request,
+        LetterRequest $letterRequest,
+        LetterNumberGenerator $letterNumberGenerator,
+    ) {
         Gate::authorize('process', $letterRequest);
 
         $newStatus = $request->validated('status');
@@ -75,7 +79,7 @@ class LetterRequestController extends Controller
             return back()->with('error', 'Perubahan status tersebut tidak diizinkan.');
         }
 
-        DB::transaction(function () use ($request, $letterRequest, $newStatus, $note) {
+        DB::transaction(function () use ($request, $letterRequest, $newStatus, $note, $letterNumberGenerator) {
             // status & admin_note tidak ada di $fillable, jadi diisi manual
             $letterRequest->status = $newStatus;
 
@@ -87,7 +91,7 @@ class LetterRequestController extends Controller
             // Jika status disetujui, buat nomor surat dan waktu persetujuan otomatis
             if ($newStatus === LetterRequest::STATUS_DISETUJUI) {
                 if (empty($letterRequest->letter_number)) {
-                    $letterRequest->letter_number = LetterRequest::generateLetterNumber($letterRequest);
+                    $letterRequest->letter_number = $letterNumberGenerator->generate($letterRequest);
                 }
                 if (empty($letterRequest->approved_at)) {
                     $letterRequest->approved_at = now();

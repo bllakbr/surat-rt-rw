@@ -4,6 +4,7 @@ namespace Tests\Feature\Warga;
 
 use App\Models\LetterRequest;
 use App\Models\LetterType;
+use App\Models\RtRwSetting;
 use App\Models\TemporaryUpload;
 use App\Models\User;
 use Aws\Command;
@@ -334,7 +335,13 @@ class LetterRequestControllerTest extends TestCase
         $letterRequest->save();
         $letterRequest->load(['user', 'letterType']);
 
-        $renderedTemplate = view('letters.template', compact('letterRequest'))->render();
+        $settings = RtRwSetting::current();
+        $images = [
+            'logo' => null,
+            'signature' => null,
+            'stamp' => null,
+        ];
+        $renderedTemplate = view('letters.template', compact('letterRequest', 'settings', 'images'))->render();
 
         $this->assertStringContainsString('Halo &lt;script&gt;alert(1)&lt;/script&gt;', $renderedTemplate);
         $this->assertStringContainsString('Mengurus surat keterangan domisili.', $renderedTemplate);

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\LetterRequestController as AdminLetterRequestController;
 use App\Http\Controllers\Admin\LetterTypeController;
+use App\Http\Controllers\Admin\RtRwSettingController;
 use App\Http\Controllers\Admin\StaffController;
 use App\Http\Controllers\Cron\PruneTemporaryUploadsController;
 use App\Http\Controllers\DashboardController;
@@ -41,6 +42,8 @@ Route::middleware(['auth', 'active', 'role:admin', 'performance'])
         Route::patch('letter-types/{letterType}/status', [LetterTypeController::class, 'toggleStatus'])
             ->name('letter-types.status');
         Route::resource('letter-types', LetterTypeController::class)->except('show');
+        Route::get('settings', [RtRwSettingController::class, 'edit'])->name('settings.edit');
+        Route::put('settings', [RtRwSettingController::class, 'update'])->name('settings.update');
 
         Route::get('letter-requests/{letterRequest}/attachment/{attachmentKey?}', [AdminLetterRequestController::class, 'attachment'])
             ->name('letter-requests.attachment');

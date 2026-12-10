@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\LetterRequest;
 use App\Models\LetterType;
 use App\Models\User;
+use App\Services\LetterNumberGenerator;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 use RuntimeException;
@@ -28,6 +29,8 @@ class DemoDataSeeder extends Seeder
         if ($admin === null) {
             throw new RuntimeException('Run AdminSeeder before DemoDataSeeder.');
         }
+
+        $letterNumberGenerator = app(LetterNumberGenerator::class);
 
         $wargaUtama = User::firstOrCreate(
             ['email' => 'warga.utama@example.test'],
@@ -162,7 +165,7 @@ class DemoDataSeeder extends Seeder
             ]
         );
         if (empty($req3->letter_number)) {
-            $req3->letter_number = LetterRequest::generateLetterNumber($req3);
+            $req3->letter_number = $letterNumberGenerator->generate($req3);
             $req3->approved_at = now()->subDays(1);
             $req3->save();
         }
@@ -243,7 +246,7 @@ class DemoDataSeeder extends Seeder
             ->whereNull('letter_number')
             ->get();
         foreach ($approvedWithoutNumber as $unNumbered) {
-            $unNumbered->letter_number = LetterRequest::generateLetterNumber($unNumbered);
+            $unNumbered->letter_number = $letterNumberGenerator->generate($unNumbered);
             $unNumbered->approved_at = $unNumbered->approved_at ?? now();
             $unNumbered->save();
         }

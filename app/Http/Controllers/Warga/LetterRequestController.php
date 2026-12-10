@@ -6,10 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\SubmitLetterRequest;
 use App\Models\LetterRequest;
 use App\Models\LetterType;
+use Aws\Exception\AwsException;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Throwable;
@@ -67,15 +69,43 @@ class LetterRequestController extends Controller
 
         $data = $request->validated();
         $attachmentWarning = null;
+        $attachment = $request->file('attachment');
+        $hasAttachment = $request->hasFile('attachment');
 
-        if ($request->hasFile('attachment')) {
+        Log::warning('Warga letter request attachment diagnostics', [
+            'attachment_has_file' => $hasAttachment,
+            'attachment_size_bytes' => $attachment?->getSize(),
+            'attachment_upload_error' => $attachment?->getError(),
+            'default_disk' => config('filesystems.default'),
+            's3_key_configured' => filled(config('filesystems.disks.s3.key')),
+            's3_secret_configured' => filled(config('filesystems.disks.s3.secret')),
+            'exception_class' => null,
+            'aws_error_code' => null,
+        ]);
+
+        if ($hasAttachment) {
             try {
-                $data['attachment'] = $request->file('attachment')->store('attachments');
+                $attachmentPath = $attachment->store('attachments');
+
+                if ($attachmentPath === false) {
+                    unset($data['attachment']);
+                    $attachmentWarning = 'Lampiran belum dapat disimpan, tetapi pengajuan tetap berhasil dikirim.';
+
+                    Log::warning('Warga letter request attachment storage returned false', [
+                        'exception_class' => null,
+                        'aws_error_code' => null,
+                    ]);
+                } else {
+                    $data['attachment'] = $attachmentPath;
+                }
             } catch (Throwable $e) {
                 unset($data['attachment']);
                 $attachmentWarning = 'Lampiran belum dapat disimpan, tetapi pengajuan tetap berhasil dikirim.';
 
-                report($e);
+                Log::warning('Warga letter request attachment storage failed', [
+                    'exception_class' => $e::class,
+                    'aws_error_code' => $this->awsErrorCode($e),
+                ]);
             }
         }
 
@@ -95,6 +125,11 @@ class LetterRequestController extends Controller
             });
         } catch (Throwable $e) {
             // Transaksi gagal: hapus lampiran yang sudah terlanjur tersimpan
+            Log::warning('Warga letter request transaction failed after attachment storage', [
+                'exception_class' => $e::class,
+                'aws_error_code' => $this->awsErrorCode($e),
+            ]);
+
             if (! empty($data['attachment'])) {
                 Storage::delete($data['attachment']);
             }
@@ -139,22 +174,56 @@ class LetterRequestController extends Controller
         Gate::authorize('update', $letterRequest);
 
         $data = $request->validated();
+        $attachment = $request->file('attachment');
+        $attachmentWarning = null;
 
         // Lampiran hanya diganti kalau warga memilih file baru
         unset($data['attachment']);
 
         if ($request->hasFile('attachment')) {
-            if ($letterRequest->attachment) {
-                Storage::delete($letterRequest->attachment);
+            try {
+                $attachmentPath = $attachment->store('attachments');
+            } catch (Throwable $e) {
+                Log::warning('Warga letter request attachment replacement failed', [
+                    'exception_class' => $e::class,
+                    'aws_error_code' => $this->awsErrorCode($e),
+                ]);
+
+                throw $e;
             }
-            $data['attachment'] = $request->file('attachment')->store('attachments');
+
+            if ($attachmentPath === false) {
+                $attachmentWarning = 'Lampiran belum dapat disimpan, tetapi pengajuan tetap berhasil diperbarui.';
+
+                Log::warning('Warga letter request attachment replacement returned false', [
+                    'exception_class' => null,
+                    'aws_error_code' => null,
+                ]);
+            } else {
+                if ($letterRequest->attachment) {
+                    Storage::delete($letterRequest->attachment);
+                }
+
+                $data['attachment'] = $attachmentPath;
+            }
+        } else {
+            Log::warning('Warga letter request attachment omitted during update', [
+                'exception_class' => null,
+                'aws_error_code' => null,
+            ]);
         }
 
         $letterRequest->fill($data)->save();
 
-        return redirect()
+        $redirect = redirect()
             ->route('warga.letter-requests.show', $letterRequest)
             ->with('success', 'Pengajuan berhasil diperbarui.');
+
+        if ($attachmentWarning) {
+            $redirect->with('warning', $attachmentWarning);
+        }
+
+        return $redirect;
     }
 
     public function destroy(LetterRequest $letterRequest)
@@ -203,6 +272,17 @@ class LetterRequestController extends Controller
             return redirect()
                 ->route('profile.edit')
                 ->with('error', 'Lengkapi profil Anda (NIK, no HP, alamat, RT, RW) sebelum mengajukan surat.');
+        }
+
+        return null;
+    }
+
+    private function awsErrorCode(Throwable $exception): ?string
+    {
+        for ($current = $exception; $current !== null; $current = $current->getPrevious()) {
+            if ($current instanceof AwsException) {
+                return $current->getAwsErrorCode();
+            }
         }
 
         return null;

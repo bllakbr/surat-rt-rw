@@ -78,13 +78,19 @@
 
                     <div class="flex items-center gap-3">
                         @can('print', $letterRequest)
-                            <a href="{{ route('warga.letter-requests.pdf', $letterRequest) }}"
+                            <a href="{{ route('warga.letter-requests.pdf.preview', $letterRequest) }}"
                                target="_blank"
-                               class="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold tracking-widest text-white uppercase bg-green-600 border border-transparent rounded-md hover:bg-green-500">
+                               rel="noopener"
+                               class="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold tracking-widest text-white uppercase bg-gray-600 border border-transparent rounded-md hover:bg-gray-500">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
                                 </svg>
-                                Cetak PDF
+                                Pratinjau PDF
+                            </a>
+                            <a href="{{ route('warga.letter-requests.pdf', $letterRequest) }}"
+                               download
+                               class="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold tracking-widest text-white uppercase bg-green-600 border border-transparent rounded-md hover:bg-green-500">
+                                Unduh PDF
                             </a>
                         @endcan
 

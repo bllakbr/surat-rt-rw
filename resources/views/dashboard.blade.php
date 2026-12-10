@@ -181,17 +181,25 @@
                                             <a href="{{ route('admin.letter-requests.show', $item) }}"
                                                class="text-indigo-600 hover:underline">Detail</a>
                                             @can('print', $item)
-                                                <a href="{{ route('admin.letter-requests.pdf', $item) }}"
+                                                <a href="{{ route('admin.letter-requests.pdf.preview', $item) }}"
                                                    target="_blank"
-                                                   class="font-medium text-green-600 hover:underline">Cetak PDF</a>
+                                                   rel="noopener"
+                                                   class="font-medium text-gray-600 hover:underline">Pratinjau</a>
+                                                <a href="{{ route('admin.letter-requests.pdf', $item) }}"
+                                                   download
+                                                   class="font-medium text-green-600 hover:underline">Unduh PDF</a>
                                             @endcan
                                         @else
                                             <a href="{{ route('warga.letter-requests.show', $item) }}"
                                                class="text-indigo-600 hover:underline">Detail</a>
                                             @can('print', $item)
-                                                <a href="{{ route('warga.letter-requests.pdf', $item) }}"
+                                                <a href="{{ route('warga.letter-requests.pdf.preview', $item) }}"
                                                    target="_blank"
-                                                   class="font-medium text-green-600 hover:underline">Cetak PDF</a>
+                                                   rel="noopener"
+                                                   class="font-medium text-gray-600 hover:underline">Pratinjau</a>
+                                                <a href="{{ route('warga.letter-requests.pdf', $item) }}"
+                                                   download
+                                                   class="font-medium text-green-600 hover:underline">Unduh PDF</a>
                                             @endcan
                                         @endif
                                     </td>

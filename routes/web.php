@@ -45,6 +45,9 @@ Route::middleware(['auth', 'active', 'role:admin', 'performance'])
         Route::get('letter-requests/{letterRequest}/attachment/{attachmentKey?}', [AdminLetterRequestController::class, 'attachment'])
             ->name('letter-requests.attachment');
 
+        Route::get('letter-requests/{letterRequest}/pdf/preview', [AdminLetterRequestController::class, 'preview'])
+            ->name('letter-requests.pdf.preview');
+
         Route::get('letter-requests/{letterRequest}/pdf', [AdminLetterRequestController::class, 'pdf'])
             ->name('letter-requests.pdf');
 
@@ -66,6 +69,9 @@ Route::middleware(['auth', 'active', 'role:warga', 'performance'])
 
         Route::get('letter-requests/{letterRequest}/attachment/{attachmentKey?}', [LetterRequestController::class, 'attachment'])
             ->name('letter-requests.attachment');
+
+        Route::get('letter-requests/{letterRequest}/pdf/preview', [LetterRequestController::class, 'preview'])
+            ->name('letter-requests.pdf.preview');
 
         Route::get('letter-requests/{letterRequest}/pdf', [LetterRequestController::class, 'pdf'])
             ->name('letter-requests.pdf');

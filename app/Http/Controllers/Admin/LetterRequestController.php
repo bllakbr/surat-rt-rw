@@ -6,12 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdateLetterStatusRequest;
 use App\Models\LetterRequest;
 use App\Models\LetterType;
-use Barryvdh\DomPDF\Facade\Pdf;
+use App\Services\LetterPdf;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 
 class LetterRequestController extends Controller
 {
@@ -125,16 +125,17 @@ class LetterRequestController extends Controller
         return Storage::download($attachmentPath);
     }
 
-    public function pdf(LetterRequest $letterRequest)
+    public function pdf(LetterRequest $letterRequest, LetterPdf $letterPdf): Response
     {
         Gate::authorize('print', $letterRequest);
 
-        $letterRequest->load(['user', 'letterType']);
+        return $letterPdf->download($letterRequest);
+    }
 
-        $filename = 'surat-'.Str::slug($letterRequest->letterType->name).'-'.str_replace('/', '-', $letterRequest->letter_number).'.pdf';
+    public function preview(LetterRequest $letterRequest, LetterPdf $letterPdf): Response
+    {
+        Gate::authorize('print', $letterRequest);
 
-        $pdf = Pdf::loadView('letters.template', compact('letterRequest'));
-
-        return $pdf->stream($filename);
+        return $letterPdf->preview($letterRequest);
     }
 }

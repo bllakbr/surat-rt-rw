@@ -341,6 +341,93 @@ class LetterRequestControllerTest extends TestCase
         $this->assertStringNotContainsString('{{nama}}', $renderedTemplate);
     }
 
+    public function test_warga_can_download_approved_letter_pdf_as_attachment_with_safe_filename(): void
+    {
+        $warga = $this->createWarga();
+        $letterRequest = $warga->letterRequests()->create([
+            'letter_type_id' => $this->createLetterType()->id,
+            'purpose' => 'Mengurus surat keterangan domisili.',
+        ]);
+        $letterRequest->status = LetterRequest::STATUS_DISETUJUI;
+        $letterRequest->letter_number = '001/RT.01/RW.02/XII/2026';
+        $letterRequest->save();
+
+        $response = $this->actingAs($warga)
+            ->get(route('warga.letter-requests.pdf', $letterRequest));
+
+        $response->assertDownload('surat-surat-keterangan-domisili-001-rt-01-rw-02-xii-2026.pdf')
+            ->assertHeader('Content-Type', 'application/pdf')
+            ->assertHeaderContains('Content-Disposition', 'attachment');
+        $this->assertStringStartsWith('%PDF-', $response->getContent());
+    }
+
+    public function test_warga_can_open_approved_letter_pdf_preview_inline(): void
+    {
+        $warga = $this->createWarga();
+        $letterRequest = $warga->letterRequests()->create([
+            'letter_type_id' => $this->createLetterType()->id,
+            'purpose' => 'Mengurus surat keterangan domisili.',
+        ]);
+        $letterRequest->status = LetterRequest::STATUS_DISETUJUI;
+        $letterRequest->letter_number = '001/RT.01/RW.02/XII/2026';
+        $letterRequest->save();
+
+        $this->actingAs($warga)
+            ->get(route('warga.letter-requests.pdf.preview', $letterRequest))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf')
+            ->assertHeaderContains('Content-Disposition', 'inline');
+    }
+
+    public function test_warga_letter_details_show_separate_preview_and_download_links(): void
+    {
+        $warga = $this->createWarga();
+        $letterRequest = $warga->letterRequests()->create([
+            'letter_type_id' => $this->createLetterType()->id,
+            'purpose' => 'Mengurus surat keterangan domisili.',
+        ]);
+        $letterRequest->status = LetterRequest::STATUS_DISETUJUI;
+        $letterRequest->save();
+
+        $this->actingAs($warga)
+            ->get(route('warga.letter-requests.show', $letterRequest))
+            ->assertOk()
+            ->assertSee(route('warga.letter-requests.pdf.preview', $letterRequest), false)
+            ->assertSee(route('warga.letter-requests.pdf', $letterRequest), false)
+            ->assertSee('download', false)
+            ->assertSee('Pratinjau PDF')
+            ->assertSee('Unduh PDF');
+    }
+
+    public function test_warga_cannot_download_another_wargas_letter_pdf(): void
+    {
+        $owner = $this->createWarga();
+        $otherWarga = $this->createWarga();
+        $letterRequest = $owner->letterRequests()->create([
+            'letter_type_id' => $this->createLetterType()->id,
+            'purpose' => 'Mengurus surat keterangan domisili.',
+        ]);
+        $letterRequest->status = LetterRequest::STATUS_DISETUJUI;
+        $letterRequest->save();
+
+        $this->actingAs($otherWarga)
+            ->get(route('warga.letter-requests.pdf', $letterRequest))
+            ->assertForbidden();
+    }
+
+    public function test_warga_cannot_download_letter_pdf_before_approval(): void
+    {
+        $warga = $this->createWarga();
+        $letterRequest = $warga->letterRequests()->create([
+            'letter_type_id' => $this->createLetterType()->id,
+            'purpose' => 'Mengurus surat keterangan domisili.',
+        ]);
+
+        $this->actingAs($warga)
+            ->get(route('warga.letter-requests.pdf', $letterRequest))
+            ->assertForbidden();
+    }
+
     public function test_warga_submission_stores_attachment_and_initial_status_log(): void
     {
         $warga = $this->createWarga();

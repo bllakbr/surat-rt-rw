@@ -41,6 +41,127 @@ class LetterRequestControllerTest extends TestCase
             ->assertSee('Surat Keterangan Domisili');
     }
 
+    public function test_admin_can_download_another_wargas_approved_letter_pdf(): void
+    {
+        $admin = User::factory()->create([
+            'role' => User::ROLE_ADMIN,
+        ]);
+        $warga = User::factory()->create([
+            'role' => User::ROLE_WARGA,
+        ]);
+        $letterType = LetterType::create([
+            'name' => 'Surat Keterangan Domisili',
+        ]);
+        $letterRequest = $warga->letterRequests()->create([
+            'letter_type_id' => $letterType->id,
+            'purpose' => 'Mengurus surat keterangan domisili.',
+        ]);
+        $letterRequest->status = LetterRequest::STATUS_DISETUJUI;
+        $letterRequest->letter_number = '001/RT.01/RW.02/XII/2026';
+        $letterRequest->save();
+
+        $this->actingAs($admin)
+            ->get(route('admin.letter-requests.pdf', $letterRequest))
+            ->assertDownload('surat-surat-keterangan-domisili-001-rt-01-rw-02-xii-2026.pdf')
+            ->assertHeader('Content-Type', 'application/pdf')
+            ->assertHeaderContains('Content-Disposition', 'attachment');
+    }
+
+    public function test_admin_can_preview_another_wargas_approved_letter_pdf_inline(): void
+    {
+        $admin = User::factory()->create([
+            'role' => User::ROLE_ADMIN,
+        ]);
+        $warga = User::factory()->create([
+            'role' => User::ROLE_WARGA,
+        ]);
+        $letterType = LetterType::create([
+            'name' => 'Surat Keterangan Domisili',
+        ]);
+        $letterRequest = $warga->letterRequests()->create([
+            'letter_type_id' => $letterType->id,
+            'purpose' => 'Mengurus surat keterangan domisili.',
+        ]);
+        $letterRequest->status = LetterRequest::STATUS_DISETUJUI;
+        $letterRequest->letter_number = '001/RT.01/RW.02/XII/2026';
+        $letterRequest->save();
+
+        $this->actingAs($admin)
+            ->get(route('admin.letter-requests.pdf.preview', $letterRequest))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf')
+            ->assertHeaderContains('Content-Disposition', 'inline');
+    }
+
+    public function test_admin_cannot_download_letter_pdf_before_approval(): void
+    {
+        $admin = User::factory()->create([
+            'role' => User::ROLE_ADMIN,
+        ]);
+        $warga = User::factory()->create([
+            'role' => User::ROLE_WARGA,
+        ]);
+        $letterType = LetterType::create([
+            'name' => 'Surat Keterangan Domisili',
+        ]);
+        $letterRequest = $warga->letterRequests()->create([
+            'letter_type_id' => $letterType->id,
+            'purpose' => 'Mengurus surat keterangan domisili.',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.letter-requests.pdf', $letterRequest))
+            ->assertForbidden();
+    }
+
+    public function test_admin_letter_details_show_separate_preview_and_download_links(): void
+    {
+        $admin = User::factory()->create([
+            'role' => User::ROLE_ADMIN,
+        ]);
+        $warga = User::factory()->create([
+            'role' => User::ROLE_WARGA,
+        ]);
+        $letterType = LetterType::create([
+            'name' => 'Surat Keterangan Domisili',
+        ]);
+        $letterRequest = $warga->letterRequests()->create([
+            'letter_type_id' => $letterType->id,
+            'purpose' => 'Mengurus surat keterangan domisili.',
+        ]);
+        $letterRequest->status = LetterRequest::STATUS_DISETUJUI;
+        $letterRequest->save();
+
+        $this->actingAs($admin)
+            ->get(route('admin.letter-requests.show', $letterRequest))
+            ->assertOk()
+            ->assertSee(route('admin.letter-requests.pdf.preview', $letterRequest), false)
+            ->assertSee(route('admin.letter-requests.pdf', $letterRequest), false)
+            ->assertSee('download', false)
+            ->assertSee('Pratinjau PDF')
+            ->assertSee('Unduh PDF');
+    }
+
+    public function test_warga_cannot_use_the_admin_letter_pdf_endpoint(): void
+    {
+        $warga = User::factory()->create([
+            'role' => User::ROLE_WARGA,
+        ]);
+        $letterType = LetterType::create([
+            'name' => 'Surat Keterangan Domisili',
+        ]);
+        $letterRequest = $warga->letterRequests()->create([
+            'letter_type_id' => $letterType->id,
+            'purpose' => 'Mengurus surat keterangan domisili.',
+        ]);
+        $letterRequest->status = LetterRequest::STATUS_DISETUJUI;
+        $letterRequest->save();
+
+        $this->actingAs($warga)
+            ->get(route('admin.letter-requests.pdf', $letterRequest))
+            ->assertForbidden();
+    }
+
     public function test_admin_request_pages_report_server_timing_and_log_the_route_duration(): void
     {
         $admin = User::factory()->create([

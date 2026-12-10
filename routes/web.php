@@ -37,9 +37,11 @@ Route::middleware(['auth', 'active', 'role:admin'])
         Route::patch('staff/{user}/deactivate', [StaffController::class, 'deactivate'])->name('staff.deactivate');
         Route::patch('staff/{user}/demote', [StaffController::class, 'demote'])->name('staff.demote');
 
+        Route::patch('letter-types/{letterType}/status', [LetterTypeController::class, 'toggleStatus'])
+            ->name('letter-types.status');
         Route::resource('letter-types', LetterTypeController::class)->except('show');
 
-        Route::get('letter-requests/{letterRequest}/attachment', [AdminLetterRequestController::class, 'attachment'])
+        Route::get('letter-requests/{letterRequest}/attachment/{attachmentKey?}', [AdminLetterRequestController::class, 'attachment'])
             ->name('letter-requests.attachment');
 
         Route::get('letter-requests/{letterRequest}/pdf', [AdminLetterRequestController::class, 'pdf'])
@@ -57,7 +59,7 @@ Route::middleware(['auth', 'active', 'role:warga'])
     ->prefix('warga')
     ->name('warga.')
     ->group(function () {
-        Route::get('letter-requests/{letterRequest}/attachment', [LetterRequestController::class, 'attachment'])
+        Route::get('letter-requests/{letterRequest}/attachment/{attachmentKey?}', [LetterRequestController::class, 'attachment'])
             ->name('letter-requests.attachment');
 
         Route::get('letter-requests/{letterRequest}/pdf', [LetterRequestController::class, 'pdf'])

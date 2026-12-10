@@ -8,12 +8,14 @@ use App\Models\LetterRequest;
 use App\Models\LetterType;
 use Aws\Exception\AwsException;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 class LetterRequestController extends Controller
@@ -41,7 +43,7 @@ class LetterRequestController extends Controller
         }
 
         $letterRequests = $query->paginate(10)->withQueryString();
-        $letterTypes = LetterType::orderBy('name')->get();
+        $letterTypes = LetterType::where('is_active', true)->orderBy('name')->get();
 
         return view('warga.letter-requests.index', compact('letterRequests', 'letterTypes'));
     }
@@ -54,7 +56,7 @@ class LetterRequestController extends Controller
             return $redirect;
         }
 
-        $letterTypes = LetterType::orderBy('name')->get();
+        $letterTypes = LetterType::where('is_active', true)->orderBy('name')->get();
 
         return view('warga.letter-requests.create', compact('letterTypes'));
     }
@@ -68,7 +70,14 @@ class LetterRequestController extends Controller
         }
 
         $data = $request->validated();
+        $data['additional_data'] = $data['additional_data'] ?? [];
         $attachmentWarning = null;
+        $storedTypeAttachments = $this->storeTypeAttachments($request);
+
+        if ($storedTypeAttachments !== []) {
+            $data['attachments'] = $storedTypeAttachments;
+        }
+
         $attachment = $request->file('attachment');
         $hasAttachment = $request->hasFile('attachment');
 
@@ -123,6 +132,10 @@ class LetterRequestController extends Controller
                 Storage::delete($data['attachment']);
             }
 
+            foreach ($storedTypeAttachments as $path) {
+                Storage::delete($path);
+            }
+
             throw $e;
         }
 
@@ -153,7 +166,7 @@ class LetterRequestController extends Controller
     {
         Gate::authorize('update', $letterRequest);
 
-        $letterTypes = $this->letterTypes();
+        $letterTypes = $this->letterTypes($letterRequest);
 
         return view('warga.letter-requests.edit', compact('letterRequest', 'letterTypes'));
     }
@@ -163,11 +176,30 @@ class LetterRequestController extends Controller
         Gate::authorize('update', $letterRequest);
 
         $data = $request->validated();
+        $data['additional_data'] = $data['additional_data'] ?? [];
         $attachment = $request->file('attachment');
         $attachmentWarning = null;
+        $newTypeAttachments = $this->storeTypeAttachments($request);
+        $previousTypeAttachments = (int) $data['letter_type_id'] === $letterRequest->letter_type_id
+            ? ($letterRequest->attachments ?? [])
+            : [];
+        $removedTypeAttachments = (int) $data['letter_type_id'] === $letterRequest->letter_type_id
+            ? []
+            : ($letterRequest->attachments ?? []);
+        $previousAttachment = $letterRequest->attachment;
+        $replacedTypeAttachments = [];
+
+        foreach ($newTypeAttachments as $key => $path) {
+            if (filled($previousTypeAttachments[$key] ?? null)) {
+                $replacedTypeAttachments[] = $previousTypeAttachments[$key];
+            }
+        }
+
+        $data['attachments'] = array_merge($previousTypeAttachments, $newTypeAttachments);
 
         // Lampiran hanya diganti kalau warga memilih file baru
         unset($data['attachment']);
+        $newAttachmentPath = null;
 
         if ($request->hasFile('attachment')) {
             try {
@@ -177,6 +209,10 @@ class LetterRequestController extends Controller
                     'exception_class' => $e::class,
                     'aws_error_code' => $this->awsErrorCode($e),
                 ]);
+
+                foreach ($newTypeAttachments as $path) {
+                    Storage::delete($path);
+                }
 
                 throw $e;
             }
@@ -189,15 +225,36 @@ class LetterRequestController extends Controller
                     'aws_error_code' => null,
                 ]);
             } else {
-                if ($letterRequest->attachment) {
-                    Storage::delete($letterRequest->attachment);
-                }
-
+                $newAttachmentPath = $attachmentPath;
                 $data['attachment'] = $attachmentPath;
             }
         }
 
-        $letterRequest->fill($data)->save();
+        try {
+            $letterRequest->fill($data)->save();
+        } catch (Throwable $e) {
+            foreach ($newTypeAttachments as $path) {
+                Storage::delete($path);
+            }
+
+            if ($newAttachmentPath !== null) {
+                Storage::delete($newAttachmentPath);
+            }
+
+            throw $e;
+        }
+
+        if ($newAttachmentPath !== null && $previousAttachment) {
+            Storage::delete($previousAttachment);
+        }
+
+        foreach ($replacedTypeAttachments as $path) {
+            Storage::delete($path);
+        }
+
+        foreach ($removedTypeAttachments as $path) {
+            Storage::delete($path);
+        }
 
         $redirect = redirect()
             ->route('warga.letter-requests.show', $letterRequest)
@@ -218,6 +275,10 @@ class LetterRequestController extends Controller
             Storage::delete($letterRequest->attachment);
         }
 
+        foreach ($letterRequest->attachments ?? [] as $path) {
+            Storage::delete($path);
+        }
+
         $letterRequest->delete();
 
         return redirect()
@@ -225,16 +286,20 @@ class LetterRequestController extends Controller
             ->with('success', 'Pengajuan berhasil dihapus.');
     }
 
-    public function attachment(LetterRequest $letterRequest)
+    public function attachment(LetterRequest $letterRequest, ?string $attachmentKey = null)
     {
         Gate::authorize('view', $letterRequest);
 
+        $attachmentPath = $attachmentKey === null
+            ? $letterRequest->attachment
+            : ($letterRequest->attachments[$attachmentKey] ?? null);
+
         abort_unless(
-            $letterRequest->attachment && Storage::exists($letterRequest->attachment),
+            $attachmentPath && Storage::exists($attachmentPath),
             404
         );
 
-        return Storage::download($letterRequest->attachment);
+        return Storage::download($attachmentPath);
     }
 
     public function pdf(LetterRequest $letterRequest)
@@ -259,6 +324,61 @@ class LetterRequestController extends Controller
         }
 
         return null;
+    }
+
+    private function letterTypes(?LetterRequest $letterRequest = null): Collection
+    {
+        return LetterType::query()
+            ->where(function ($query) use ($letterRequest) {
+                $query->where('is_active', true);
+
+                if ($letterRequest !== null) {
+                    $query->orWhereKey($letterRequest->letter_type_id);
+                }
+            })
+            ->orderBy('name')
+            ->get();
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function storeTypeAttachments(Request $request): array
+    {
+        $uploadedFiles = $request->file('attachments', []);
+        $storedPaths = [];
+
+        foreach ($uploadedFiles as $key => $file) {
+            if ($file === null) {
+                continue;
+            }
+
+            try {
+                $path = $file->store('attachments');
+
+                if ($path === false) {
+                    throw new \RuntimeException('Attachment storage returned false.');
+                }
+
+                $storedPaths[$key] = $path;
+            } catch (Throwable $exception) {
+                foreach ($storedPaths as $storedPath) {
+                    Storage::delete($storedPath);
+                }
+
+                Log::warning('Warga letter request required attachment storage failed', [
+                    'exception_class' => $exception::class,
+                    'attachment_key' => $key,
+                    'aws_error_code' => $this->awsErrorCode($exception),
+                ]);
+
+                throw ValidationException::withMessages([
+                    'attachments.'.$key => 'Lampiran wajib belum dapat disimpan. Silakan coba lagi.',
+                ]);
+            }
+        }
+
+        return $storedPaths;
     }
 
     private function awsErrorCode(Throwable $exception): ?string

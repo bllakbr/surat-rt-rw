@@ -8,16 +8,19 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class LetterRequest extends Model
 {
-    public const STATUS_DIAJUKAN     = 'diajukan';
+    public const STATUS_DIAJUKAN = 'diajukan';
+
     public const STATUS_DIVERIFIKASI = 'diverifikasi';
-    public const STATUS_DISETUJUI    = 'disetujui';
-    public const STATUS_DITOLAK      = 'ditolak';
+
+    public const STATUS_DISETUJUI = 'disetujui';
+
+    public const STATUS_DITOLAK = 'ditolak';
 
     /**
      * Alur status yang diizinkan: status sekarang => status berikutnya.
      */
     public const TRANSITIONS = [
-        self::STATUS_DIAJUKAN     => [self::STATUS_DIVERIFIKASI],
+        self::STATUS_DIAJUKAN => [self::STATUS_DIVERIFIKASI],
         self::STATUS_DIVERIFIKASI => [self::STATUS_DISETUJUI, self::STATUS_DITOLAK],
     ];
 
@@ -25,6 +28,8 @@ class LetterRequest extends Model
         'letter_type_id',
         'purpose',
         'attachment',
+        'attachments',
+        'additional_data',
     ];
 
     public function user(): BelongsTo
@@ -42,7 +47,7 @@ class LetterRequest extends Model
         return $this->hasMany(RequestLog::class);
     }
 
-        public function allowedTransitions(): array
+    public function allowedTransitions(): array
     {
         return self::TRANSITIONS[$this->status] ?? [];
     }
@@ -56,6 +61,8 @@ class LetterRequest extends Model
     {
         return [
             'approved_at' => 'datetime',
+            'attachments' => 'array',
+            'additional_data' => 'array',
         ];
     }
 

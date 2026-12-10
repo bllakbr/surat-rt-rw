@@ -6,7 +6,6 @@ use App\Models\LetterRequest;
 use App\Models\LetterType;
 use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
 
 class DashboardController extends Controller
 {
@@ -62,7 +61,7 @@ class DashboardController extends Controller
             'disetujui' => (int) ($letterStats->disetujui ?? 0),
             'ditolak' => (int) ($letterStats->ditolak ?? 0),
             'total_warga' => User::where('role', User::ROLE_WARGA)->count(),
-            'total_jenis' => Cache::remember('letter-types.count', 3600, fn () => LetterType::count()),
+            'total_jenis' => LetterType::where('is_active', true)->count(),
         ];
     }
 

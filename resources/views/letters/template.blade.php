@@ -63,6 +63,9 @@
         .content p {
             margin-bottom: 12px;
         }
+        .template-body {
+            white-space: pre-line;
+        }
         .table-bio {
             width: 100%;
             margin: 10px 0 15px 15px;
@@ -118,6 +121,26 @@
 
     {{-- Isi Surat --}}
     <div class="content">
+        @php
+            $letterDate = ($letterRequest->approved_at ?? now())->locale('id')->translatedFormat('j F Y');
+            $templateReplacements = [
+                '{{nama}}' => $letterRequest->user->name,
+                '{{nik}}' => $letterRequest->user->nik ?? '-',
+                '{{alamat}}' => $letterRequest->user->alamat ?? '-',
+                '{{keperluan}}' => $letterRequest->purpose,
+                '{{nomor_surat}}' => $letterRequest->letter_number ?? '-',
+                '{{tanggal}}' => $letterDate,
+            ];
+            foreach ($letterRequest->additional_data ?? [] as $fieldKey => $fieldValue) {
+                if (is_scalar($fieldValue)) {
+                    $templateReplacements['{{'.$fieldKey.'}}'] = (string) $fieldValue;
+                }
+            }
+            $renderedTemplate = $letterRequest->letterType->template_body
+                ? strtr($letterRequest->letterType->template_body, $templateReplacements)
+                : null;
+        @endphp
+
         <p>Yang bertanda tangan di bawah ini Pengurus RT {{ $letterRequest->user->rt ?? '01' }} / RW {{ $letterRequest->user->rw ?? '01' }} Kelurahan Sejahtera, menerangkan bahwa:</p>
 
         <table class="table-bio">
@@ -148,13 +171,17 @@
             </tr>
         </table>
 
-        <p>Orang tersebut di atas adalah benar-benar warga yang berdomisili di lingkungan RT {{ $letterRequest->user->rt ?? '01' }} / RW {{ $letterRequest->user->rw ?? '01' }} Kelurahan Sejahtera. Surat keterangan ini kami berikan untuk keperluan:</p>
+        @if ($renderedTemplate)
+            <p class="template-body">{{ $renderedTemplate }}</p>
+        @else
+            <p>Orang tersebut di atas adalah benar-benar warga yang berdomisili di lingkungan RT {{ $letterRequest->user->rt ?? '01' }} / RW {{ $letterRequest->user->rw ?? '01' }} Kelurahan Sejahtera. Surat keterangan ini kami berikan untuk keperluan:</p>
 
-        <div class="purpose-box">
-            "{{ $letterRequest->purpose }}"
-        </div>
+            <div class="purpose-box">
+                "{{ $letterRequest->purpose }}"
+            </div>
 
-        <p>Demikian surat keterangan ini kami buat dengan sebenarnya agar dapat dipergunakan sebagaimana mestinya.</p>
+            <p>Demikian surat keterangan ini kami buat dengan sebenarnya agar dapat dipergunakan sebagaimana mestinya.</p>
+        @endif
     </div>
 
     @php

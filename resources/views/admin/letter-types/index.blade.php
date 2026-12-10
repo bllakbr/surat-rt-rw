@@ -22,7 +22,8 @@
                             <tr>
                                 <th class="px-6 py-3 font-semibold text-left text-gray-600">Nama</th>
                                 <th class="px-6 py-3 font-semibold text-left text-gray-600">Deskripsi</th>
-                                <th class="px-6 py-3 font-semibold text-center text-gray-600">Dipakai</th>
+                                <th class="px-6 py-3 font-semibold text-center text-gray-600">Status</th>
+                                <th class="px-6 py-3 font-semibold text-center text-gray-600">Jumlah Pengajuan</th>
                                 <th class="px-6 py-3 font-semibold text-right text-gray-600">Aksi</th>
                             </tr>
                         </thead>
@@ -31,6 +32,11 @@
                                 <tr>
                                     <td class="px-6 py-4 font-medium text-gray-900">{{ $letterType->name }}</td>
                                     <td class="px-6 py-4 text-gray-600">{{ $letterType->description ?: '-' }}</td>
+                                    <td class="px-6 py-4 text-center">
+                                        <span class="px-2 py-1 text-xs rounded-full {{ $letterType->is_active ? 'text-green-700 bg-green-100' : 'text-gray-700 bg-gray-100' }}">
+                                            {{ $letterType->is_active ? 'Aktif' : 'Nonaktif' }}
+                                        </span>
+                                    </td>
                                     <td class="px-6 py-4 text-center text-gray-600">
                                         {{ $letterType->letter_requests_count }}x
                                     </td>
@@ -38,21 +44,28 @@
                                         <a href="{{ route('admin.letter-types.edit', $letterType) }}"
                                            class="font-medium text-indigo-600 hover:text-indigo-900">Ubah</a>
 
-                                        <form method="POST"
-                                              action="{{ route('admin.letter-types.destroy', $letterType) }}"
-                                              class="inline ms-4"
-                                              onsubmit="return confirm('Hapus jenis surat {{ $letterType->name }}? Tindakan ini tidak dapat dibatalkan.')">
+                                        <form method="POST" action="{{ route('admin.letter-types.status', $letterType) }}" class="inline ms-4">
                                             @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="font-medium text-red-600 hover:text-red-900">
-                                                Hapus
+                                            @method('PATCH')
+                                            <button type="submit" class="font-medium text-gray-600 hover:text-gray-900">
+                                                {{ $letterType->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
                                             </button>
                                         </form>
+
+                                        @if (! $letterType->letter_requests_count)
+                                            <form method="POST" action="{{ route('admin.letter-types.destroy', $letterType) }}"
+                                                  class="inline ms-4"
+                                                  onsubmit="return confirm('Hapus jenis surat ini? Tindakan ini tidak dapat dibatalkan.')">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="font-medium text-red-600 hover:text-red-900">Hapus</button>
+                                            </form>
+                                        @endif
                                     </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="4" class="px-6 py-8 text-center text-gray-500">
+                                    <td colspan="5" class="px-6 py-8 text-center text-gray-500">
                                         Belum ada jenis surat. Klik "+ Tambah" untuk membuat yang pertama.
                                     </td>
                                 </tr>

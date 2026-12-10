@@ -103,16 +103,20 @@ class LetterRequestController extends Controller
             ->with('success', 'Status pengajuan berhasil diubah.');
     }
 
-    public function attachment(LetterRequest $letterRequest)
+    public function attachment(LetterRequest $letterRequest, ?string $attachmentKey = null)
     {
         Gate::authorize('view', $letterRequest);
 
+        $attachmentPath = $attachmentKey === null
+            ? $letterRequest->attachment
+            : ($letterRequest->attachments[$attachmentKey] ?? null);
+
         abort_unless(
-            $letterRequest->attachment && Storage::exists($letterRequest->attachment),
+            $attachmentPath && Storage::exists($attachmentPath),
             404
         );
 
-        return Storage::download($letterRequest->attachment);
+        return Storage::download($attachmentPath);
     }
 
     public function pdf(LetterRequest $letterRequest)

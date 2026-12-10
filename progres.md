@@ -1,40 +1,42 @@
-# Progres Proyek Surat RT/RW
+## Progres sesi — 10 Desember 2026
 
-Catatan diperbarui: 9 Desember 2026.
+- Konfirmasi: branch aktif `deploy/vercel-supabase` dan sinkron dengan origin (0 commit ahead, 0 behind).
+- Perubahan lokal awal hanya pengosongan catatan progres lama oleh pengguna; konten lama tidak dipulihkan.
+- Pemeriksaan menemukan dashboard menghitung semua jenis surat, pilihan warga belum membatasi jenis nonaktif, dan edit pengajuan memanggil helper yang belum ada.
 
-## Riwayat sesi
+## Perubahan selesai
 
-### 8 Desember 2026 — Push ke GitHub
+- Migration `2026_12_10_115730_extend_letter_types_and_requests.php` menambah slug unik, status aktif, template surat, field tambahan JSON, lampiran wajib JSON, data formulir JSON, dan daftar file unggahan; slug lama diisi agar baris lama tetap dapat dipakai.
+- `LetterTypeSeeder` menggunakan `updateOrCreate`, mengisi sembilan nama surat resmi dalam keadaan aktif, menetapkan template/field/lampiran, serta memetakan nama lama KTP, SKCK, dan SKTM agar data pengajuan lama tetap terhubung.
+- CRUD admin kini dapat menambah/mengubah dan mengaktifkan/nonaktifkan jenis, menampilkan jumlah pengajuan dan pratinjau template; penghapusan ditolak untuk jenis yang telah dipakai.
+- Form warga menampilkan pilihan aktif saja, merender field dan unggahan wajib menurut jenis, memvalidasi serta menyimpan nilai/file secara server-side, dan menampilkan/mengunduh lampiran pada detail pengajuan.
+- Template PDF mendukung placeholder `{{nama}}`, `{{nik}}`, `{{alamat}}`, `{{keperluan}}`, `{{nomor_surat}}`, `{{tanggal}}`; output tetap di-escape.
+- Dashboard kini menghitung jenis yang aktif tanpa cache lama.
 
-- Proyek berhasil dipush ke repository `bllakbr/surat-rt-rw` pada branch `master`.
-- Pada akhir sesi, commit lokal dan remote cocok dan working tree bersih.
+## Verifikasi
 
-### 9 Desember 2026 — Dampak jika repository dibuat private
+- `vendor/bin/pint --dirty --format agent` — lulus.
+- `php artisan test --compact` — 61 tes, 61 lulus.
+- `php artisan view:cache` — lulus.
+- `npm run build` — lulus.
+- `git diff --check` — lulus; branch tetap 0 commit ahead / 0 behind dari origin.
+- Tidak ada commit atau push yang dilakukan.
 
-- Dijelaskan bahwa website yang sudah berjalan dari file di VPS biasanya tidak langsung offline saat visibilitas GitHub diubah.
-- Deploy atau `git pull` berikutnya dapat gagal jika akun/integrasi deploy tidak memiliki akses ke repository private.
+## Menjalankan di production
 
-### 9 Desember 2026 — Hardening repository publik
+Jalankan setelah versi kode baru tersedia di environment production:
 
-- Memperketat `.gitignore` agar variasi `.env.*` tidak ikut ter-push, sambil tetap mengizinkan `.env.example`.
-- Mengubah `APP_DEBUG` pada `.env.example` menjadi `false` dan membuat cookie sesi otomatis `Secure` ketika `APP_ENV=production`.
-- Menghapus kredensial demo dari halaman login dan beranda.
-- Mengubah seeder admin agar menggunakan `SEED_ADMIN_EMAIL` dan `SEED_ADMIN_PASSWORD` yang dikonfigurasi secara privat; password minimal 16 karakter.
-- Membatasi seeder utama agar di production hanya mengisi jenis surat. Data demo kini opt-in, dilarang di production, dan menggunakan identitas sintetis.
-- Menambahkan konfigurasi seeder di `config/seeding.php`.
-- Memperbarui paket Symfony di `composer.lock` untuk memperbaiki advisori keamanan.
-- Memeriksa file Git dan riwayat nama file: `.env` dan database SQLite lokal tidak ditemukan sebagai file yang dilacak.
-- Validasi: `composer audit` bersih, Blade berhasil dikompilasi, Pint dan pemeriksaan sintaks PHP lulus, serta 25 tes lulus dengan ekstensi PDO SQLite diaktifkan.
+```powershell
+php artisan migrate --force
+php artisan db:seed --class="Database\Seeders\LetterTypeSeeder" --force
+```
 
-## Yang perlu dilakukan selanjutnya
+## Commit dan push oleh pengguna
 
-1. Periksa konfigurasi `.env` di VPS secara privat. Pastikan `APP_ENV=production` dan `APP_DEBUG=false`; jangan pernah mengunggah `.env`.
-2. Segera ganti password admin VPS. Jika akun/data demo lama pernah dibuat, hapus atau ganti datanya secara aman di database production. Perubahan seeder tidak menghapus data yang sudah tersimpan.
-3. Untuk membuat super admin awal melalui seeder, isi `ADMIN_EMAIL` dan `SEED_ADMIN_PASSWORD` secara privat di server (password minimal 16 karakter), segarkan config cache, lalu jalankan `php artisan db:seed --class=AdminSeeder --force`. `SEED_ADMIN_EMAIL` masih didukung sebagai fallback. Setelah itu, pengurus dapat dikelola melalui menu **Pengurus**. Jangan aktifkan `SEED_DEMO_DATA` di production.
-4. Tinjau perubahan lokal, lalu commit dan push ke GitHub. Setelah itu deploy dan pastikan akun/integrasi deploy milik teman tetap punya akses repository.
-5. Commit lama yang sudah dipush tetap berisi versi kode sebelumnya. Jika data pribadi di versi lama benar-benar nyata, koordinasikan pembersihan riwayat Git dengan pemilik/deployer; rotasi password tetap wajib.
-6. Setelah perubahan di-push dan dideploy, uji login, proses surat, dan deploy berikutnya.
+Setelah meninjau perubahan:
 
-## Catatan validasi
-
-Suite lengkap lulus 25/25 setelah ekstensi `pdo_sqlite` diaktifkan untuk proses tes. Ekstensi tersebut belum aktif secara default pada PHP CLI yang digunakan.
+```powershell
+git add -A
+git commit -m "Add configurable letter types and dynamic requests"
+git push origin deploy/vercel-supabase
+```

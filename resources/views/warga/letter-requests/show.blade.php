@@ -39,15 +39,30 @@
                         <dt class="text-gray-500">Keperluan</dt>
                         <dd class="text-gray-900 whitespace-pre-line">{{ $letterRequest->purpose }}</dd>
                     </div>
+                    @foreach ($letterRequest->letterType->additional_fields ?? [] as $field)
+                        @if (filled($letterRequest->additional_data[$field['key']] ?? null))
+                            <div>
+                                <dt class="text-gray-500">{{ $field['label'] }}</dt>
+                                <dd class="text-gray-900 whitespace-pre-line">{{ $letterRequest->additional_data[$field['key']] }}</dd>
+                            </div>
+                        @endif
+                    @endforeach
                     <div>
-                        <dt class="text-gray-500">Lampiran</dt>
+                        <dt class="text-gray-500">Lampiran tambahan</dt>
                         <dd>
                             @if ($letterRequest->attachment)
                                 <a href="{{ route('warga.letter-requests.attachment', $letterRequest) }}"
                                    class="text-indigo-600 hover:underline">Unduh lampiran</a>
-                            @else
-                                <span class="text-gray-500">Tidak ada lampiran</span>
                             @endif
+                            @foreach ($letterRequest->attachments ?? [] as $key => $path)
+                                <a href="{{ route('warga.letter-requests.attachment', ['letterRequest' => $letterRequest, 'attachmentKey' => $key]) }}"
+                                   class="block text-indigo-600 hover:underline">
+                                    Unduh {{ collect($letterRequest->letterType->required_attachments ?? [])->firstWhere('key', $key)['label'] ?? $key }}
+                                </a>
+                            @endforeach
+                            @unless ($letterRequest->attachment || ($letterRequest->attachments ?? []))
+                                <span class="text-gray-500">Tidak ada lampiran</span>
+                            @endunless
                         </dd>
                     </div>
                 </dl>

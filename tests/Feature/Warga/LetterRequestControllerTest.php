@@ -37,6 +37,113 @@ class LetterRequestControllerTest extends TestCase
             ->assertSee('Surat Keterangan Domisili');
     }
 
+    public function test_warga_submission_validates_dynamic_fields_and_required_attachments(): void
+    {
+        $warga = $this->createWarga();
+        $letterType = LetterType::create([
+            'name' => 'Surat Keterangan Usaha',
+            'slug' => 'surat-keterangan-usaha',
+            'additional_fields' => [
+                ['key' => 'nama_usaha', 'label' => 'Nama Usaha', 'type' => 'text', 'required' => true],
+            ],
+            'required_attachments' => [
+                ['key' => 'foto_ktp', 'label' => 'Foto KTP'],
+            ],
+        ]);
+        $disk = config('filesystems.default');
+        Storage::fake($disk);
+
+        $this->actingAs($warga)
+            ->from(route('warga.letter-requests.create'))
+            ->post(route('warga.letter-requests.store'), [
+                'letter_type_id' => $letterType->id,
+                'purpose' => 'Mengurus surat keterangan usaha.',
+            ])
+            ->assertSessionHasErrors([
+                'additional_data.nama_usaha',
+                'attachments.foto_ktp',
+            ]);
+
+        $this->assertDatabaseMissing('letter_requests', [
+            'user_id' => $warga->id,
+            'letter_type_id' => $letterType->id,
+        ]);
+
+        $this->actingAs($warga)
+            ->post(route('warga.letter-requests.store'), [
+                'letter_type_id' => $letterType->id,
+                'purpose' => 'Mengurus surat keterangan usaha.',
+                'additional_data' => ['nama_usaha' => 'Warung Melati'],
+                'attachments' => [
+                    'foto_ktp' => UploadedFile::fake()->create('ktp.jpg', 10, 'image/jpeg'),
+                ],
+            ])
+            ->assertRedirect(route('warga.letter-requests.index'));
+
+        $letterRequest = LetterRequest::query()->sole();
+
+        $this->assertSame(['nama_usaha' => 'Warung Melati'], $letterRequest->additional_data);
+        $this->assertArrayHasKey('foto_ktp', $letterRequest->attachments);
+        Storage::disk($disk)->assertExists($letterRequest->attachments['foto_ktp']);
+    }
+
+    public function test_warga_cannot_submit_an_inactive_letter_type_but_can_edit_its_existing_request(): void
+    {
+        $warga = $this->createWarga();
+        $letterType = LetterType::create([
+            'name' => 'Surat Keterangan Domisili',
+            'slug' => 'surat-keterangan-domisili',
+            'is_active' => false,
+        ]);
+        $letterRequest = $warga->letterRequests()->create([
+            'letter_type_id' => $letterType->id,
+            'purpose' => 'Mengurus surat keterangan domisili.',
+        ]);
+
+        $this->actingAs($warga)
+            ->get(route('warga.letter-requests.create'))
+            ->assertOk()
+            ->assertDontSee($letterType->name);
+
+        $this->actingAs($warga)
+            ->from(route('warga.letter-requests.create'))
+            ->post(route('warga.letter-requests.store'), [
+                'letter_type_id' => $letterType->id,
+                'purpose' => 'Mengurus surat keterangan domisili.',
+            ])
+            ->assertSessionHasErrors('letter_type_id');
+
+        $this->actingAs($warga)
+            ->get(route('warga.letter-requests.edit', $letterRequest))
+            ->assertOk()
+            ->assertSee($letterType->name);
+    }
+
+    public function test_letter_pdf_template_renders_placeholders_as_escaped_text(): void
+    {
+        $warga = $this->createWarga();
+        $warga->update(['name' => '<script>alert(1)</script>']);
+        $letterType = LetterType::create([
+            'name' => 'Surat Keterangan Domisili',
+            'slug' => 'surat-keterangan-domisili',
+            'template_body' => 'Halo {{nama}}, NIK {{nik}}, alamat {{alamat}}, tujuan {{keperluan}}, nomor {{nomor_surat}}, tanggal {{tanggal}}.',
+        ]);
+        $letterRequest = $warga->letterRequests()->create([
+            'letter_type_id' => $letterType->id,
+            'purpose' => 'Mengurus surat keterangan domisili.',
+        ]);
+        $letterRequest->letter_number = '001/RT.01/RW.02/XII/2026';
+        $letterRequest->approved_at = now();
+        $letterRequest->save();
+        $letterRequest->load(['user', 'letterType']);
+
+        $renderedTemplate = view('letters.template', compact('letterRequest'))->render();
+
+        $this->assertStringContainsString('Halo &lt;script&gt;alert(1)&lt;/script&gt;', $renderedTemplate);
+        $this->assertStringContainsString('Mengurus surat keterangan domisili.', $renderedTemplate);
+        $this->assertStringNotContainsString('{{nama}}', $renderedTemplate);
+    }
+
     public function test_warga_submission_stores_attachment_and_initial_status_log(): void
     {
         $warga = $this->createWarga();

@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\LetterTypeRequest;
 use App\Models\LetterType;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
 class LetterTypeController extends Controller
@@ -28,7 +27,6 @@ class LetterTypeController extends Controller
     public function store(LetterTypeRequest $request): RedirectResponse
     {
         LetterType::create($request->validated());
-        $this->forgetLetterTypeCache();
 
         return redirect()
             ->route('admin.letter-types.index')
@@ -43,32 +41,35 @@ class LetterTypeController extends Controller
     public function update(LetterTypeRequest $request, LetterType $letterType): RedirectResponse
     {
         $letterType->update($request->validated());
-        $this->forgetLetterTypeCache();
 
         return redirect()
             ->route('admin.letter-types.index')
             ->with('success', 'Jenis surat berhasil diperbarui.');
     }
 
+    public function toggleStatus(LetterType $letterType): RedirectResponse
+    {
+        $letterType->update(['is_active' => ! $letterType->is_active]);
+
+        $status = $letterType->is_active ? 'diaktifkan' : 'dinonaktifkan';
+
+        return redirect()
+            ->route('admin.letter-types.index')
+            ->with('success', "Jenis surat berhasil {$status}.");
+    }
+
     public function destroy(LetterType $letterType): RedirectResponse
     {
-        // Jenis surat yang sudah dipakai pengajuan tidak boleh dihapus.
         if ($letterType->letterRequests()->exists()) {
             return redirect()
                 ->route('admin.letter-types.index')
-                ->with('error', "Jenis surat \"{$letterType->name}\" tidak dapat dihapus karena sudah dipakai pada pengajuan.");
+                ->with('error', "Jenis surat \"{$letterType->name}\" sudah memiliki pengajuan. Nonaktifkan jenis surat ini, jangan menghapusnya.");
         }
 
         $letterType->delete();
-        $this->forgetLetterTypeCache();
 
         return redirect()
             ->route('admin.letter-types.index')
             ->with('success', 'Jenis surat berhasil dihapus.');
-    }
-
-    private function forgetLetterTypeCache(): void
-    {
-        Cache::forget('letter-types.count');
     }
 }

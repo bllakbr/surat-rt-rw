@@ -78,6 +78,7 @@ class LetterTypeRequest extends FormRequest
             'required_attachments' => ['nullable', 'array', 'max:10'],
             'required_attachments.*.key' => ['required', 'alpha_dash:ascii', 'max:100', 'distinct'],
             'required_attachments.*.label' => ['required', 'string', 'max:150'],
+            'validity_days' => ['nullable', 'integer', 'min:1', 'max:3650'],
         ];
     }
 
@@ -91,6 +92,9 @@ class LetterTypeRequest extends FormRequest
             'description.max' => 'Deskripsi maksimal 1000 karakter.',
             'additional_fields.*.key.distinct' => 'Nama field tambahan harus unik.',
             'required_attachments.*.key.distinct' => 'Nama lampiran wajib harus unik.',
+            'validity_days.integer' => 'Masa berlaku harus berupa angka.',
+            'validity_days.min' => 'Masa berlaku minimal 1 hari.',
+            'validity_days.max' => 'Masa berlaku maksimal 3650 hari.',
         ];
     }
 }

@@ -137,6 +137,7 @@ class RtRwSettingControllerTest extends TestCase
         $letterRequest->status = LetterRequestStatus::Disetujui;
         $letterRequest->letter_number = '001/RT.05/RW.02/XII/2026';
         $letterRequest->approved_at = now();
+        $letterRequest->verification_token = '550e8400-e29b-41d4-a716-446655440005';
         $letterRequest->save();
 
         $this->actingAs($admin)

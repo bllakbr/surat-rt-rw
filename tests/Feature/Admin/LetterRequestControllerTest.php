@@ -59,6 +59,7 @@ class LetterRequestControllerTest extends TestCase
         ]);
         $letterRequest->status = LetterRequestStatus::Disetujui;
         $letterRequest->letter_number = '001/RT.01/RW.02/XII/2026';
+        $letterRequest->verification_token = '550e8400-e29b-41d4-a716-446655440001';
         $letterRequest->save();
 
         $this->actingAs($admin)
@@ -85,6 +86,7 @@ class LetterRequestControllerTest extends TestCase
         ]);
         $letterRequest->status = LetterRequestStatus::Disetujui;
         $letterRequest->letter_number = '001/RT.01/RW.02/XII/2026';
+        $letterRequest->verification_token = '550e8400-e29b-41d4-a716-446655440002';
         $letterRequest->save();
 
         $this->actingAs($admin)
@@ -212,6 +214,11 @@ class LetterRequestControllerTest extends TestCase
         $this->assertSame(LetterRequestStatus::Disetujui, $approvedRequest->status);
         $this->assertNotNull($approvedRequest->letter_number);
         $this->assertNotNull($approvedRequest->approved_at);
+        $this->assertMatchesRegularExpression(
+            '/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/',
+            $approvedRequest->verification_token,
+        );
+        $this->assertNotNull($approvedRequest->expires_at);
         $this->assertDatabaseHas('request_logs', [
             'letter_request_id' => $letterRequest->id,
             'user_id' => $admin->id,

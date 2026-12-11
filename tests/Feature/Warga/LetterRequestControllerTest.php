@@ -342,8 +342,15 @@ class LetterRequestControllerTest extends TestCase
             'logo' => null,
             'signature' => null,
             'stamp' => null,
+            'verification_qr' => 'data:image/png;base64,iVBORw0KGgo=',
         ];
-        $renderedTemplate = view('letters.template', compact('letterRequest', 'settings', 'images'))->render();
+        $verificationUrl = 'https://example.test/verifikasi/550e8400-e29b-41d4-a716-446655440000';
+        $renderedTemplate = view('letters.template', compact(
+            'letterRequest',
+            'settings',
+            'images',
+            'verificationUrl',
+        ))->render();
 
         $this->assertStringContainsString('Halo &lt;script&gt;alert(1)&lt;/script&gt;', $renderedTemplate);
         $this->assertStringContainsString('Mengurus surat keterangan domisili.', $renderedTemplate);
@@ -359,6 +366,7 @@ class LetterRequestControllerTest extends TestCase
         ]);
         $letterRequest->status = LetterRequestStatus::Disetujui;
         $letterRequest->letter_number = '001/RT.01/RW.02/XII/2026';
+        $letterRequest->verification_token = '550e8400-e29b-41d4-a716-446655440003';
         $letterRequest->save();
 
         $response = $this->actingAs($warga)
@@ -379,6 +387,7 @@ class LetterRequestControllerTest extends TestCase
         ]);
         $letterRequest->status = LetterRequestStatus::Disetujui;
         $letterRequest->letter_number = '001/RT.01/RW.02/XII/2026';
+        $letterRequest->verification_token = '550e8400-e29b-41d4-a716-446655440004';
         $letterRequest->save();
 
         $this->actingAs($warga)

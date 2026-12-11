@@ -144,6 +144,31 @@
             </div>
         </section>
 
+        {{-- Verifikasi Surat --}}
+        <section class="py-16 bg-indigo-50 border-b border-indigo-100">
+            <div class="px-4 mx-auto max-w-3xl sm:px-6 lg:px-8">
+                <div class="p-6 bg-white border border-indigo-100 shadow-sm sm:p-8 rounded-xl">
+                    <div class="text-center">
+                        <h2 class="text-2xl font-bold text-gray-900">Cek Keaslian Surat</h2>
+                        <p class="mt-2 text-sm text-gray-600">Masukkan token pada URL QR untuk memastikan surat masih berlaku.</p>
+                    </div>
+
+                    <form method="POST" action="{{ route('verification.check') }}" class="flex flex-col gap-3 mt-6 sm:flex-row">
+                        @csrf
+                        <label for="token" class="sr-only">Token verifikasi surat</label>
+                        <input id="token" name="token" type="text" value="{{ old('token') }}" required
+                               placeholder="Contoh: 550e8400-e29b-41d4-a716-446655440000"
+                               class="block w-full border-gray-300 rounded-md shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                        <button type="submit"
+                                class="inline-flex items-center justify-center px-6 py-2 text-sm font-semibold text-white bg-indigo-600 rounded-md shadow-sm hover:bg-indigo-500">
+                            Periksa
+                        </button>
+                    </form>
+                    <x-input-error :messages="$errors->get('token')" class="mt-2" />
+                </div>
+            </div>
+        </section>
+
     </main>
 
     {{-- Footer --}}

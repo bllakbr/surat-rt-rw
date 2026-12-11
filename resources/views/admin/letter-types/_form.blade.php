@@ -105,6 +105,14 @@
 </div>
 
 <div>
+    <x-input-label for="validity_days" value="Masa Berlaku Surat (hari)" />
+    <x-text-input id="validity_days" name="validity_days" type="number" min="1" max="3650"
+        class="block w-full mt-1" :value="old('validity_days', $letterType->validity_days ?? 30)" />
+    <p class="mt-1 text-xs text-gray-500">Kosongkan jika surat tidak memiliki batas masa berlaku.</p>
+    <x-input-error class="mt-2" :messages="$errors->get('validity_days')" />
+</div>
+
+<div>
     <input type="hidden" name="is_active" value="0">
     <label class="inline-flex items-center gap-2">
         <input type="checkbox" name="is_active" value="1"

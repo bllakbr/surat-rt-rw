@@ -15,6 +15,7 @@ class LetterType extends Model
         'template_body',
         'additional_fields',
         'required_attachments',
+        'validity_days',
     ];
 
     protected $attributes = [
@@ -27,6 +28,7 @@ class LetterType extends Model
             'is_active' => 'boolean',
             'additional_fields' => 'array',
             'required_attachments' => 'array',
+            'validity_days' => 'integer',
         ];
     }
 

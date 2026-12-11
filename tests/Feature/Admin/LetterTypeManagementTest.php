@@ -51,6 +51,7 @@ class LetterTypeManagementTest extends TestCase
             'required_attachments' => [
                 ['label' => 'Foto KTP'],
             ],
+            'validity_days' => '90',
         ];
 
         $this->actingAs($admin)
@@ -62,6 +63,7 @@ class LetterTypeManagementTest extends TestCase
         $this->assertSame('surat-keterangan-domisili', $letterType->slug);
         $this->assertSame('Lama Tinggal', $letterType->additional_fields[0]['label']);
         $this->assertSame('foto_ktp', $letterType->required_attachments[0]['key']);
+        $this->assertSame(90, $letterType->validity_days);
 
         $typeData['name'] = 'Surat Keterangan Domisili Baru';
         $typeData['description'] = 'Deskripsi diperbarui.';

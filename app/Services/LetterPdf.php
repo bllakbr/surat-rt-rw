@@ -13,6 +13,8 @@ use RuntimeException;
 
 class LetterPdf
 {
+    public function __construct(private LetterVerificationQr $verificationQr) {}
+
     public function download(LetterRequest $letterRequest): Response
     {
         return $this->makePdf($letterRequest)->download($this->filename($letterRequest));
@@ -31,9 +33,18 @@ class LetterPdf
             'logo' => $this->imageDataUri($settings->logo_path),
             'signature' => $this->imageDataUri($settings->signature_path),
             'stamp' => $this->imageDataUri($settings->stamp_path),
+            'verification_qr' => $this->verificationQr->dataUri($letterRequest),
         ];
+        $verificationUrl = route('verification.show', [
+            'verificationToken' => $letterRequest->verification_token,
+        ]);
 
-        return Pdf::loadView('letters.template', compact('letterRequest', 'settings', 'images'));
+        return Pdf::loadView('letters.template', compact(
+            'letterRequest',
+            'settings',
+            'images',
+            'verificationUrl',
+        ));
     }
 
     private function filename(LetterRequest $letterRequest): string

@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\LetterRequestStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\RevokeLetterRequestRequest;
 use App\Http\Requests\UpdateLetterStatusRequest;
 use App\Models\LetterRequest;
 use App\Models\LetterType;
 use App\Services\LetterNumberGenerator;
 use App\Services\LetterPdf;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
@@ -104,6 +106,7 @@ class LetterRequestController extends Controller
                 if (empty($letterRequest->approved_at)) {
                     $letterRequest->approved_at = now();
                 }
+                $letterRequest->ensureVerificationMetadata();
             }
 
             $letterRequest->save();
@@ -119,6 +122,34 @@ class LetterRequestController extends Controller
         return redirect()
             ->route('admin.letter-requests.show', $letterRequest)
             ->with('success', 'Status pengajuan berhasil diubah.');
+    }
+
+    public function revoke(
+        RevokeLetterRequestRequest $request,
+        LetterRequest $letterRequest,
+    ): RedirectResponse {
+        Gate::authorize('revoke', $letterRequest);
+
+        DB::transaction(function () use ($request, $letterRequest): void {
+            $letterRequest = LetterRequest::query()
+                ->lockForUpdate()
+                ->findOrFail($letterRequest->id);
+
+            if ($letterRequest->revoked_at !== null) {
+                throw ValidationException::withMessages([
+                    'reason' => 'Surat ini sudah dicabut.',
+                ]);
+            }
+
+            $letterRequest->revoked_at = now();
+            $letterRequest->revocation_reason = $request->validated('reason');
+            $letterRequest->revoked_by_id = $request->user()->id;
+            $letterRequest->save();
+        });
+
+        return redirect()
+            ->route('admin.letter-requests.show', $letterRequest)
+            ->with('success', 'Surat berhasil dicabut.');
     }
 
     public function attachment(LetterRequest $letterRequest, ?string $attachmentKey = null)

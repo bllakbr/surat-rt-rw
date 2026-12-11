@@ -60,6 +60,22 @@
                             <dd class="text-gray-900">{{ $letterRequest->approved_at->locale('id')->translatedFormat('j M Y, H:i') }} WIB</dd>
                         </div>
                     @endif
+                    @if ($letterRequest->expires_at)
+                        <div>
+                            <dt class="text-gray-500">Berlaku Sampai</dt>
+                            <dd class="text-gray-900">{{ $letterRequest->expires_at->locale('id')->translatedFormat('j M Y, H:i') }} WIB</dd>
+                        </div>
+                    @endif
+                    @if ($letterRequest->revoked_at)
+                        <div>
+                            <dt class="text-gray-500">Status Verifikasi</dt>
+                            <dd class="font-semibold text-red-700">Dicabut pada {{ $letterRequest->revoked_at->locale('id')->translatedFormat('j M Y, H:i') }} WIB</dd>
+                        </div>
+                        <div>
+                            <dt class="text-gray-500">Alasan Pencabutan</dt>
+                            <dd class="text-gray-900 whitespace-pre-line">{{ $letterRequest->revocation_reason }}</dd>
+                        </div>
+                    @endif
                     <div>
                         <dt class="text-gray-500">Tanggal Pengajuan</dt>
                         <dd class="text-gray-900">{{ $letterRequest->created_at->locale('id')->translatedFormat('j M Y, H:i') }}</dd>
@@ -181,6 +197,37 @@
                         </a>
                     @endcan
                 </div>
+
+                @if ($letterRequest->verification_token)
+                    <div class="p-4 mt-6 border border-indigo-100 rounded-md bg-indigo-50">
+                        <p class="text-sm font-semibold text-indigo-900">Verifikasi Keaslian Surat</p>
+                        <a href="{{ route('verification.show', ['verificationToken' => $letterRequest->verification_token]) }}"
+                           target="_blank"
+                           rel="noopener"
+                           class="block mt-1 text-xs text-indigo-700 break-all hover:underline">
+                            {{ route('verification.show', ['verificationToken' => $letterRequest->verification_token]) }}
+                        </a>
+                    </div>
+                @endif
+
+                @can('revoke', $letterRequest)
+                    <form method="POST"
+                          action="{{ route('admin.letter-requests.revoke', $letterRequest) }}"
+                          class="p-4 mt-6 border border-red-200 rounded-md bg-red-50 space-y-3">
+                        @csrf
+                        @method('PATCH')
+                        <div>
+                            <x-input-label for="reason" value="Alasan pencabutan surat" />
+                            <textarea id="reason" name="reason" rows="3" required
+                                      class="block w-full mt-1 border-red-300 rounded-md shadow-sm focus:border-red-500 focus:ring-red-500">{{ old('reason') }}</textarea>
+                            <x-input-error :messages="$errors->get('reason')" class="mt-2" />
+                        </div>
+                        <button type="submit"
+                                class="inline-flex items-center px-4 py-2 text-xs font-semibold tracking-widest text-white uppercase bg-red-600 border border-transparent rounded-md hover:bg-red-500">
+                            Cabut Surat
+                        </button>
+                    </form>
+                @endcan
             </div>
         </div>
     </div>

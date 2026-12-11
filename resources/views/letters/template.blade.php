@@ -136,6 +136,28 @@
             left: 0;
             right: 0;
         }
+        .verification-box {
+            width: 100%;
+            margin-top: 24px;
+            border-top: 1px solid #777;
+            padding-top: 10px;
+            border-collapse: collapse;
+        }
+        .verification-box .qr-cell {
+            width: 92px;
+            vertical-align: middle;
+        }
+        .verification-qr {
+            width: 88px;
+            height: 88px;
+        }
+        .verification-copy {
+            padding-left: 10px;
+            vertical-align: middle;
+            font-size: 8pt;
+            line-height: 1.35;
+            overflow-wrap: anywhere;
+        }
     </style>
 </head>
 <body>
@@ -262,6 +284,19 @@
                     @endif
                     <strong class="signature-name">{{ $settings->rt_signer_name ?? '-' }}</strong>
                 </div>
+            </td>
+        </tr>
+    </table>
+
+    <table class="verification-box">
+        <tr>
+            <td class="qr-cell">
+                <img class="verification-qr" src="{{ $images['verification_qr'] }}" alt="QR verifikasi surat">
+            </td>
+            <td class="verification-copy">
+                <strong>Pindai untuk memverifikasi keaslian surat.</strong><br>
+                URL verifikasi:<br>
+                {{ $verificationUrl }}
             </td>
         </tr>
     </table>

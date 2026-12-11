@@ -8,11 +8,19 @@ use App\Http\Controllers\Admin\StaffController;
 use App\Http\Controllers\Cron\PruneTemporaryUploadsController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\VerificationController;
 use App\Http\Controllers\Warga\LetterRequestController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return view('welcome');
+});
+
+Route::middleware('throttle:30,1')->group(function () {
+    Route::get('/verifikasi/{verificationToken}', [VerificationController::class, 'show'])
+        ->name('verification.show');
+    Route::post('/verifikasi', [VerificationController::class, 'check'])
+        ->name('verification.check');
 });
 
 Route::get('/dashboard', DashboardController::class)
@@ -70,6 +78,8 @@ Route::middleware(['auth', 'active', 'role:admin', 'performance'])
 
         Route::patch('letter-requests/{letterRequest}/status', [AdminLetterRequestController::class, 'updateStatus'])
             ->name('letter-requests.status');
+        Route::patch('letter-requests/{letterRequest}/revoke', [AdminLetterRequestController::class, 'revoke'])
+            ->name('letter-requests.revoke');
     });
 
 // ===== WARGA =====

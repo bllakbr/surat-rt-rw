@@ -73,4 +73,14 @@ class LetterRequestPolicy
         )
             && ($user->isAdmin() || $this->isOwner($user, $letterRequest));
     }
+
+    public function revoke(User $user, LetterRequest $letterRequest): bool
+    {
+        return $user->isAdmin()
+            && in_array($letterRequest->status, [
+                LetterRequestStatus::Disetujui,
+                LetterRequestStatus::Selesai,
+            ], true)
+            && $letterRequest->revoked_at === null;
+    }
 }

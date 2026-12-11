@@ -264,7 +264,7 @@ Admin mengubah status menjadi perlu perbaikan, disetujui, atau ditolak
 - Channel baru, termasuk WhatsApp, harus mengimplementasikan `LetterRequestNotificationChannel` dan didaftarkan melalui tag `letter-request-notification-channels`.
 - Preferensi email dan in-app tersimpan pada `users`; perubahan preferensi dikelola pada halaman profil.
 - Lonceng menampilkan jumlah notifikasi belum dibaca, dengan halaman daftar dan aksi tandai dibaca.
-- Queue memakai driver database dan diproses oleh cron Vercel setiap lima menit melalui `/api/cron/process-queue`.
+- Queue memakai driver database dan diproses oleh cron Vercel sekali sehari melalui `/api/cron/process-queue`.
 
 ### PDF dan Verifikasi
 
@@ -283,8 +283,7 @@ Verifikasi publik memakai token pada URL dan dibatasi throttle. Surat dinyatakan
 
 - `TemporaryUploadManager` menyimpan metadata unggahan sementara selama 10 menit.
 - `app/Console/Commands/PruneTemporaryUploads.php` menghapus unggahan kedaluwarsa.
-- Route `/api/cron/prune-temporary-uploads` dipanggil oleh cron Vercel setiap hari pukul 03:00.
-- Route tersebut dipanggil setiap 15 menit dan memproses hingga 500 unggahan kedaluwarsa per run agar storage S3 tidak menumpuk.
+- Route `/api/cron/prune-temporary-uploads` dipanggil oleh cron Vercel setiap hari pukul 03:00 dan memproses hingga 500 unggahan kedaluwarsa per run agar storage S3 tidak menumpuk.
 - Jangan menghapus file permanen atau data pengajuan secara otomatis dalam migration.
 - Respons lampiran, KTP, dan PDF memakai `Cache-Control: private, no-store, max-age=0` agar Vercel tidak menyimpan salinan privat di CDN.
 
@@ -384,7 +383,7 @@ Saat mengubah fitur:
 - Container menjalankan `php artisan migrate --force` saat startup.
 - `vercel.json` menjalankan container di region `sin1` dan cron pembersihan unggahan.
 - Production memakai log `stderr` agar tidak menulis file runtime ke filesystem ephemeral Vercel.
-- Cron Vercel juga memproses queue database setiap lima menit dengan autentikasi `CRON_SECRET`.
+- Cron Vercel juga memproses queue database setiap hari pukul 04:00 dengan autentikasi `CRON_SECRET`.
 - Queue production harus memakai `QUEUE_CONNECTION=database`; worker berjalan dengan `--stop-when-empty` dan batas waktu aman untuk request Vercel.
 - Deployment production harus menggunakan branch deployment yang benar; perubahan harus dikomit dan dipush agar pipeline membentuk deployment baru.
 - Migrasi production hanya boleh menambah/mengubah struktur secara aman dan tidak boleh menghapus data nyata.

@@ -74,11 +74,11 @@ class LetterRequestController extends Controller
 
     public function create(Request $request)
     {
-        Gate::authorize('create', LetterRequest::class);
-
         if ($redirect = $this->redirectIfProfileIncomplete($request)) {
             return $redirect;
         }
+
+        Gate::authorize('create', LetterRequest::class);
 
         $letterTypes = LetterType::where('is_active', true)->orderBy('name')->get();
 

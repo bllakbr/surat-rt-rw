@@ -29,6 +29,18 @@ class LetterRequestControllerTest extends TestCase
             ->assertRedirect(route('login'));
     }
 
+    public function test_warga_with_incomplete_profile_is_redirected_to_profile_before_authorization(): void
+    {
+        $warga = User::factory()->incompleteProfile()->create([
+            'role' => User::ROLE_WARGA,
+        ]);
+
+        $this->actingAs($warga)
+            ->get(route('warga.letter-requests.create'))
+            ->assertRedirect(route('profile.edit'))
+            ->assertSessionHas('error');
+    }
+
     public function test_warga_letter_request_list_ignores_corrupted_cached_type_options(): void
     {
         $warga = $this->createWarga();

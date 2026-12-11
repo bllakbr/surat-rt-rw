@@ -41,4 +41,4 @@ RUN mkdir -p /tmp/storage/framework/cache/data \
 
 COPY Caddyfile /etc/caddy/Caddyfile
 
-ENTRYPOINT ["/usr/local/bin/frankenphp", "run", "--config", "/etc/caddy/Caddyfile"]
+ENTRYPOINT ["sh", "-c", "php artisan migrate --force --no-interaction && exec /usr/local/bin/frankenphp run --config /etc/caddy/Caddyfile"]

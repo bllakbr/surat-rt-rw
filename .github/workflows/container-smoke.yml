@@ -14,6 +14,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: postgres
+          POSTGRES_USER: smoke-test
+          POSTGRES_PASSWORD: dummy-not-a-secret
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U smoke-test -d postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -35,18 +50,18 @@ jobs:
 
           docker run --detach \
             --name "$container_name" \
-            --publish 127.0.0.1:8080:80 \
+            --network host \
             --env APP_ENV=production \
             --env APP_DEBUG=false \
             --env APP_KEY=base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
             --env APP_URL=http://127.0.0.1:8080 \
+            --env PORT=8080 \
             --env DB_CONNECTION=pgsql \
             --env DB_HOST=127.0.0.1 \
-            --env DB_PORT=6543 \
+            --env DB_PORT=5432 \
             --env DB_DATABASE=postgres \
             --env DB_USERNAME=smoke-test \
             --env DB_PASSWORD=dummy-not-a-secret \
-            --env DB_SSLMODE=require \
             --env SESSION_DRIVER=file \
             --env CACHE_STORE=file \
             --env QUEUE_CONNECTION=sync \
@@ -56,6 +71,7 @@ jobs:
           for attempt in {1..30}; do
             if curl --silent --show-error --fail http://127.0.0.1:8080/up; then
               curl --silent --show-error --fail http://127.0.0.1:8080/ >/dev/null
+              docker exec "$container_name" php artisan migrate:status --no-interaction >/dev/null
               exit 0
             fi
 

@@ -59,6 +59,7 @@ class RtRwSettingControllerTest extends TestCase
         $this->assertSame('02', $settings->rw_name);
         $this->assertSame('Budi Santoso', $settings->rt_signer_name);
         $this->assertSame('Siti Aminah', $settings->rw_signer_name);
+        $this->assertSame('Senin–Jumat, 08.00–16.00 WIB', $settings->service_hours);
         Storage::disk('s3')->assertMissing('rt-rw/settings/old-signature.png');
         Storage::disk('s3')->assertExists($settings->signature_path);
         Storage::disk('s3')->assertExists($settings->stamp_path);
@@ -162,6 +163,7 @@ class RtRwSettingControllerTest extends TestCase
             'secretariat_address' => 'Jl. Sekretariat No. 1',
             'postal_code' => '40111',
             'whatsapp' => '081234567890',
+            'service_hours' => 'Senin–Jumat, 08.00–16.00 WIB',
             'rt_signer_name' => 'Ahmad',
             'rt_signer_position' => 'Ketua RT',
             'rw_signer_name' => null,

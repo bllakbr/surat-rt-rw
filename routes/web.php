@@ -7,15 +7,14 @@ use App\Http\Controllers\Admin\RtRwSettingController;
 use App\Http\Controllers\Admin\StaffController;
 use App\Http\Controllers\Cron\PruneTemporaryUploadsController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\LandingController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\VerificationController;
 use App\Http\Controllers\Warga\LetterRequestController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+Route::get('/', LandingController::class)->name('home');
 
 Route::get('/kebijakan-privasi', [LegalController::class, 'privacy'])
     ->name('privacy');

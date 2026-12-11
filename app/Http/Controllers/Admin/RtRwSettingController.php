@@ -53,6 +53,7 @@ class RtRwSettingController extends Controller
                     'secretariat_address',
                     'postal_code',
                     'whatsapp',
+                    'service_hours',
                     'rt_signer_name',
                     'rt_signer_position',
                     'rw_signer_name',

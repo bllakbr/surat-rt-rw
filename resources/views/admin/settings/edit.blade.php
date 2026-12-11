@@ -71,6 +71,14 @@
                     </div>
 
                     <div>
+                        <x-input-label for="service_hours" value="Jam Layanan" />
+                        <x-text-input id="service_hours" name="service_hours" type="text" class="block w-full mt-1"
+                            :value="old('service_hours', $settings->service_hours)"
+                            placeholder="Contoh: Senin–Jumat, 08.00–16.00 WIB" />
+                        <x-input-error class="mt-2" :messages="$errors->get('service_hours')" />
+                    </div>
+
+                    <div>
                         <x-input-label for="rt_signer_name" value="Nama Penandatangan RT" />
                         <x-text-input id="rt_signer_name" name="rt_signer_name" type="text" class="block w-full mt-1"
                             :value="old('rt_signer_name', $settings->rt_signer_name)" required />

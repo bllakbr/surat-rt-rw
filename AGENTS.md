@@ -1,3 +1,8 @@
+# Agent Instructions
+
+- Baca [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md) sebelum melakukan perubahan kode atau dokumentasi. Dokumen tersebut memuat peta arsitektur, alur fitur, aturan database, testing, dan dampak perubahan proyek saat ini.
+- Perbarui [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md) ketika struktur direktori, alur domain utama, konfigurasi deployment, atau pola arsitektur berubah.
+
 <laravel-boost-guidelines>
 === foundation rules ===
 

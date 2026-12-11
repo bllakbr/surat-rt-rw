@@ -2,11 +2,11 @@
 
 Dokumen ini adalah peta arsitektur proyek saat ini. Baca dokumen ini sebelum melakukan perubahan agar perubahan ditempatkan pada lapisan yang benar dan tidak melewati alur autentikasi, autorisasi, database, unggahan, PDF, atau deployment.
 
-**Snapshot:** 11 Desember 2026  
-**Framework:** Laravel 13 dengan PHP 8.4  
-**Frontend:** Blade, Tailwind CSS 3, Alpine.js 3, dan Vite 8  
-**Database utama:** PostgreSQL di production; SQLite untuk development/testing  
-**Storage file:** S3-compatible object storage  
+**Snapshot:** 11 Desember 2026
+**Framework:** Laravel 13 dengan PHP 8.4
+**Frontend:** Blade, Tailwind CSS 3, Alpine.js 3, dan Vite 8
+**Database utama:** PostgreSQL di production; SQLite untuk development/testing
+**Storage file:** S3-compatible object storage
 **Deployment:** Docker/FrankenPHP dan Vercel Container
 
 ## Ringkasan Aplikasi
@@ -390,4 +390,3 @@ Sebelum perubahan siap tayang:
 6. Jalankan test, Pint, dan build frontend sesuai dampak perubahan.
 7. Periksa diff akhir dan jangan menyertakan `.env`, `vendor`, `node_modules`, `public/build`, log, atau data sensitif.
 8. Jika perubahan akan masuk production, siapkan commit dan push ke branch deployment yang benar.
-

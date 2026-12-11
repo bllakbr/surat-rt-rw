@@ -12,6 +12,7 @@ use App\Models\RtRwSetting;
 use App\Models\User;
 use App\Services\LetterNumberGenerator;
 use App\Services\LetterPdf;
+use App\Services\LetterRequestNotifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -98,13 +99,14 @@ class LetterRequestController extends Controller
         UpdateLetterStatusRequest $request,
         LetterRequest $letterRequest,
         LetterNumberGenerator $letterNumberGenerator,
+        LetterRequestNotifier $notifier,
     ) {
         Gate::authorize('process', $letterRequest);
 
         $newStatus = LetterRequestStatus::from($request->validated('status'));
         $note = $request->validated('admin_note');
 
-        DB::transaction(function () use ($request, $letterRequest, $newStatus, $note, $letterNumberGenerator) {
+        $letterRequest = DB::transaction(function () use ($request, $letterRequest, $newStatus, $note, $letterNumberGenerator) {
             $letterRequest = LetterRequest::query()
                 ->lockForUpdate()
                 ->findOrFail($letterRequest->id);
@@ -142,7 +144,17 @@ class LetterRequestController extends Controller
                 'status' => $newStatus,
                 'note' => $note,
             ]);
+
+            return $letterRequest;
         });
+
+        if (in_array($newStatus, [
+            LetterRequestStatus::PerluPerbaikan,
+            LetterRequestStatus::Disetujui,
+            LetterRequestStatus::Ditolak,
+        ], true)) {
+            $notifier->notifyStatusChanged($letterRequest, $newStatus, $note);
+        }
 
         return redirect()
             ->route('admin.letter-requests.show', $letterRequest)
@@ -190,7 +202,10 @@ class LetterRequestController extends Controller
             404
         );
 
-        return Storage::download($attachmentPath);
+        $response = Storage::download($attachmentPath);
+        $response->headers->set('Cache-Control', 'private, no-store, max-age=0');
+
+        return $response;
     }
 
     public function pdf(LetterRequest $letterRequest, LetterPdf $letterPdf): Response

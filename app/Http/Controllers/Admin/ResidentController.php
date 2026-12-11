@@ -72,7 +72,10 @@ class ResidentController extends Controller
             404,
         );
 
-        return Storage::disk('s3')->response($user->ktp_path);
+        $response = Storage::disk('s3')->response($user->ktp_path);
+        $response->headers->set('Cache-Control', 'private, no-store, max-age=0');
+
+        return $response;
     }
 
     public function verify(Request $request, User $user): RedirectResponse

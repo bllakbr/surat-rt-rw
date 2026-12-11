@@ -147,6 +147,7 @@ class LetterRequestControllerTest extends TestCase
             ->get(route('admin.letter-requests.pdf', $letterRequest))
             ->assertDownload('surat-surat-keterangan-domisili-001-rt-01-rw-02-xii-2026.pdf')
             ->assertHeader('Content-Type', 'application/pdf')
+            ->assertHeader('Cache-Control', 'max-age=0, no-store, private')
             ->assertHeaderContains('Content-Disposition', 'attachment');
     }
 
@@ -172,6 +173,7 @@ class LetterRequestControllerTest extends TestCase
             ->get(route('admin.letter-requests.pdf.preview', $letterRequest))
             ->assertOk()
             ->assertHeader('Content-Type', 'application/pdf')
+            ->assertHeader('Cache-Control', 'max-age=0, no-store, private')
             ->assertHeaderContains('Content-Disposition', 'inline');
     }
 

@@ -31,6 +31,7 @@ surat-rt-rw/
 │   │   └── Requests/              # Validasi input berbasis Form Request
 │   ├── Mail/                      # Mailable undangan pengurus
 │   ├── Models/                    # Eloquent model dan relasi domain
+│   ├── Notifications/             # Notifikasi queued dan channel email/in-app
 │   ├── Policies/                  # Autorisasi akses data
 │   ├── Providers/                 # Registrasi policy dan service Laravel
 │   ├── Services/                  # Logika domain yang tidak cocok di controller/model
@@ -133,6 +134,7 @@ Jangan memasukkan aturan validasi penting langsung ke controller jika sudah ada 
 | `TemporaryUpload` | Metadata unggahan sementara sebelum dipromosikan menjadi lampiran permanen |
 | `AdminInvitation` | Undangan pengurus baru |
 | `StaffAudit` | Audit perubahan posisi/status staf |
+| `DatabaseNotification` | Notifikasi in-app, status dibaca, dan tautan detail pengajuan |
 
 Relasi utama:
 
@@ -143,6 +145,7 @@ LetterRequest 1 ─── N RequestLog
 User 1 ─── N AdminInvitation
 User 1 ─── N StaffAudit
 User 1 ─── N TemporaryUpload
+User 1 ─── N DatabaseNotification
 ```
 
 `User` menyimpan NIK terenkripsi pada kolom `nik` dan hash pencarian pada `nik_hash`. Jangan menghapus masking, hashing, atau `fillable` yang sengaja mengecualikan `role`.
@@ -192,6 +195,7 @@ Setiap perubahan route atau aksi baru harus mempertimbangkan:
 | `LetterPdf` | Merender PDF dari template surat dan aset RT/RW |
 | `LetterVerificationQr` | Membuat QR untuk URL verifikasi surat |
 | `TemporaryUploadManager` | Membuat URL upload S3, memvalidasi file, mempromosikan, dan menghapus unggahan |
+| `LetterRequestNotifier` | Mengirim notifikasi pengajuan melalui channel terdaftar tanpa mengubah logika status |
 
 Service digunakan ketika logika memiliki batas domain yang jelas atau perlu diuji secara terpisah. Hindari membuat service baru untuk satu penggunaan sederhana.
 
@@ -240,6 +244,28 @@ Admin membuka pengajuan
 
 Nomor surat dibuat melalui `LetterNumberGenerator`; jangan membuat nomor surat dengan pola acak atau perhitungan tanpa locking.
 
+### Notifikasi Perubahan Status
+
+```text
+Pengajuan dibuat atau dikirim ulang
+  -> transaksi menyimpan LetterRequest dan RequestLog
+  -> LetterRequestNotifier dipanggil setelah commit
+  -> channel email dan database diproses melalui interface
+  -> warga menerima status diterima
+  -> pengurus pada RT/RW yang sama menerima pengajuan baru
+
+Admin mengubah status menjadi perlu perbaikan, disetujui, atau ditolak
+  -> transaksi menyimpan status dan RequestLog
+  -> LetterRequestNotifier dipanggil setelah commit
+  -> warga menerima email dan/atau notifikasi in-app sesuai preferensi
+```
+
+- `LetterRequestStatusNotification` memakai channel Laravel `mail` dan `database` serta diantrekan melalui `ShouldQueue`.
+- Channel baru, termasuk WhatsApp, harus mengimplementasikan `LetterRequestNotificationChannel` dan didaftarkan melalui tag `letter-request-notification-channels`.
+- Preferensi email dan in-app tersimpan pada `users`; perubahan preferensi dikelola pada halaman profil.
+- Lonceng menampilkan jumlah notifikasi belum dibaca, dengan halaman daftar dan aksi tandai dibaca.
+- Queue memakai driver database dan diproses oleh cron Vercel setiap lima menit melalui `/api/cron/process-queue`.
+
 ### PDF dan Verifikasi
 
 ```text
@@ -258,7 +284,9 @@ Verifikasi publik memakai token pada URL dan dibatasi throttle. Surat dinyatakan
 - `TemporaryUploadManager` menyimpan metadata unggahan sementara selama 10 menit.
 - `app/Console/Commands/PruneTemporaryUploads.php` menghapus unggahan kedaluwarsa.
 - Route `/api/cron/prune-temporary-uploads` dipanggil oleh cron Vercel setiap hari pukul 03:00.
+- Route tersebut dipanggil setiap 15 menit dan memproses hingga 500 unggahan kedaluwarsa per run agar storage S3 tidak menumpuk.
 - Jangan menghapus file permanen atau data pengajuan secara otomatis dalam migration.
+- Respons lampiran, KTP, dan PDF memakai `Cache-Control: private, no-store, max-age=0` agar Vercel tidak menyimpan salinan privat di CDN.
 
 ## Struktur Frontend
 
@@ -303,6 +331,7 @@ Migrasi berada pada `database/migrations` dan disusun secara kronologis. Skema u
 - `admin_invitations`: undangan staf.
 - `staff_audits`: audit staf.
 - `letter_number_counters`: counter nomor surat.
+- `notifications`: notifikasi database untuk lonceng dan badge belum dibaca.
 - tabel framework: `cache`, `jobs`, dan autentikasi bawaan.
 
 Aturan migrasi:
@@ -354,6 +383,9 @@ Saat mengubah fitur:
 - `Caddyfile` mengatur reverse proxy dan file statis.
 - Container menjalankan `php artisan migrate --force` saat startup.
 - `vercel.json` menjalankan container di region `sin1` dan cron pembersihan unggahan.
+- Production memakai log `stderr` agar tidak menulis file runtime ke filesystem ephemeral Vercel.
+- Cron Vercel juga memproses queue database setiap lima menit dengan autentikasi `CRON_SECRET`.
+- Queue production harus memakai `QUEUE_CONNECTION=database`; worker berjalan dengan `--stop-when-empty` dan batas waktu aman untuk request Vercel.
 - Deployment production harus menggunakan branch deployment yang benar; perubahan harus dikomit dan dipush agar pipeline membentuk deployment baru.
 - Migrasi production hanya boleh menambah/mengubah struktur secara aman dan tidak boleh menghapus data nyata.
 
@@ -379,6 +411,7 @@ Sebelum perubahan siap tayang:
 | Tampilan | Blade, component, CSS/JS, Tailwind config, build frontend |
 | Konfigurasi environment | `config/*.php`, `.env.example`, dokumentasi, deployment config |
 | Perintah/background job | `app/Console/Commands`, service, route cron, `vercel.json`, test |
+| Notifikasi/status | migration/model, notification channel, notifier, controller/view, route, test |
 
 ## Checklist Sebelum Mengubah Kode
 

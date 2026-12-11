@@ -53,6 +53,8 @@ class ProfileUpdateRequest extends FormRequest
             'rt' => [$wajib, 'digits_between:1,3'],
             'rw' => [$wajib, 'digits_between:1,3'],
             'ktp' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'notification_email_enabled' => ['sometimes', 'boolean'],
+            'notification_in_app_enabled' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -86,6 +88,8 @@ class ProfileUpdateRequest extends FormRequest
             'ktp.image' => 'Foto KTP harus berupa gambar.',
             'ktp.mimes' => 'Foto KTP harus berformat JPG, PNG, atau WEBP.',
             'ktp.max' => 'Ukuran foto KTP maksimal 2 MB.',
+            'notification_email_enabled.boolean' => 'Preferensi notifikasi email tidak valid.',
+            'notification_in_app_enabled.boolean' => 'Preferensi notifikasi dalam aplikasi tidak valid.',
         ];
     }
 }

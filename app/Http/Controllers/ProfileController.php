@@ -47,6 +47,8 @@ class ProfileController extends Controller
                 'alamat',
                 'rt',
                 'rw',
+                'notification_email_enabled',
+                'notification_in_app_enabled',
             ]));
 
             if ($user->isDirty('email')) {

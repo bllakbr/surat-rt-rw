@@ -41,6 +41,8 @@ class User extends Authenticatable
         'alamat',
         'rt',
         'rw',
+        'notification_email_enabled',
+        'notification_in_app_enabled',
     ];
 
     protected $hidden = [
@@ -70,6 +72,8 @@ class User extends Authenticatable
             'password' => 'hashed',
             'is_active' => 'boolean',
             'is_super_admin' => 'boolean',
+            'notification_email_enabled' => 'boolean',
+            'notification_in_app_enabled' => 'boolean',
             'last_login_at' => 'datetime',
             'verification_status' => UserVerificationStatus::class,
             'verification_reviewed_at' => 'datetime',

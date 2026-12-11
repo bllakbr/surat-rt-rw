@@ -187,7 +187,8 @@ class ResidentManagementTest extends TestCase
 
         $this->actingAs($admin)
             ->get($signedUrl)
-            ->assertOk();
+            ->assertOk()
+            ->assertHeader('Cache-Control', 'max-age=0, no-store, private');
 
         $this->actingAs($admin)
             ->get(route('admin.warga.ktp', $resident))

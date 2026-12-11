@@ -11,6 +11,7 @@ use App\Models\LetterType;
 use App\Models\TemporaryUpload;
 use App\Models\User;
 use App\Services\LetterPdf;
+use App\Services\LetterRequestNotifier;
 use App\Services\TemporaryUploadManager;
 use Aws\Exception\AwsException;
 use Illuminate\Database\Eloquent\Collection;
@@ -140,8 +141,11 @@ class LetterRequestController extends Controller
         );
     }
 
-    public function store(SubmitLetterRequest $request, TemporaryUploadManager $temporaryUploads)
-    {
+    public function store(
+        SubmitLetterRequest $request,
+        TemporaryUploadManager $temporaryUploads,
+        LetterRequestNotifier $notifier,
+    ) {
         Gate::authorize('create', LetterRequest::class);
 
         if ($redirect = $this->redirectIfProfileIncomplete($request)) {
@@ -211,7 +215,7 @@ class LetterRequestController extends Controller
         }
 
         try {
-            DB::transaction(function () use ($request, $data, $directUploads) {
+            $letterRequest = DB::transaction(function () use ($request, $data, $directUploads) {
                 $this->claimTemporaryUploads($directUploads['uploads']);
 
                 $letterRequest = new LetterRequest($data);
@@ -225,7 +229,11 @@ class LetterRequestController extends Controller
                     'status' => LetterRequestStatus::Diajukan,
                     'note' => null,
                 ]);
+
+                return $letterRequest;
             });
+
+            $notifier->notifySubmitted($letterRequest);
         } catch (Throwable $e) {
             // Transaksi gagal: hapus lampiran yang sudah terlanjur tersimpan
             Log::warning('Warga letter request transaction failed after attachment storage', [
@@ -284,6 +292,7 @@ class LetterRequestController extends Controller
         SubmitLetterRequest $request,
         LetterRequest $letterRequest,
         TemporaryUploadManager $temporaryUploads,
+        LetterRequestNotifier $notifier,
     ) {
         Gate::authorize('update', $letterRequest);
 
@@ -370,7 +379,7 @@ class LetterRequestController extends Controller
         }
 
         try {
-            DB::transaction(function () use ($request, $letterRequest, $data, $directUploads): void {
+            $notificationRequired = DB::transaction(function () use ($request, $letterRequest, $data, $directUploads): bool {
                 $this->claimTemporaryUploads($directUploads['uploads']);
 
                 $lockedRequest = LetterRequest::query()
@@ -400,7 +409,13 @@ class LetterRequestController extends Controller
                         'note' => 'Pengajuan diperbaiki dan dikirim ulang oleh warga.',
                     ]);
                 }
+
+                return $isResubmission;
             });
+
+            if ($notificationRequired) {
+                $notifier->notifySubmitted($letterRequest->fresh());
+            }
         } catch (Throwable $e) {
             foreach ($newTypeAttachments as $path) {
                 Storage::delete($path);
@@ -482,7 +497,10 @@ class LetterRequestController extends Controller
             404
         );
 
-        return Storage::download($attachmentPath);
+        $response = Storage::download($attachmentPath);
+        $response->headers->set('Cache-Control', 'private, no-store, max-age=0');
+
+        return $response;
     }
 
     public function pdf(LetterRequest $letterRequest, LetterPdf $letterPdf): Response

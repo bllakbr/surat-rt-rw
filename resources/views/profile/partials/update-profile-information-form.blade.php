@@ -85,6 +85,38 @@
             </div>
         @endif
 
+        <fieldset class="md:col-span-2">
+            <legend class="text-base font-medium text-gray-900">Preferensi Notifikasi</legend>
+            <p class="mt-1 text-sm text-gray-600">Pilih cara menerima pembaruan pengajuan surat.</p>
+
+            <div class="grid gap-4 mt-4 sm:grid-cols-2">
+                <label class="flex items-start gap-3 p-4 border border-gray-200 rounded-md">
+                    <input type="hidden" name="notification_email_enabled" value="0">
+                    <input id="notification_email_enabled" name="notification_email_enabled" type="checkbox" value="1"
+                           @checked((bool) old('notification_email_enabled', $user->notification_email_enabled))
+                           class="mt-1 border-gray-300 rounded text-indigo-600 focus:ring-indigo-500">
+                    <span>
+                        <span class="block text-sm font-medium text-gray-900">Notifikasi email</span>
+                        <span class="block mt-1 text-sm text-gray-500">Terima email saat status pengajuan berubah atau ada pengajuan baru.</span>
+                    </span>
+                </label>
+
+                <label class="flex items-start gap-3 p-4 border border-gray-200 rounded-md">
+                    <input type="hidden" name="notification_in_app_enabled" value="0">
+                    <input id="notification_in_app_enabled" name="notification_in_app_enabled" type="checkbox" value="1"
+                           @checked((bool) old('notification_in_app_enabled', $user->notification_in_app_enabled))
+                           class="mt-1 border-gray-300 rounded text-indigo-600 focus:ring-indigo-500">
+                    <span>
+                        <span class="block text-sm font-medium text-gray-900">Notifikasi dalam aplikasi</span>
+                        <span class="block mt-1 text-sm text-gray-500">Tampilkan notifikasi pada lonceng dan badge belum dibaca.</span>
+                    </span>
+                </label>
+            </div>
+
+            <x-input-error class="mt-2" :messages="$errors->get('notification_email_enabled')" />
+            <x-input-error class="mt-2" :messages="$errors->get('notification_in_app_enabled')" />
+        </fieldset>
+
         <div class="flex items-center gap-4 md:col-span-2">
             <x-primary-button>Simpan</x-primary-button>
 

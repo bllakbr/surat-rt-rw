@@ -5,10 +5,12 @@ use App\Http\Controllers\Admin\LetterTypeController;
 use App\Http\Controllers\Admin\ResidentController;
 use App\Http\Controllers\Admin\RtRwSettingController;
 use App\Http\Controllers\Admin\StaffController;
+use App\Http\Controllers\Cron\ProcessQueueController;
 use App\Http\Controllers\Cron\PruneTemporaryUploadsController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\LegalController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\VerificationController;
 use App\Http\Controllers\Warga\LetterRequestController;
@@ -37,6 +39,11 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::patch('/notifications/{notification}/read', [NotificationController::class, 'markRead'])
+        ->name('notifications.read');
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead'])
+        ->name('notifications.read-all');
 });
 
 // ===== ADMIN =====
@@ -115,5 +122,7 @@ Route::middleware(['auth', 'active', 'role:warga', 'performance'])
 
 Route::get('/api/cron/prune-temporary-uploads', PruneTemporaryUploadsController::class)
     ->name('cron.prune-temporary-uploads');
+Route::get('/api/cron/process-queue', ProcessQueueController::class)
+    ->name('cron.process-queue');
 
 require __DIR__.'/auth.php';

@@ -17,12 +17,16 @@ class LetterPdf
 
     public function download(LetterRequest $letterRequest): Response
     {
-        return $this->makePdf($letterRequest)->download($this->filename($letterRequest));
+        return $this->privateResponse(
+            $this->makePdf($letterRequest)->download($this->filename($letterRequest)),
+        );
     }
 
     public function preview(LetterRequest $letterRequest): Response
     {
-        return $this->makePdf($letterRequest)->stream($this->filename($letterRequest));
+        return $this->privateResponse(
+            $this->makePdf($letterRequest)->stream($this->filename($letterRequest)),
+        );
     }
 
     private function makePdf(LetterRequest $letterRequest): DompdfDocument
@@ -83,5 +87,12 @@ class LetterPdf
         }
 
         return 'data:'.$mimeType.';base64,'.base64_encode($contents);
+    }
+
+    private function privateResponse(Response $response): Response
+    {
+        $response->headers->set('Cache-Control', 'private, no-store, max-age=0');
+
+        return $response;
     }
 }

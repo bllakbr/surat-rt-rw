@@ -20,7 +20,7 @@ class PruneTemporaryUploadsController extends Controller
             404,
         );
 
-        $exitCode = Artisan::call('uploads:prune', ['--limit' => 100]);
+        $exitCode = Artisan::call('uploads:prune', ['--limit' => 500]);
 
         abort_if($exitCode !== 0, 500);
 

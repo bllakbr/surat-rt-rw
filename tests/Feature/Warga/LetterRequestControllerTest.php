@@ -865,7 +865,8 @@ class LetterRequestControllerTest extends TestCase
 
         $this->actingAs($warga)
             ->get(route('warga.letter-requests.attachment', $letterRequest))
-            ->assertOk();
+            ->assertOk()
+            ->assertHeader('Cache-Control', 'max-age=0, no-store, private');
     }
 
     public function test_warga_cannot_download_another_wargas_attachment(): void

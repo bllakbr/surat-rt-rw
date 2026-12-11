@@ -18,3 +18,5 @@ storage
 bootstrap/cache/*.php
 phpunit.cache
 .phpunit.cache
+tests/
+**/*.md

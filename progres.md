@@ -19,3 +19,22 @@
 - Pemeriksaan database production terakhir memastikan jumlah data uji bernama `UJI TAHAP 8 - JANGAN DIPAKAI` adalah nol untuk pengajuan maupun jenis surat.
 - Perubahan `.github/workflows/container-smoke.yml` dan `Dockerfile` dipisahkan dari commit perbaikan NIK dan disiapkan sebagai commit deployment terpisah.
 - Jika deployment berbasis Git tidak memperbarui alias production, periksa deployment terbaru di Vercel dan lakukan deployment production ulang dari branch yang benar. Jangan mengubah database hanya untuk mengatasi cache atau versi aplikasi lama.
+
+## Notifikasi perubahan status — 11 Desember 2026
+
+- Menambahkan notification queued untuk email dan notifikasi in-app.
+- Warga menerima pembaruan saat pengajuan diterima, perlu perbaikan, disetujui, atau ditolak.
+- Pengurus pada RT/RW yang sama menerima notifikasi pengajuan baru atau pengajuan yang dikirim ulang.
+- Channel dibangun melalui interface agar WhatsApp atau channel lain dapat ditambahkan tanpa mengubah logika status.
+- Preferensi email dan in-app tersedia pada halaman profil.
+- Lonceng menampilkan badge belum dibaca; pengguna dapat membuka daftar dan menandai satu atau semua notifikasi sebagai dibaca.
+- Queue database diproses melalui cron Vercel setiap lima menit dengan `CRON_SECRET`.
+- Migrasi menambah tabel `notifications` dan dua preferensi pada `users`.
+
+## Mitigasi penggunaan storage Vercel — 11 Desember 2026
+
+- File pengguna tetap disimpan pada Supabase S3; aplikasi tidak memakai Vercel Blob atau Image Optimization.
+- Respons lampiran, KTP, dan PDF diberi header `private, no-store, max-age=0` agar tidak disimpan pada CDN.
+- Cleanup unggahan sementara dijalankan setiap 15 menit dengan batas 500 file per eksekusi.
+- Log production diarahkan ke stderr dan Docker image mengecualikan test, dokumentasi, serta cache lokal.
+- Penggunaan `Images Storage` pada dashboard akun tetap merupakan agregat akun/tim dan harus diperiksa melalui filter proyek.

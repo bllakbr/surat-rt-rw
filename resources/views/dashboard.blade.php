@@ -61,77 +61,174 @@
                                 + Ajukan Surat Baru
                             </x-primary-button>
                         @else
-                            <span class="inline-flex items-center px-4 py-2 text-base font-semibold text-gray-500 bg-gray-100 border border-gray-200 rounded-md">
-                                Menunggu Verifikasi
-                            </span>
+                            <div class="max-w-sm space-y-2 text-right">
+                                <span aria-disabled="true"
+                                      class="inline-flex items-center px-4 py-2 text-base font-semibold text-gray-500 bg-gray-100 border border-gray-200 rounded-md">
+                                    Ajukan Surat Baru
+                                </span>
+                                <p class="text-xs text-gray-500">
+                                    @if (! auth()->user()->isProfileComplete())
+                                        Lengkapi profil agar dapat mengajukan surat.
+                                    @elseif (auth()->user()->isVerificationPending())
+                                        Profil sedang menunggu verifikasi pengurus.
+                                    @else
+                                        Perbaiki profil Anda agar dapat mengajukan surat.
+                                    @endif
+                                </p>
+                            </div>
                         @endif
                     </div>
                 </div>
             </div>
 
-            {{-- Kartu Statistik Status Surat --}}
-            <div class="grid grid-cols-2 gap-4 md:grid-cols-4 xl:grid-cols-8">
-                {{-- Total Pengajuan --}}
-                <div class="p-5 bg-white border-l-4 border-indigo-600 shadow-sm sm:rounded-lg">
-                    <div class="text-xs font-semibold tracking-wide text-gray-500 uppercase">Total Pengajuan</div>
-                    <div class="mt-2 text-3xl font-extrabold text-gray-900">{{ $stats['total'] }}</div>
-                    <div class="mt-1 text-xs text-gray-500">Semua riwayat surat</div>
-                </div>
+            @if (auth()->user()->isAdmin() || $stats['total'] > 0)
+                {{-- Kartu Statistik Status Surat --}}
+                <div class="grid grid-cols-2 gap-4 md:grid-cols-4 xl:grid-cols-8">
+                    {{-- Total Pengajuan --}}
+                    <div class="p-5 bg-white border-l-4 border-indigo-600 shadow-sm sm:rounded-lg">
+                        <div class="text-xs font-semibold tracking-wide text-gray-500 uppercase">Total Pengajuan</div>
+                        <div class="mt-2 text-3xl font-extrabold text-gray-900">{{ $stats['total'] }}</div>
+                        <div class="mt-1 text-xs text-gray-500">Semua riwayat surat</div>
+                    </div>
 
-                {{-- Diajukan --}}
-                <div class="p-5 bg-white border-l-4 border-yellow-500 shadow-sm sm:rounded-lg">
-                    <div class="text-xs font-semibold tracking-wide text-yellow-700 uppercase">Diajukan</div>
-                    <div class="mt-2 text-3xl font-extrabold text-yellow-600">{{ $stats['diajukan'] }}</div>
-                    <div class="mt-1 text-xs text-gray-500">Menunggu ditinjau</div>
-                </div>
+                    {{-- Diajukan --}}
+                    <div class="p-5 bg-white border-l-4 border-yellow-500 shadow-sm sm:rounded-lg">
+                        <div class="text-xs font-semibold tracking-wide text-yellow-700 uppercase">Diajukan</div>
+                        <div class="mt-2 text-3xl font-extrabold text-yellow-600">{{ $stats['diajukan'] }}</div>
+                        <div class="mt-1 text-xs text-gray-500">Perlu ditinjau</div>
+                    </div>
 
-                {{-- Sedang Ditinjau --}}
-                <div class="p-5 bg-white border-l-4 border-blue-500 shadow-sm sm:rounded-lg">
-                    <div class="text-xs font-semibold tracking-wide text-blue-700 uppercase">Sedang Ditinjau</div>
-                    <div class="mt-2 text-3xl font-extrabold text-blue-600">{{ $stats['sedang_ditinjau'] }}</div>
-                    <div class="mt-1 text-xs text-gray-500">Diproses pengurus</div>
-                </div>
+                    {{-- Sedang Ditinjau --}}
+                    <div class="p-5 bg-white border-l-4 border-blue-500 shadow-sm sm:rounded-lg">
+                        <div class="text-xs font-semibold tracking-wide text-blue-700 uppercase">Sedang Ditinjau</div>
+                        <div class="mt-2 text-3xl font-extrabold text-blue-600">{{ $stats['sedang_ditinjau'] }}</div>
+                        <div class="mt-1 text-xs text-gray-500">Dalam proses pengurus</div>
+                    </div>
 
-                {{-- Perlu Perbaikan --}}
-                <div class="p-5 bg-white border-l-4 border-orange-500 shadow-sm sm:rounded-lg">
-                    <div class="text-xs font-semibold tracking-wide text-orange-700 uppercase">Perlu Perbaikan</div>
-                    <div class="mt-2 text-3xl font-extrabold text-orange-600">{{ $stats['perlu_perbaikan'] }}</div>
-                    <div class="mt-1 text-xs text-gray-500">Menunggu warga</div>
-                </div>
+                    {{-- Perlu Perbaikan --}}
+                    <div class="p-5 bg-white border-l-4 border-orange-500 shadow-sm sm:rounded-lg">
+                        <div class="text-xs font-semibold tracking-wide text-orange-700 uppercase">Perlu Perbaikan</div>
+                        <div class="mt-2 text-3xl font-extrabold text-orange-600">{{ $stats['perlu_perbaikan'] }}</div>
+                        <div class="mt-1 text-xs text-gray-500">Menunggu perbaikan warga</div>
+                    </div>
 
-                {{-- Disetujui --}}
-                <div class="p-5 bg-white border-l-4 border-green-500 shadow-sm sm:rounded-lg">
-                    <div class="text-xs font-semibold tracking-wide text-green-700 uppercase">Disetujui</div>
-                    <div class="mt-2 text-3xl font-extrabold text-green-600">{{ $stats['disetujui'] }}</div>
-                    <div class="mt-1 text-xs text-gray-500">Siap dicetak</div>
-                </div>
+                    {{-- Disetujui --}}
+                    <div class="p-5 bg-white border-l-4 border-green-500 shadow-sm sm:rounded-lg">
+                        <div class="text-xs font-semibold tracking-wide text-green-700 uppercase">Disetujui</div>
+                        <div class="mt-2 text-3xl font-extrabold text-green-600">{{ $stats['disetujui'] }}</div>
+                        <div class="mt-1 text-xs text-gray-500">Siap dicetak</div>
+                    </div>
 
-                {{-- Selesai --}}
-                <div class="p-5 bg-white border-l-4 border-emerald-500 shadow-sm sm:rounded-lg">
-                    <div class="text-xs font-semibold tracking-wide text-emerald-700 uppercase">Selesai</div>
-                    <div class="mt-2 text-3xl font-extrabold text-emerald-600">{{ $stats['selesai'] }}</div>
-                    <div class="mt-1 text-xs text-gray-500">Proses selesai</div>
-                </div>
+                    {{-- Selesai --}}
+                    <div class="p-5 bg-white border-l-4 border-emerald-500 shadow-sm sm:rounded-lg">
+                        <div class="text-xs font-semibold tracking-wide text-emerald-700 uppercase">Selesai</div>
+                        <div class="mt-2 text-3xl font-extrabold text-emerald-600">{{ $stats['selesai'] }}</div>
+                        <div class="mt-1 text-xs text-gray-500">Proses selesai</div>
+                    </div>
 
-                {{-- Ditolak --}}
-                <div class="p-5 bg-white border-l-4 border-red-500 shadow-sm sm:rounded-lg">
-                    <div class="text-xs font-semibold tracking-wide text-red-700 uppercase">Ditolak</div>
-                    <div class="mt-2 text-3xl font-extrabold text-red-600">{{ $stats['ditolak'] }}</div>
-                    <div class="mt-1 text-xs text-gray-500">Tidak dapat diproses</div>
-                </div>
+                    {{-- Ditolak --}}
+                    <div class="p-5 bg-white border-l-4 border-red-500 shadow-sm sm:rounded-lg">
+                        <div class="text-xs font-semibold tracking-wide text-red-700 uppercase">Ditolak</div>
+                        <div class="mt-2 text-3xl font-extrabold text-red-600">{{ $stats['ditolak'] }}</div>
+                        <div class="mt-1 text-xs text-gray-500">Tidak dapat diproses</div>
+                    </div>
 
-                {{-- Dibatalkan --}}
-                <div class="p-5 bg-white border-l-4 border-gray-500 shadow-sm sm:rounded-lg">
-                    <div class="text-xs font-semibold tracking-wide text-gray-700 uppercase">Dibatalkan</div>
-                    <div class="mt-2 text-3xl font-extrabold text-gray-600">{{ $stats['dibatalkan'] }}</div>
-                    <div class="mt-1 text-xs text-gray-500">Dibatalkan warga</div>
+                    {{-- Dibatalkan --}}
+                    <div class="p-5 bg-white border-l-4 border-gray-500 shadow-sm sm:rounded-lg">
+                        <div class="text-xs font-semibold tracking-wide text-gray-700 uppercase">Dibatalkan</div>
+                        <div class="mt-2 text-3xl font-extrabold text-gray-600">{{ $stats['dibatalkan'] }}</div>
+                        <div class="mt-1 text-xs text-gray-500">Dibatalkan warga</div>
+                    </div>
                 </div>
-            </div>
+            @else
+                <div class="p-6 bg-white shadow-sm sm:rounded-lg">
+                    <h3 class="text-base font-semibold text-gray-900">Mulai ajukan surat dalam 3 langkah</h3>
+                    <div class="grid gap-4 mt-4 md:grid-cols-3">
+                        <div class="flex gap-3 p-4 border border-gray-200 rounded-lg">
+                            <div class="flex items-center justify-center w-8 h-8 text-sm font-bold text-white bg-indigo-600 rounded-full shrink-0">
+                                1
+                            </div>
+                            <div>
+                                <div class="font-semibold text-gray-900">Lengkapi profil</div>
+                                <p class="mt-1 text-sm text-gray-500">Isi NIK, nomor HP, alamat, RT, dan RW.</p>
+                            </div>
+                        </div>
+                        <div class="flex gap-3 p-4 border border-gray-200 rounded-lg">
+                            <div class="flex items-center justify-center w-8 h-8 text-sm font-bold text-gray-600 bg-gray-100 rounded-full shrink-0">
+                                2
+                            </div>
+                            <div>
+                                <div class="font-semibold text-gray-900">Menunggu verifikasi</div>
+                                <p class="mt-1 text-sm text-gray-500">Pengurus memeriksa data profil Anda.</p>
+                            </div>
+                        </div>
+                        <div class="flex gap-3 p-4 border border-gray-200 rounded-lg">
+                            <div class="flex items-center justify-center w-8 h-8 text-sm font-bold text-gray-600 bg-gray-100 rounded-full shrink-0">
+                                3
+                            </div>
+                            <div>
+                                <div class="font-semibold text-gray-900">Ajukan surat</div>
+                                <p class="mt-1 text-sm text-gray-500">Pilih jenis surat dan lengkapi persyaratan.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            @endif
+
+            {{-- Antrian pengajuan yang perlu ditindaklanjuti pengurus --}}
+            @if (auth()->user()->isAdmin())
+                <div class="grid gap-4 lg:grid-cols-3">
+                    <a href="{{ route('admin.letter-requests.index', ['action' => 'needs_action']) }}"
+                       class="flex items-center justify-between p-5 bg-white border-l-4 border-red-500 shadow-sm sm:rounded-lg hover:bg-red-50">
+                        <div>
+                            <div class="text-xs font-semibold text-red-700 uppercase">Perlu Tindakan</div>
+                            <div class="mt-1 text-2xl font-bold text-gray-900">{{ $stats['perlu_tindakan'] }} Pengajuan</div>
+                            <div class="mt-1 text-xs text-gray-500">Urut dari yang paling lama menunggu</div>
+                        </div>
+                        <div class="p-3 text-red-600 bg-red-50 rounded-full">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                        </div>
+                    </a>
+
+                    <div class="overflow-hidden bg-white shadow-sm lg:col-span-2 sm:rounded-lg">
+                        <div class="p-4 border-b border-gray-100">
+                            <h3 class="font-semibold text-gray-900">Antrian Pengajuan</h3>
+                        </div>
+                        @forelse ($actionQueue as $item)
+                            <div class="flex items-center justify-between gap-4 px-4 py-3 border-b border-gray-100 last:border-b-0">
+                                <div>
+                                    <div class="font-medium text-gray-900">{{ $item->user->name }}</div>
+                                    <div class="text-xs text-gray-500">
+                                        {{ $item->letterType->name }} ·
+                                        {{ $item->created_at->locale('id')->diffForHumans() }}
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-3">
+                                    @if ($item->created_at->lt(now()->subDays(2)))
+                                        <span class="px-2 py-1 text-xs font-semibold text-red-700 bg-red-100 rounded-full">
+                                            Menunggu lebih dari 2 hari
+                                        </span>
+                                    @endif
+                                    <a href="{{ route('admin.letter-requests.show', $item) }}"
+                                       class="text-sm font-medium text-indigo-600 hover:underline">
+                                        Tinjau
+                                    </a>
+                                </div>
+                            </div>
+                        @empty
+                            <div class="p-4 text-sm text-gray-500">Tidak ada pengajuan yang perlu ditindaklanjuti.</div>
+                        @endforelse
+                    </div>
+                </div>
+            @endif
 
             {{-- Kartu info tambahan untuk pengurus (total warga dan jenis surat) --}}
             @if (auth()->user()->isAdmin())
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div class="flex items-center justify-between p-5 bg-white shadow-sm sm:rounded-lg">
+                    <a href="{{ route('admin.warga.index') }}"
+                       class="flex items-center justify-between p-5 bg-white shadow-sm sm:rounded-lg hover:bg-gray-50">
                         <div>
                             <div class="text-xs font-semibold text-gray-500 uppercase">Warga Terdaftar</div>
                             <div class="mt-1 text-2xl font-bold text-gray-900">{{ $stats['total_warga'] }} Orang</div>
@@ -141,8 +238,9 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
                             </svg>
                         </div>
-                    </div>
-                    <div class="flex items-center justify-between p-5 bg-white shadow-sm sm:rounded-lg">
+                    </a>
+                    <a href="{{ route('admin.letter-types.index') }}"
+                       class="flex items-center justify-between p-5 bg-white shadow-sm sm:rounded-lg hover:bg-gray-50">
                         <div>
                             <div class="text-xs font-semibold text-gray-500 uppercase">Jenis Surat Aktif</div>
                             <div class="mt-1 text-2xl font-bold text-gray-900">{{ $stats['total_jenis'] }} Jenis</div>
@@ -152,8 +250,17 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                             </svg>
                         </div>
-                    </div>
+                    </a>
                 </div>
+
+                @if ($stats['total_jenis'] === 0)
+                    <div class="flex flex-col items-start justify-between gap-3 p-4 text-sm text-yellow-800 border border-yellow-200 rounded-lg bg-yellow-50 sm:flex-row sm:items-center">
+                        <span>Belum ada jenis surat, warga belum bisa mengajukan.</span>
+                        <x-primary-button href="{{ route('admin.letter-types.create') }}">
+                            Tambah Jenis Surat
+                        </x-primary-button>
+                    </div>
+                @endif
             @endif
 
             {{-- Tabel Pengajuan Terbaru --}}
@@ -244,9 +351,6 @@
                                             Belum ada permohonan surat dari warga.
                                         @else
                                             Anda belum pernah mengajukan surat.
-                                            <a href="{{ route('warga.letter-requests.create') }}" class="font-semibold text-indigo-600 hover:underline">
-                                                Ajukan sekarang
-                                            </a>
                                         @endif
                                     </td>
                                 </tr>

@@ -83,6 +83,48 @@ class LetterRequestControllerTest extends TestCase
             ]);
     }
 
+    public function test_admin_letter_request_list_filters_requests_needing_action(): void
+    {
+        $admin = $this->createAdmin();
+        $letterType = LetterType::create([
+            'name' => 'Surat Keterangan Domisili',
+        ]);
+        $submittedWarga = User::factory()->create(['name' => 'Warga Diajukan']);
+        $submittedRequest = $submittedWarga->letterRequests()->create([
+            'letter_type_id' => $letterType->id,
+            'purpose' => 'Pengajuan baru.',
+        ]);
+        $submittedRequest->forceFill([
+            'status' => LetterRequestStatus::Diajukan,
+        ])->saveQuietly();
+
+        $reviewedWarga = User::factory()->create(['name' => 'Warga Ditinjau']);
+        $reviewedRequest = $reviewedWarga->letterRequests()->create([
+            'letter_type_id' => $letterType->id,
+            'purpose' => 'Pengajuan sedang ditinjau.',
+        ]);
+        $reviewedRequest->forceFill([
+            'status' => LetterRequestStatus::SedangDitinjau,
+        ])->saveQuietly();
+
+        $correctionWarga = User::factory()->create(['name' => 'Warga Perlu Perbaikan']);
+        $correctionRequest = $correctionWarga->letterRequests()->create([
+            'letter_type_id' => $letterType->id,
+            'purpose' => 'Pengajuan perlu diperbaiki.',
+        ]);
+        $correctionRequest->forceFill([
+            'status' => LetterRequestStatus::PerluPerbaikan,
+        ])->saveQuietly();
+
+        $this->actingAs($admin)
+            ->get(route('admin.letter-requests.index', ['action' => 'needs_action']))
+            ->assertOk()
+            ->assertSee('Menampilkan pengajuan yang perlu ditindaklanjuti.')
+            ->assertSee('Warga Diajukan')
+            ->assertSee('Warga Ditinjau')
+            ->assertDontSee('Warga Perlu Perbaikan');
+    }
+
     public function test_admin_can_download_another_wargas_approved_letter_pdf(): void
     {
         $admin = $this->createAdmin();

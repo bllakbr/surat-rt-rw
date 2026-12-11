@@ -47,6 +47,22 @@
                             <x-nav-link :href="route('warga.letter-requests.create')" :active="request()->routeIs('warga.letter-requests.create')">
                                 Ajukan Surat
                             </x-nav-link>
+                        @else
+                            <span aria-disabled="true"
+                                  class="inline-flex items-center px-1 pt-1 text-sm font-medium text-gray-400 border-b-2 border-transparent">
+                                Ajukan Surat
+                                <span class="ms-1 text-xs">
+                                    (
+                                    @if (! auth()->user()->isProfileComplete())
+                                        lengkapi profil
+                                    @elseif (auth()->user()->isVerificationPending())
+                                        menunggu verifikasi
+                                    @else
+                                        perbaiki profil
+                                    @endif
+                                    )
+                                </span>
+                            </span>
                         @endcan
                     @endif
                 </div>
@@ -137,6 +153,20 @@
                     <x-responsive-nav-link :href="route('warga.letter-requests.create')" :active="request()->routeIs('warga.letter-requests.create')">
                         Ajukan Surat
                     </x-responsive-nav-link>
+                @else
+                    <span aria-disabled="true"
+                          class="block py-2 ps-3 pe-4 text-base font-medium text-gray-400 border-l-4 border-transparent">
+                        Ajukan Surat
+                        <span class="block text-xs">
+                            @if (! auth()->user()->isProfileComplete())
+                                Lengkapi profil terlebih dahulu
+                            @elseif (auth()->user()->isVerificationPending())
+                                Menunggu verifikasi pengurus
+                            @else
+                                Perbaiki profil terlebih dahulu
+                            @endif
+                        </span>
+                    </span>
                 @endcan
             @endif
         </div>

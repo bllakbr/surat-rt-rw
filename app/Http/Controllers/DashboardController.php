@@ -7,6 +7,7 @@ use App\Models\LetterRequest;
 use App\Models\LetterType;
 use App\Models\RtRwSetting;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 
 class DashboardController extends Controller
@@ -17,6 +18,7 @@ class DashboardController extends Controller
 
         if ($user->isAdmin()) {
             $stats = $this->adminStats();
+            $actionQueue = $this->adminActionQueue();
 
             $recentRequests = LetterRequest::query()
                 ->select(['id', 'user_id', 'letter_type_id', 'created_at', 'status', 'letter_number'])
@@ -28,7 +30,7 @@ class DashboardController extends Controller
                 ->take(5)
                 ->get();
 
-            return view('dashboard', compact('stats', 'recentRequests'));
+            return view('dashboard', compact('stats', 'actionQueue', 'recentRequests'));
         }
 
         // Warga
@@ -55,6 +57,7 @@ class DashboardController extends Controller
                 sum(case when status = ? then 1 else 0 end) as diajukan,
                 sum(case when status = ? then 1 else 0 end) as sedang_ditinjau,
                 sum(case when status = ? then 1 else 0 end) as perlu_perbaikan,
+                sum(case when status in (?, ?) then 1 else 0 end) as perlu_tindakan,
                 sum(case when status = ? then 1 else 0 end) as disetujui,
                 sum(case when status = ? then 1 else 0 end) as selesai,
                 sum(case when status = ? then 1 else 0 end) as ditolak,
@@ -63,12 +66,18 @@ class DashboardController extends Controller
                     LetterRequestStatus::Diajukan->value,
                     LetterRequestStatus::SedangDitinjau->value,
                     LetterRequestStatus::PerluPerbaikan->value,
+                    LetterRequestStatus::Diajukan->value,
+                    LetterRequestStatus::SedangDitinjau->value,
                     LetterRequestStatus::Disetujui->value,
                     LetterRequestStatus::Selesai->value,
                     LetterRequestStatus::Ditolak->value,
                     LetterRequestStatus::Dibatalkan->value,
                 ]
             )
+            ->whereHas('user', function ($query) use ($settings): void {
+                $query->where('rt', User::normalizeRtRw($settings->rt_name))
+                    ->where('rw', User::normalizeRtRw($settings->rw_name));
+            })
             ->selectSub(
                 User::query()
                     ->where('role', User::ROLE_WARGA)
@@ -90,6 +99,7 @@ class DashboardController extends Controller
             'diajukan' => (int) ($letterStats->diajukan ?? 0),
             'sedang_ditinjau' => (int) ($letterStats->sedang_ditinjau ?? 0),
             'perlu_perbaikan' => (int) ($letterStats->perlu_perbaikan ?? 0),
+            'perlu_tindakan' => (int) ($letterStats->perlu_tindakan ?? 0),
             'disetujui' => (int) ($letterStats->disetujui ?? 0),
             'selesai' => (int) ($letterStats->selesai ?? 0),
             'ditolak' => (int) ($letterStats->ditolak ?? 0),
@@ -97,6 +107,32 @@ class DashboardController extends Controller
             'total_warga' => (int) $letterStats->total_warga,
             'total_jenis' => (int) $letterStats->total_jenis,
         ];
+    }
+
+    /**
+     * @return Collection<int, LetterRequest>
+     */
+    private function adminActionQueue(): Collection
+    {
+        $settings = RtRwSetting::current();
+
+        return LetterRequest::query()
+            ->select(['id', 'user_id', 'letter_type_id', 'created_at', 'status'])
+            ->with([
+                'user:id,name,rt,rw',
+                'letterType:id,name',
+            ])
+            ->whereIn('status', [
+                LetterRequestStatus::Diajukan,
+                LetterRequestStatus::SedangDitinjau,
+            ])
+            ->whereHas('user', function ($query) use ($settings): void {
+                $query->where('rt', User::normalizeRtRw($settings->rt_name))
+                    ->where('rw', User::normalizeRtRw($settings->rw_name));
+            })
+            ->oldest()
+            ->take(5)
+            ->get();
     }
 
     private function wargaStats(int $userId): array

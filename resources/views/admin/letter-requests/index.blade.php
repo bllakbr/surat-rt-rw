@@ -44,6 +44,10 @@
                         </select>
                     </div>
 
+                    @if (request('action') === 'needs_action')
+                        <input type="hidden" name="action" value="needs_action">
+                    @endif
+
                     {{-- Penyaringan jenis surat --}}
                     <div class="sm:col-span-2">
                         <select name="letter_type_id"
@@ -67,6 +71,16 @@
                     </div>
                 </form>
             </div>
+
+            @if (request('action') === 'needs_action')
+                <div class="flex items-center justify-between gap-4 p-4 text-sm text-indigo-800 border border-indigo-200 rounded-lg bg-indigo-50">
+                    <span>Menampilkan pengajuan yang perlu ditindaklanjuti.</span>
+                    <a href="{{ route('admin.letter-requests.index') }}"
+                       class="font-semibold hover:underline">
+                        Tampilkan semua
+                    </a>
+                </div>
+            @endif
 
             {{-- Tabel Daftar Pengajuan --}}
             <x-table class="bg-white shadow-sm sm:rounded-lg">
@@ -114,7 +128,7 @@
                         @empty
                             <tr>
                                 <td colspan="6" class="px-4 py-8 text-center text-gray-500">
-                                    @if (request()->hasAny(['search', 'status', 'letter_type_id']))
+                                    @if (request()->hasAny(['search', 'status', 'letter_type_id', 'action']))
                                         Tidak ada pengajuan yang sesuai dengan kriteria pencarian.
                                         <div class="mt-2">
                                             <a href="{{ route('admin.letter-requests.index') }}" class="text-xs font-semibold text-indigo-600 hover:underline">

@@ -62,7 +62,12 @@ class LetterRequestController extends Controller
             });
         }
 
-        if ($request->filled('status')) {
+        if ($request->input('action') === 'needs_action') {
+            $query->whereIn('status', [
+                LetterRequestStatus::Diajukan,
+                LetterRequestStatus::SedangDitinjau,
+            ]);
+        } elseif ($request->filled('status')) {
             $query->where('status', $request->input('status'));
         }
 

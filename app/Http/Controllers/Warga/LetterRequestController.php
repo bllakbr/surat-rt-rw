@@ -16,6 +16,7 @@ use App\Services\TemporaryUploadManager;
 use Aws\Exception\AwsException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
@@ -24,6 +25,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
 use Throwable;
 
 class LetterRequestController extends Controller
@@ -73,9 +75,9 @@ class LetterRequestController extends Controller
         return view('warga.letter-requests.index', compact('letterRequests', 'letterTypes'));
     }
 
-    public function create(Request $request)
+    public function create(Request $request): View|RedirectResponse
     {
-        if ($redirect = $this->redirectIfProfileIncomplete($request)) {
+        if ($redirect = $this->redirectIfCannotCreate($request)) {
             return $redirect;
         }
 
@@ -523,6 +525,29 @@ class LetterRequestController extends Controller
             return redirect()
                 ->route('profile.edit')
                 ->with('error', 'Lengkapi profil Anda (NIK, no HP, alamat, RT, RW) sebelum mengajukan surat.');
+        }
+
+        return null;
+    }
+
+    private function redirectIfCannotCreate(Request $request): ?RedirectResponse
+    {
+        if ($redirect = $this->redirectIfProfileIncomplete($request)) {
+            return $redirect;
+        }
+
+        $user = $request->user();
+
+        if (! $user->hasVerifiedEmail()) {
+            return redirect()
+                ->route('verification.notice')
+                ->with('error', 'Verifikasi email Anda sebelum mengajukan surat.');
+        }
+
+        if (! $user->isVerified()) {
+            return redirect()
+                ->route('dashboard')
+                ->with('error', 'Akun Anda belum terverifikasi oleh pengurus. Tunggu proses verifikasi sebelum mengajukan surat.');
         }
 
         return null;

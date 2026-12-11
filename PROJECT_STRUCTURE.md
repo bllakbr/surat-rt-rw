@@ -286,6 +286,7 @@ Verifikasi publik memakai token pada URL dan dibatasi throttle. Surat dinyatakan
 - Route `/api/cron/prune-temporary-uploads` dipanggil oleh cron Vercel setiap hari pukul 03:00 dan memproses hingga 500 unggahan kedaluwarsa per run agar storage S3 tidak menumpuk.
 - Jangan menghapus file permanen atau data pengajuan secara otomatis dalam migration.
 - Respons lampiran, KTP, dan PDF memakai `Cache-Control: private, no-store, max-age=0` agar Vercel tidak menyimpan salinan privat di CDN.
+- Cache production memakai driver database, bukan filesystem `/tmp`, agar Vercel Function Storage tidak terisi oleh cache Laravel.
 
 ## Struktur Frontend
 

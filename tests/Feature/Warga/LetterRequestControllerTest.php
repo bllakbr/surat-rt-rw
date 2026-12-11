@@ -41,6 +41,30 @@ class LetterRequestControllerTest extends TestCase
             ->assertSessionHas('error');
     }
 
+    public function test_warga_with_unverified_email_is_redirected_to_email_verification(): void
+    {
+        $warga = User::factory()->unverified()->create([
+            'role' => User::ROLE_WARGA,
+        ]);
+
+        $this->actingAs($warga)
+            ->get(route('warga.letter-requests.create'))
+            ->assertRedirect(route('verification.notice'))
+            ->assertSessionHas('error');
+    }
+
+    public function test_warga_with_pending_verification_is_redirected_to_dashboard(): void
+    {
+        $warga = User::factory()->pendingVerification()->create([
+            'role' => User::ROLE_WARGA,
+        ]);
+
+        $this->actingAs($warga)
+            ->get(route('warga.letter-requests.create'))
+            ->assertRedirect(route('dashboard'))
+            ->assertSessionHas('error');
+    }
+
     public function test_warga_letter_request_list_ignores_corrupted_cached_type_options(): void
     {
         $warga = $this->createWarga();

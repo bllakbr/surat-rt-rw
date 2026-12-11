@@ -15,7 +15,7 @@ return [
     |
     */
 
-    'default' => env('APP_ENV') === 'production' ? 'file' : env('CACHE_STORE', 'file'),
+    'default' => env('APP_ENV') === 'production' ? 'database' : env('CACHE_STORE', 'file'),
 
     /*
     |--------------------------------------------------------------------------

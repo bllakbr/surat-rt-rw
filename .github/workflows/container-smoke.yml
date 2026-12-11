@@ -62,8 +62,9 @@ jobs:
             --env DB_DATABASE=postgres \
             --env DB_USERNAME=smoke-test \
             --env DB_PASSWORD=dummy-not-a-secret \
+            --env DB_SSLMODE=disable \
             --env SESSION_DRIVER=file \
-            --env CACHE_STORE=file \
+            --env CACHE_STORE=database \
             --env QUEUE_CONNECTION=sync \
             --env FILESYSTEM_DISK=local \
             surat-rt-rw:smoke

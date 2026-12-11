@@ -8,6 +8,19 @@ use Illuminate\Validation\Rule;
 
 class ProfileUpdateRequest extends FormRequest
 {
+    protected function prepareForValidation(): void
+    {
+        if (! $this->user()?->isWarga()) {
+            return;
+        }
+
+        $this->merge([
+            'no_hp' => User::normalizePhoneNumber($this->input('no_hp')),
+            'rt' => User::normalizeRtRw($this->input('rt')),
+            'rw' => User::normalizeRtRw($this->input('rw')),
+        ]);
+    }
+
     public function rules(): array
     {
         $user = $this->user();
@@ -22,13 +35,15 @@ class ProfileUpdateRequest extends FormRequest
                 Rule::unique(User::class)->ignore($user->id),
             ],
             'nik' => [
-                $wajib, 'digits:16',
+                $wajib,
+                'regex:'.User::NIK_PATTERN,
                 Rule::unique(User::class)->ignore($user->id),
             ],
-            'no_hp' => [$wajib, 'regex:/^(\+62|62|0)[0-9]{8,13}$/'],
+            'no_hp' => [$wajib, 'string', 'regex:/^62[0-9]{9,13}$/', 'max:20'],
             'alamat' => [$wajib, 'string', 'max:500'],
             'rt' => [$wajib, 'digits_between:1,3'],
             'rw' => [$wajib, 'digits_between:1,3'],
+            'ktp' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ];
     }
 
@@ -36,16 +51,32 @@ class ProfileUpdateRequest extends FormRequest
     {
         return [
             'nik.required' => 'NIK wajib diisi.',
-            'nik.digits' => 'NIK harus berisi tepat 16 angka.',
+            'nik.regex' => 'NIK harus terdiri dari 16 angka dengan struktur yang valid.',
             'nik.unique' => 'NIK ini sudah terdaftar pada akun lain.',
+            'name.required' => 'Nama lengkap wajib diisi.',
+            'name.string' => 'Nama lengkap harus berupa teks.',
+            'name.max' => 'Nama lengkap maksimal 255 karakter.',
+            'email.required' => 'Email wajib diisi.',
+            'email.string' => 'Email harus berupa teks.',
+            'email.lowercase' => 'Email harus menggunakan huruf kecil.',
+            'email.email' => 'Format email tidak valid.',
+            'email.max' => 'Email maksimal 255 karakter.',
+            'email.unique' => 'Email tersebut sudah terdaftar.',
             'no_hp.required' => 'Nomor HP wajib diisi.',
-            'no_hp.regex' => 'Nomor HP tidak valid. Contoh: 081234567890.',
+            'no_hp.string' => 'Nomor HP harus berupa teks.',
+            'no_hp.regex' => 'Nomor HP tidak valid. Gunakan format 08... atau 628....',
+            'no_hp.max' => 'Nomor HP maksimal 20 karakter.',
             'alamat.required' => 'Alamat wajib diisi.',
+            'alamat.string' => 'Alamat harus berupa teks.',
             'alamat.max' => 'Alamat maksimal 500 karakter.',
             'rt.required' => 'RT wajib diisi.',
             'rt.digits_between' => 'RT harus berupa angka 1 sampai 3 digit.',
             'rw.required' => 'RW wajib diisi.',
             'rw.digits_between' => 'RW harus berupa angka 1 sampai 3 digit.',
+            'ktp.file' => 'Foto KTP harus berupa berkas.',
+            'ktp.image' => 'Foto KTP harus berupa gambar.',
+            'ktp.mimes' => 'Foto KTP harus berformat JPG, PNG, atau WEBP.',
+            'ktp.max' => 'Ukuran foto KTP maksimal 2 MB.',
         ];
     }
 }

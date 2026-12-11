@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\LetterRequestStatus;
 use App\Models\LetterRequest;
 use App\Models\LetterType;
+use App\Models\RtRwSetting;
 use App\Models\User;
 use Illuminate\Http\Request;
 
@@ -46,6 +47,8 @@ class DashboardController extends Controller
 
     private function adminStats(): array
     {
+        $settings = RtRwSetting::current();
+
         $letterStats = LetterRequest::query()
             ->selectRaw(
                 'count(*) as total,
@@ -69,6 +72,8 @@ class DashboardController extends Controller
             ->selectSub(
                 User::query()
                     ->where('role', User::ROLE_WARGA)
+                    ->where('rt', User::normalizeRtRw($settings->rt_name))
+                    ->where('rw', User::normalizeRtRw($settings->rw_name))
                     ->selectRaw('count(*)'),
                 'total_warga',
             )

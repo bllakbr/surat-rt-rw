@@ -9,18 +9,29 @@
 
     <div class="py-8">
         <div class="mx-auto space-y-6 max-w-7xl sm:px-6 lg:px-8">
-            {{-- Peringatan Profil Belum Lengkap untuk Warga --}}
-            @if (auth()->user()->isWarga() && ! auth()->user()->isProfileComplete())
+            {{-- Status verifikasi akun warga --}}
+            @if (auth()->user()->isWarga())
                 <div class="p-4 text-sm text-yellow-800 border border-yellow-200 rounded-lg bg-yellow-50">
                     <div class="flex items-center gap-2">
                         <svg class="w-5 h-5 text-yellow-600 shrink-0" fill="currentColor" viewBox="0 0 20 20">
                             <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
                         </svg>
-                        <span>
-                            Profil Anda belum lengkap. Silakan lengkapi NIK, nomor HP, alamat, RT, dan RW di
-                            <a href="{{ route('profile.edit') }}" class="font-semibold underline hover:text-yellow-900">Profil Saya</a>
-                            sebelum mengajukan surat.
-                        </span>
+                        @if (! auth()->user()->isProfileComplete())
+                            <span>
+                                Profil Anda belum lengkap. Silakan lengkapi NIK, nomor HP, alamat, RT, dan RW di
+                                <a href="{{ route('profile.edit') }}" class="font-semibold underline hover:text-yellow-900">Profil Saya</a>
+                                sebelum mengajukan surat.
+                            </span>
+                        @elseif (auth()->user()->isVerificationPending())
+                            <span>Profil Anda sudah lengkap dan sedang menunggu verifikasi pengurus.</span>
+                        @elseif (auth()->user()->verification_status === \App\Enums\UserVerificationStatus::Ditolak)
+                            <span>
+                                Akun Anda ditolak. {{ auth()->user()->verification_rejected_reason }}
+                                Perbaiki data di <a href="{{ route('profile.edit') }}" class="font-semibold underline hover:text-yellow-900">Profil Saya</a>.
+                            </span>
+                        @else
+                            <span>Akun Anda telah terverifikasi dan dapat mengajukan surat.</span>
+                        @endif
                     </div>
                 </div>
             @endif
@@ -46,11 +57,15 @@
                                class="inline-flex items-center px-4 py-2 text-xs font-semibold tracking-widest text-white uppercase bg-indigo-600 border border-transparent rounded-md hover:bg-indigo-500">
                                 Kelola Pengajuan
                             </a>
-                        @else
+                        @elseif (auth()->user()->can('create', \App\Models\LetterRequest::class))
                             <a href="{{ route('warga.letter-requests.create') }}"
                                class="inline-flex items-center px-4 py-2 text-xs font-semibold tracking-widest text-white uppercase bg-indigo-600 border border-transparent rounded-md hover:bg-indigo-500">
                                 + Ajukan Surat Baru
                             </a>
+                        @else
+                            <span class="inline-flex items-center px-4 py-2 text-xs font-semibold tracking-widest text-gray-500 uppercase bg-gray-100 border border-gray-200 rounded-md">
+                                Menunggu Verifikasi
+                            </span>
                         @endif
                     </div>
                 </div>

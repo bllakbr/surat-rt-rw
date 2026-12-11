@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Models\RtRwSetting;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
 
@@ -10,6 +11,29 @@ class UserPolicy
     public function viewAny(User $user): bool
     {
         return $user->isActive() && $user->isAdmin();
+    }
+
+    public function viewResident(User $user, User $target): bool
+    {
+        return $this->canManageResident($user, $target);
+    }
+
+    public function verifyResident(User $user, User $target): bool
+    {
+        return $this->canManageResident($user, $target)
+            && $target->isVerificationPending();
+    }
+
+    public function rejectResident(User $user, User $target): bool
+    {
+        return $this->canManageResident($user, $target)
+            && $target->isVerificationPending();
+    }
+
+    public function requestResidentCorrection(User $user, User $target): bool
+    {
+        return $this->canManageResident($user, $target)
+            && $target->isVerificationPending();
     }
 
     public function createAdministrator(User $user): Response
@@ -57,5 +81,17 @@ class UserPolicy
         }
 
         return Response::allow();
+    }
+
+    private function canManageResident(User $user, User $target): bool
+    {
+        if (! $user->isActive() || ! $user->isAdmin() || ! $target->isWarga()) {
+            return false;
+        }
+
+        $settings = RtRwSetting::current();
+
+        return $target->rt === User::normalizeRtRw($settings->rt_name)
+            && $target->rw === User::normalizeRtRw($settings->rw_name);
     }
 }

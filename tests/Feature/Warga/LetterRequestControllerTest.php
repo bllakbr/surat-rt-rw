@@ -815,11 +815,11 @@ class LetterRequestControllerTest extends TestCase
     {
         return User::factory()->create([
             'role' => User::ROLE_WARGA,
-            'nik' => fake()->unique()->numerify('################'),
-            'no_hp' => '081234567890',
+            'nik' => fake()->unique()->numerify('320101010101####'),
+            'no_hp' => '6281234567890',
             'alamat' => 'Jl. Contoh No. 1',
-            'rt' => '01',
-            'rw' => '02',
+            'rt' => '001',
+            'rw' => '002',
         ]);
     }
 

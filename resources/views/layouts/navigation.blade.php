@@ -29,6 +29,9 @@
                         <x-nav-link :href="route('admin.letter-requests.index')" :active="request()->routeIs('admin.letter-requests.*')">
                             Pengajuan
                         </x-nav-link>
+                        <x-nav-link :href="route('admin.warga.index')" :active="request()->routeIs('admin.warga.*')">
+                            Warga
+                        </x-nav-link>
                         <x-nav-link :href="route('admin.staff.index')" :active="request()->routeIs('admin.staff.*')">
                             Pengurus
                         </x-nav-link>
@@ -40,9 +43,11 @@
                         <x-nav-link :href="route('warga.letter-requests.index')" :active="request()->routeIs('warga.letter-requests.index', 'warga.letter-requests.show')">
                             Pengajuan Saya
                         </x-nav-link>
-                        <x-nav-link :href="route('warga.letter-requests.create')" :active="request()->routeIs('warga.letter-requests.create')">
-                            Ajukan Surat
-                        </x-nav-link>
+                        @can('create', \App\Models\LetterRequest::class)
+                            <x-nav-link :href="route('warga.letter-requests.create')" :active="request()->routeIs('warga.letter-requests.create')">
+                                Ajukan Surat
+                            </x-nav-link>
+                        @endcan
                     @endif
                 </div>
             </div>
@@ -114,6 +119,9 @@
                 <x-responsive-nav-link :href="route('admin.letter-requests.index')" :active="request()->routeIs('admin.letter-requests.*')">
                     Pengajuan
                 </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('admin.warga.index')" :active="request()->routeIs('admin.warga.*')">
+                    Warga
+                </x-responsive-nav-link>
                 <x-responsive-nav-link :href="route('admin.staff.index')" :active="request()->routeIs('admin.staff.*')">
                     Pengurus
                 </x-responsive-nav-link>
@@ -125,9 +133,11 @@
                 <x-responsive-nav-link :href="route('warga.letter-requests.index')" :active="request()->routeIs('warga.letter-requests.index', 'warga.letter-requests.show')">
                     Pengajuan Saya
                 </x-responsive-nav-link>
-                <x-responsive-nav-link :href="route('warga.letter-requests.create')" :active="request()->routeIs('warga.letter-requests.create')">
-                    Ajukan Surat
-                </x-responsive-nav-link>
+                @can('create', \App\Models\LetterRequest::class)
+                    <x-responsive-nav-link :href="route('warga.letter-requests.create')" :active="request()->routeIs('warga.letter-requests.create')">
+                        Ajukan Surat
+                    </x-responsive-nav-link>
+                @endcan
             @endif
         </div>
 

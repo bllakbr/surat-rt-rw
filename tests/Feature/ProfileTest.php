@@ -34,6 +34,11 @@ class ProfileTest extends TestCase
             ->patch('/profile', [
                 'name' => 'Test User',
                 'email' => 'test@example.com',
+                'nik' => $user->nik,
+                'no_hp' => $user->no_hp,
+                'alamat' => $user->alamat,
+                'rt' => $user->rt,
+                'rw' => $user->rw,
             ]);
 
         $response
@@ -56,6 +61,11 @@ class ProfileTest extends TestCase
             ->patch('/profile', [
                 'name' => 'Test User',
                 'email' => $user->email,
+                'nik' => $user->nik,
+                'no_hp' => $user->no_hp,
+                'alamat' => $user->alamat,
+                'rt' => $user->rt,
+                'rw' => $user->rw,
             ]);
 
         $response

@@ -6,10 +6,12 @@
             <h2 class="text-xl font-semibold leading-tight text-gray-800">
                 Pengajuan Saya
             </h2>
-            <a href="{{ route('warga.letter-requests.create') }}"
-               class="inline-flex items-center px-4 py-2 text-xs font-semibold tracking-widest text-white uppercase bg-gray-800 border border-transparent rounded-md hover:bg-gray-700">
-                Ajukan Surat
-            </a>
+            @can('create', \App\Models\LetterRequest::class)
+                <a href="{{ route('warga.letter-requests.create') }}"
+                   class="inline-flex items-center px-4 py-2 text-xs font-semibold tracking-widest text-white uppercase bg-gray-800 border border-transparent rounded-md hover:bg-gray-700">
+                    Ajukan Surat
+                </a>
+            @endcan
         </div>
     </x-slot>
 

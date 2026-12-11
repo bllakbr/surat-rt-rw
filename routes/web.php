@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\LetterRequestController as AdminLetterRequestController;
 use App\Http\Controllers\Admin\LetterTypeController;
+use App\Http\Controllers\Admin\ResidentController;
 use App\Http\Controllers\Admin\RtRwSettingController;
 use App\Http\Controllers\Admin\StaffController;
 use App\Http\Controllers\Cron\PruneTemporaryUploadsController;
@@ -38,6 +39,16 @@ Route::middleware(['auth', 'active', 'role:admin', 'performance'])
         Route::patch('staff/{user}/activate', [StaffController::class, 'activate'])->name('staff.activate');
         Route::patch('staff/{user}/deactivate', [StaffController::class, 'deactivate'])->name('staff.deactivate');
         Route::patch('staff/{user}/demote', [StaffController::class, 'demote'])->name('staff.demote');
+
+        Route::get('warga', [ResidentController::class, 'index'])->name('warga.index');
+        Route::get('warga/{user}', [ResidentController::class, 'show'])->name('warga.show');
+        Route::get('warga/{user}/ktp', [ResidentController::class, 'ktp'])
+            ->middleware('signed')
+            ->name('warga.ktp');
+        Route::patch('warga/{user}/verify', [ResidentController::class, 'verify'])->name('warga.verify');
+        Route::patch('warga/{user}/reject', [ResidentController::class, 'reject'])->name('warga.reject');
+        Route::patch('warga/{user}/request-correction', [ResidentController::class, 'requestCorrection'])
+            ->name('warga.request-correction');
 
         Route::patch('letter-types/{letterType}/status', [LetterTypeController::class, 'toggleStatus'])
             ->name('letter-types.status');

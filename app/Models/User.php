@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Enums\UserVerificationStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -16,9 +18,12 @@ class User extends Authenticatable
 
     public const ROLE_WARGA = 'warga';
 
+    public const NIK_PATTERN = '/^[0-9]{6}(?:0[1-9]|[12][0-9]|3[01]|4[01]|[56][0-9]|71)(?:0[1-9]|1[0-2])[0-9]{6}$/';
+
     protected $attributes = [
         'is_active' => true,
         'is_super_admin' => false,
+        'verification_status' => 'belum_lengkap',
     ];
 
     /**
@@ -40,6 +45,7 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'ktp_path',
     ];
 
     protected function casts(): array
@@ -50,6 +56,8 @@ class User extends Authenticatable
             'is_active' => 'boolean',
             'is_super_admin' => 'boolean',
             'last_login_at' => 'datetime',
+            'verification_status' => UserVerificationStatus::class,
+            'verification_reviewed_at' => 'datetime',
         ];
     }
 
@@ -85,11 +93,49 @@ class User extends Authenticatable
      */
     public function isProfileComplete(): bool
     {
-        return filled($this->nik)
-            && filled($this->no_hp)
+        return preg_match(self::NIK_PATTERN, (string) $this->nik) === 1
+            && preg_match('/^62[0-9]{9,13}$/', (string) $this->no_hp) === 1
             && filled($this->alamat)
-            && filled($this->rt)
-            && filled($this->rw);
+            && preg_match('/^\d{1,3}$/', (string) $this->rt) === 1
+            && preg_match('/^\d{1,3}$/', (string) $this->rw) === 1;
+    }
+
+    public function isVerificationPending(): bool
+    {
+        return $this->verification_status === UserVerificationStatus::MenungguVerifikasi;
+    }
+
+    public function isVerified(): bool
+    {
+        return $this->verification_status === UserVerificationStatus::Terverifikasi;
+    }
+
+    public static function normalizePhoneNumber(?string $phone): ?string
+    {
+        if ($phone === null) {
+            return null;
+        }
+
+        $phone = preg_replace('/[\s()-]+/', '', trim($phone)) ?? '';
+
+        if (str_starts_with($phone, '+62')) {
+            return substr($phone, 1);
+        }
+
+        if (str_starts_with($phone, '0')) {
+            return '62'.substr($phone, 1);
+        }
+
+        return $phone;
+    }
+
+    public static function normalizeRtRw(?string $value): ?string
+    {
+        if ($value === null || ! preg_match('/^\d{1,3}$/', $value)) {
+            return $value;
+        }
+
+        return str_pad($value, 3, '0', STR_PAD_LEFT);
     }
 
     public function letterRequests(): HasMany
@@ -110,5 +156,10 @@ class User extends Authenticatable
     public function staffAudits(): HasMany
     {
         return $this->hasMany(StaffAudit::class, 'target_user_id');
+    }
+
+    public function verifiedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'verified_by_id');
     }
 }

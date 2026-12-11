@@ -7,9 +7,20 @@
         <p class="mt-1 text-sm text-gray-600">
             Lengkapi data diri Anda. Data ini dipakai untuk membuat surat pengantar.
         </p>
+
+        @if ($user->isWarga())
+            <div class="mt-3">
+                <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full {{ $user->verification_status->badgeClasses() }}">
+                    {{ $user->verification_status->label() }}
+                </span>
+                @if ($user->verification_rejected_reason)
+                    <p class="mt-2 text-sm text-red-700">{{ $user->verification_rejected_reason }}</p>
+                @endif
+            </div>
+        @endif
     </header>
 
-    <form method="post" action="{{ route('profile.update') }}" class="mt-6 space-y-6">
+    <form method="post" action="{{ route('profile.update') }}" enctype="multipart/form-data" class="mt-6 space-y-6">
         @csrf
         @method('patch')
 
@@ -49,6 +60,19 @@
                 <x-text-input id="rt" name="rt" type="text" inputmode="numeric" maxlength="3" class="block w-full mt-1" :value="old('rt', $user->rt)" placeholder="003" />
                 <x-input-error class="mt-2" :messages="$errors->get('rt')" />
             </div>
+
+            @if ($user->isWarga())
+                <div>
+                    <x-input-label for="ktp" value="Foto KTP (opsional)" />
+                    <input id="ktp" name="ktp" type="file" accept="image/jpeg,image/png,image/webp"
+                           class="block w-full mt-1 text-sm text-gray-600 border-gray-300 rounded-md shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                    <p class="mt-1 text-xs text-gray-500">JPG, PNG, atau WEBP. Maksimal 2 MB. Foto disimpan privat untuk pemeriksaan pengurus.</p>
+                    @if ($user->ktp_path)
+                        <p class="mt-1 text-xs text-green-700">Foto KTP sudah tersimpan.</p>
+                    @endif
+                    <x-input-error class="mt-2" :messages="$errors->get('ktp')" />
+                </div>
+            @endif
 
             <div>
                 <x-input-label for="rw" value="RW" />

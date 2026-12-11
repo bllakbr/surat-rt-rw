@@ -19,7 +19,7 @@ class User extends Authenticatable
 
     public const ROLE_WARGA = 'warga';
 
-    public const NIK_PATTERN = '/^[0-9]{6}(?:0[1-9]|[12][0-9]|3[01]|4[01]|[56][0-9]|71)(?:0[1-9]|1[0-2])[0-9]{6}$/';
+    public const NIK_PATTERN = '/^[0-9]{16}$/';
 
     protected $attributes = [
         'is_active' => true,

@@ -22,7 +22,7 @@ class ResidentVerificationTest extends TestCase
             ->patch('/profile', [
                 'name' => 'Warga Baru',
                 'email' => $user->email,
-                'nik' => '3201013201010001',
+                'nik' => '320101320101000',
                 'no_hp' => '123',
                 'alamat' => '',
                 'rt' => 'abc',
@@ -36,6 +36,29 @@ class ResidentVerificationTest extends TestCase
                 'rt',
                 'rw',
             ]);
+    }
+
+    public function test_profile_accepts_a_16_digit_nik_without_internal_date_validation(): void
+    {
+        $user = User::factory()->incompleteProfile()->create();
+
+        $this->actingAs($user)
+            ->patch('/profile', [
+                'name' => 'Warga Baru',
+                'email' => $user->email,
+                'nik' => '2222222222222222',
+                'no_hp' => '081234567890',
+                'alamat' => 'Jl. Merdeka No. 10',
+                'rt' => '5',
+                'rw' => '4',
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/profile');
+
+        $user->refresh();
+
+        $this->assertSame('2222222222222222', $user->nik);
+        $this->assertSame(UserVerificationStatus::MenungguVerifikasi, $user->verification_status);
     }
 
     public function test_profile_normalizes_phone_rt_and_rw_and_moves_to_pending_verification(): void

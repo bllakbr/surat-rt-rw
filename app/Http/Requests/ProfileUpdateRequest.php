@@ -60,7 +60,7 @@ class ProfileUpdateRequest extends FormRequest
     {
         return [
             'nik.required' => 'NIK wajib diisi.',
-            'nik.regex' => 'NIK harus terdiri dari 16 angka dengan struktur yang valid.',
+            'nik.regex' => 'NIK harus terdiri dari tepat 16 angka.',
             'nik.unique' => 'NIK ini sudah terdaftar pada akun lain.',
             'name.required' => 'Nama lengkap wajib diisi.',
             'name.string' => 'Nama lengkap harus berupa teks.',

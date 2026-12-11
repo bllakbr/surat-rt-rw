@@ -28,6 +28,7 @@ class LetterRequestController extends Controller
         Gate::authorize('viewAny', LetterRequest::class);
 
         $settings = RtRwSetting::current();
+        $direction = $request->input('direction') === 'asc' ? 'asc' : 'desc';
         $query = LetterRequest::query()
             ->select(['id', 'user_id', 'letter_type_id', 'created_at', 'status', 'letter_number'])
             ->with([
@@ -37,8 +38,13 @@ class LetterRequestController extends Controller
             ->whereHas('user', function ($query) use ($settings): void {
                 $query->where('rt', User::normalizeRtRw($settings->rt_name))
                     ->where('rw', User::normalizeRtRw($settings->rw_name));
-            })
-            ->latest();
+            });
+
+        if ($request->input('sort') === 'date') {
+            $query->orderBy('created_at', $direction)->orderBy('id', $direction);
+        } else {
+            $query->latest();
+        }
 
         if ($request->filled('search')) {
             $search = trim($request->input('search'));

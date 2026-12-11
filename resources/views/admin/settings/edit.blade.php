@@ -6,7 +6,7 @@
     </x-slot>
 
     <div class="py-12">
-        <div class="max-w-5xl mx-auto sm:px-6 lg:px-8">
+        <x-page-container>
             <div class="p-6 bg-white shadow-sm sm:rounded-lg">
                 <div class="flex flex-col gap-2">
                     <h3 class="text-lg font-medium text-gray-900">Identitas dan tanda tangan surat</h3>
@@ -132,6 +132,6 @@
                     </div>
                 </form>
             </div>
-        </div>
+        </x-page-container>
     </div>
 </x-app-layout>

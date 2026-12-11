@@ -8,13 +8,13 @@
     </x-slot>
 
     <div class="py-12">
-        <div class="max-w-2xl mx-auto sm:px-6 lg:px-8">
+        <x-page-container>
             <div class="p-6 bg-white shadow-sm sm:rounded-lg">
                 <form method="POST" action="{{ route('admin.letter-types.update', $letterType) }}" class="space-y-6">
                     @method('PUT')
                     @include('admin.letter-types._form')
                 </form>
             </div>
-        </div>
+        </x-page-container>
     </div>
 </x-app-layout>

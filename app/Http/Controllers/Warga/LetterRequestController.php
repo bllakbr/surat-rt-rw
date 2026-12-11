@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
@@ -28,6 +29,7 @@ class LetterRequestController extends Controller
 {
     public function index(Request $request)
     {
+        $direction = $request->input('direction') === 'asc' ? 'asc' : 'desc';
         $query = LetterRequest::query()
             ->select([
                 'id',
@@ -39,14 +41,20 @@ class LetterRequestController extends Controller
                 'letter_number',
             ])
             ->with('letterType:id,name')
-            ->where('user_id', $request->user()->id)
-            ->latest();
+            ->where('user_id', $request->user()->id);
+
+        if ($request->input('sort') === 'date') {
+            $query->orderBy('created_at', $direction)->orderBy('id', $direction);
+        } else {
+            $query->latest();
+        }
 
         if ($request->filled('search')) {
             $search = trim($request->input('search'));
-            $query->where(function ($q) use ($search) {
-                $q->where('letter_number', 'ilike', "%{$search}%")
-                    ->orWhere('purpose', 'ilike', "%{$search}%");
+            $searchLower = Str::lower($search);
+            $query->where(function ($q) use ($searchLower) {
+                $q->whereRaw('LOWER(letter_number) LIKE ?', ["%{$searchLower}%"])
+                    ->orWhereRaw('LOWER(purpose) LIKE ?', ["%{$searchLower}%"]);
             });
         }
 

@@ -5,16 +5,15 @@
         <div class="flex flex-wrap items-center justify-between gap-4">
             <h2 class="text-xl font-semibold leading-tight text-gray-800">Pengurus</h2>
             @if (auth()->user()->isSuperAdmin())
-                <a href="{{ route('admin.staff.create') }}"
-                   class="inline-flex items-center px-4 py-2 text-xs font-semibold tracking-widest text-white uppercase transition bg-gray-800 border border-transparent rounded-md hover:bg-gray-700">
+                <x-primary-button href="{{ route('admin.staff.create') }}">
                     + Tambah Pengurus
-                </a>
+                </x-primary-button>
             @endif
         </div>
     </x-slot>
 
     <div class="py-12">
-        <div class="mx-auto max-w-7xl sm:px-6 lg:px-8">
+        <x-page-container>
             @if ($errors->any())
                 <div class="p-4 mb-4 text-sm text-red-700 bg-red-100 rounded-md" role="alert">
                     @foreach ($errors->all() as $error)
@@ -23,15 +22,14 @@
                 </div>
             @endif
 
-            <div class="overflow-x-auto bg-white shadow-sm sm:rounded-lg">
-                <table class="min-w-full text-sm divide-y divide-gray-200">
-                    <thead class="bg-gray-50">
+            <x-table class="bg-white shadow-sm sm:rounded-lg">
+                    <thead>
                         <tr>
-                            <th class="px-6 py-3 font-semibold text-left text-gray-600">Nama / Email</th>
-                            <th class="px-6 py-3 font-semibold text-left text-gray-600">Jabatan</th>
-                            <th class="px-6 py-3 font-semibold text-left text-gray-600">Status</th>
-                            <th class="px-6 py-3 font-semibold text-left text-gray-600">Terakhir Login</th>
-                            <th class="px-6 py-3 font-semibold text-right text-gray-600">Aksi</th>
+                            <x-table-heading label="Nama / Email" />
+                            <x-table-heading label="Jabatan" />
+                            <x-table-heading label="Status" />
+                            <x-table-heading label="Terakhir Login" />
+                            <x-table-heading label="Aksi" class="text-right" />
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-200">
@@ -53,7 +51,7 @@
                                             @method('PATCH')
                                             <input name="position" value="{{ $member->position }}" required maxlength="100"
                                                    aria-label="Jabatan {{ $member->name }}"
-                                                   class="w-40 text-sm border-gray-300 rounded-md shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                                                   class="w-40 text-base border-gray-300 rounded-md shadow-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500">
                                             <button type="submit" class="font-medium text-indigo-600 hover:text-indigo-900">Simpan</button>
                                         </form>
                                     @else
@@ -112,14 +110,12 @@
                             </tr>
                         @endforelse
                     </tbody>
-                </table>
-
                 @if ($staff->hasPages())
                     <div class="px-6 py-4 border-t border-gray-200">
                         {{ $staff->links() }}
                     </div>
                 @endif
-            </div>
-        </div>
+            </x-table>
+        </x-page-container>
     </div>
 </x-app-layout>

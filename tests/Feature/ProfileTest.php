@@ -28,6 +28,17 @@ class ProfileTest extends TestCase
             ->assertSee('Anonimkan Akun');
     }
 
+    public function test_incomplete_profile_uses_a_warning_alert(): void
+    {
+        $user = User::factory()->incompleteProfile()->create();
+
+        $this->actingAs($user)
+            ->get('/profile')
+            ->assertOk()
+            ->assertSee('Profil Anda belum lengkap.')
+            ->assertSee('class="p-4 mt-4 text-base text-yellow-800 border border-yellow-200 rounded-md bg-yellow-50"', false);
+    }
+
     public function test_profile_information_can_be_updated(): void
     {
         $user = User::factory()->create();

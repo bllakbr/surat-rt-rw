@@ -8,7 +8,7 @@
     </x-slot>
 
     <div class="py-8">
-        <div class="mx-auto space-y-6 max-w-7xl sm:px-6 lg:px-8">
+        <x-page-container class="space-y-6">
             {{-- Status verifikasi akun warga --}}
             @if (auth()->user()->isWarga())
                 <div class="p-4 text-sm text-yellow-800 border border-yellow-200 rounded-lg bg-yellow-50">
@@ -53,17 +53,15 @@
                     </div>
                     <div>
                         @if (auth()->user()->isAdmin())
-                            <a href="{{ route('admin.letter-requests.index') }}"
-                               class="inline-flex items-center px-4 py-2 text-xs font-semibold tracking-widest text-white uppercase bg-indigo-600 border border-transparent rounded-md hover:bg-indigo-500">
+                            <x-primary-button href="{{ route('admin.letter-requests.index') }}">
                                 Kelola Pengajuan
-                            </a>
+                            </x-primary-button>
                         @elseif (auth()->user()->can('create', \App\Models\LetterRequest::class))
-                            <a href="{{ route('warga.letter-requests.create') }}"
-                               class="inline-flex items-center px-4 py-2 text-xs font-semibold tracking-widest text-white uppercase bg-indigo-600 border border-transparent rounded-md hover:bg-indigo-500">
+                            <x-primary-button href="{{ route('warga.letter-requests.create') }}">
                                 + Ajukan Surat Baru
-                            </a>
+                            </x-primary-button>
                         @else
-                            <span class="inline-flex items-center px-4 py-2 text-xs font-semibold tracking-widest text-gray-500 uppercase bg-gray-100 border border-gray-200 rounded-md">
+                            <span class="inline-flex items-center px-4 py-2 text-base font-semibold text-gray-500 bg-gray-100 border border-gray-200 rounded-md">
                                 Menunggu Verifikasi
                             </span>
                         @endif
@@ -170,20 +168,19 @@
                     </a>
                 </div>
 
-                <div class="overflow-x-auto">
-                    <table class="min-w-full text-sm divide-y divide-gray-200">
-                        <thead class="text-xs font-semibold text-left text-gray-500 uppercase bg-gray-50">
+                <x-table>
+                        <thead>
                             <tr>
-                                <th class="px-6 py-3">Tanggal</th>
+                                <x-table-heading label="Tanggal" />
                                 @if (auth()->user()->isAdmin())
-                                    <th class="px-6 py-3">Pemohon</th>
+                                    <x-table-heading label="Pemohon" />
                                 @endif
-                                <th class="px-6 py-3">Jenis Surat</th>
+                                <x-table-heading label="Jenis Surat" />
                                 @if (auth()->user()->isWarga())
-                                    <th class="px-6 py-3">Keperluan</th>
+                                    <x-table-heading label="Keperluan" />
                                 @endif
-                                <th class="px-6 py-3">Status</th>
-                                <th class="px-6 py-3 text-right">Aksi</th>
+                                <x-table-heading label="Status" />
+                                <x-table-heading label="Aksi" class="text-right" />
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100">
@@ -255,9 +252,8 @@
                                 </tr>
                             @endforelse
                         </tbody>
-                    </table>
-                </div>
+                </x-table>
             </div>
-        </div>
+        </x-page-container>
     </div>
 </x-app-layout>

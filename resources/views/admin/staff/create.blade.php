@@ -6,7 +6,7 @@
     </x-slot>
 
     <div class="py-12">
-        <div class="grid max-w-7xl grid-cols-1 gap-6 px-4 mx-auto sm:px-6 lg:px-8 lg:grid-cols-2">
+        <x-page-container class="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <section class="p-6 space-y-5 bg-white shadow-sm sm:rounded-lg">
                 <div>
                     <h3 class="text-lg font-medium text-gray-900">Promosikan warga terdaftar</h3>
@@ -37,7 +37,7 @@
                                     <input type="hidden" name="identifier" value="{{ $resident->email }}">
                                     <input name="position" required maxlength="100" placeholder="Jabatan"
                                            aria-label="Jabatan untuk {{ $resident->name }}"
-                                           class="w-36 text-sm border-gray-300 rounded-md shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                                           class="w-36 text-base border-gray-300 rounded-md shadow-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500">
                                     <x-primary-button>Promosikan</x-primary-button>
                                 </form>
                             </div>
@@ -78,6 +78,6 @@
                     </div>
                 </form>
             </section>
-        </div>
+        </x-page-container>
     </div>
 </x-app-layout>

@@ -17,10 +17,16 @@
                     <p class="mt-2 text-sm text-red-700">{{ $user->verification_rejected_reason }}</p>
                 @endif
             </div>
+
+            @if ($user->verification_status === \App\Enums\UserVerificationStatus::BelumLengkap)
+                <div class="p-4 mt-4 text-base text-yellow-800 border border-yellow-200 rounded-md bg-yellow-50" role="alert">
+                    Profil Anda belum lengkap. Lengkapi data diri agar dapat mengajukan surat.
+                </div>
+            @endif
         @endif
     </header>
 
-    <form method="post" action="{{ route('profile.update') }}" enctype="multipart/form-data" class="mt-6 space-y-6">
+    <form method="post" action="{{ route('profile.update') }}" enctype="multipart/form-data" class="grid grid-cols-1 gap-6 mt-6 md:grid-cols-2">
         @csrf
         @method('patch')
 
@@ -48,40 +54,38 @@
             <x-input-error class="mt-2" :messages="$errors->get('no_hp')" />
         </div>
 
-        <div>
+        <div class="md:col-span-2">
             <x-input-label for="alamat" value="Alamat" />
-            <textarea id="alamat" name="alamat" rows="3" class="block w-full mt-1 border-gray-300 rounded-md shadow-sm focus:border-indigo-500 focus:ring-indigo-500">{{ old('alamat', $user->alamat) }}</textarea>
+            <textarea id="alamat" name="alamat" rows="3" class="block w-full mt-1 text-base border-gray-300 rounded-md shadow-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500">{{ old('alamat', $user->alamat) }}</textarea>
             <x-input-error class="mt-2" :messages="$errors->get('alamat')" />
         </div>
 
-        <div class="grid grid-cols-2 gap-4">
-            <div>
-                <x-input-label for="rt" value="RT" />
-                <x-text-input id="rt" name="rt" type="text" inputmode="numeric" maxlength="3" class="block w-full mt-1" :value="old('rt', $user->rt)" placeholder="003" />
-                <x-input-error class="mt-2" :messages="$errors->get('rt')" />
-            </div>
-
-            @if ($user->isWarga())
-                <div>
-                    <x-input-label for="ktp" value="Foto KTP (opsional)" />
-                    <input id="ktp" name="ktp" type="file" accept="image/jpeg,image/png,image/webp"
-                           class="block w-full mt-1 text-sm text-gray-600 border-gray-300 rounded-md shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
-                    <p class="mt-1 text-xs text-gray-500">JPG, PNG, atau WEBP. Maksimal 2 MB. Foto disimpan privat untuk pemeriksaan pengurus.</p>
-                    @if ($user->ktp_path)
-                        <p class="mt-1 text-xs text-green-700">Foto KTP sudah tersimpan.</p>
-                    @endif
-                    <x-input-error class="mt-2" :messages="$errors->get('ktp')" />
-                </div>
-            @endif
-
-            <div>
-                <x-input-label for="rw" value="RW" />
-                <x-text-input id="rw" name="rw" type="text" inputmode="numeric" maxlength="3" class="block w-full mt-1" :value="old('rw', $user->rw)" placeholder="005" />
-                <x-input-error class="mt-2" :messages="$errors->get('rw')" />
-            </div>
+        <div>
+            <x-input-label for="rt" value="RT" />
+            <x-text-input id="rt" name="rt" type="text" inputmode="numeric" maxlength="3" class="block w-full mt-1" :value="old('rt', $user->rt)" placeholder="003" />
+            <x-input-error class="mt-2" :messages="$errors->get('rt')" />
         </div>
 
-        <div class="flex items-center gap-4">
+        <div>
+            <x-input-label for="rw" value="RW" />
+            <x-text-input id="rw" name="rw" type="text" inputmode="numeric" maxlength="3" class="block w-full mt-1" :value="old('rw', $user->rw)" placeholder="005" />
+            <x-input-error class="mt-2" :messages="$errors->get('rw')" />
+        </div>
+
+        @if ($user->isWarga())
+            <div class="md:col-span-2">
+                <x-input-label for="ktp" value="Foto KTP (opsional)" />
+                <input id="ktp" name="ktp" type="file" accept="image/jpeg,image/png,image/webp"
+                       class="block w-full mt-1 text-base text-gray-600 border-gray-300 rounded-md shadow-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500">
+                <p class="mt-1 text-sm text-gray-500">JPG, PNG, atau WEBP. Maksimal 2 MB. Foto disimpan privat untuk pemeriksaan pengurus.</p>
+                @if ($user->ktp_path)
+                    <p class="mt-1 text-sm text-green-700">Foto KTP sudah tersimpan.</p>
+                @endif
+                <x-input-error class="mt-2" :messages="$errors->get('ktp')" />
+            </div>
+        @endif
+
+        <div class="flex items-center gap-4 md:col-span-2">
             <x-primary-button>Simpan</x-primary-button>
 
             @if (session('status') === 'profile-updated')

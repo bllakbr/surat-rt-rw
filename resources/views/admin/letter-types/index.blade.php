@@ -6,25 +6,23 @@
             <h2 class="text-xl font-semibold leading-tight text-gray-800">
                 Jenis Surat
             </h2>
-            <a href="{{ route('admin.letter-types.create') }}"
-               class="inline-flex items-center px-4 py-2 text-xs font-semibold tracking-widest text-white uppercase transition bg-gray-800 border border-transparent rounded-md hover:bg-gray-700">
+            <x-primary-button href="{{ route('admin.letter-types.create') }}">
                 + Tambah
-            </a>
+            </x-primary-button>
         </div>
     </x-slot>
 
     <div class="py-12">
-        <div class="mx-auto max-w-7xl sm:px-6 lg:px-8">
+        <x-page-container>
             <div class="bg-white shadow-sm sm:rounded-lg">
-                <div class="overflow-x-auto">
-                    <table class="min-w-full text-sm divide-y divide-gray-200">
-                        <thead class="bg-gray-50">
+                <x-table>
+                        <thead>
                             <tr>
-                                <th class="px-6 py-3 font-semibold text-left text-gray-600">Nama</th>
-                                <th class="px-6 py-3 font-semibold text-left text-gray-600">Deskripsi</th>
-                                <th class="px-6 py-3 font-semibold text-center text-gray-600">Status</th>
-                                <th class="px-6 py-3 font-semibold text-center text-gray-600">Jumlah Pengajuan</th>
-                                <th class="px-6 py-3 font-semibold text-right text-gray-600">Aksi</th>
+                                <x-table-heading label="Nama" />
+                                <x-table-heading label="Deskripsi" />
+                                <x-table-heading label="Status" class="text-center" />
+                                <x-table-heading label="Jumlah Pengajuan" class="text-center" />
+                                <x-table-heading label="Aksi" class="text-right" />
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-200">
@@ -71,8 +69,7 @@
                                 </tr>
                             @endforelse
                         </tbody>
-                    </table>
-                </div>
+                </x-table>
 
                 @if ($letterTypes->hasPages())
                     <div class="px-6 py-4 border-t border-gray-200">
@@ -80,6 +77,6 @@
                     </div>
                 @endif
             </div>
-        </div>
+        </x-page-container>
     </div>
 </x-app-layout>

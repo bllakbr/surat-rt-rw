@@ -12,7 +12,7 @@
     </x-slot>
 
     <div class="py-8">
-        <div class="mx-auto max-w-5xl space-y-6 sm:px-6 lg:px-8">
+        <x-page-container class="space-y-6">
             @if (session('success'))
                 <div class="p-4 text-sm text-green-700 bg-green-100 rounded-md" role="status">
                     {{ session('success') }}
@@ -142,6 +142,6 @@
                     @endif
                 </div>
             </div>
-        </div>
+        </x-page-container>
     </div>
 </x-app-layout>

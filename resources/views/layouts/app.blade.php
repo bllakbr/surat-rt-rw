@@ -22,9 +22,9 @@
             <!-- Judul halaman -->
             @isset($header)
                 <header class="bg-white shadow">
-                    <div class="px-4 py-6 mx-auto max-w-7xl sm:px-6 lg:px-8">
+                    <x-page-container class="py-6">
                         {{ $header }}
-                    </div>
+                    </x-page-container>
                 </header>
             @endisset
 

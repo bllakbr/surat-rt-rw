@@ -41,6 +41,60 @@ class LetterRequestControllerTest extends TestCase
             ->assertSee('Surat Keterangan Domisili');
     }
 
+    public function test_warga_letter_request_list_shows_letter_numbers_and_sorts_by_date(): void
+    {
+        $warga = $this->createWarga();
+        $letterType = $this->createLetterType();
+        $olderRequest = $warga->letterRequests()->create([
+            'letter_type_id' => $letterType->id,
+            'purpose' => 'Pengajuan lama.',
+        ]);
+        $olderRequest->forceFill(['created_at' => now()->subDay()])->saveQuietly();
+
+        $newerRequest = $warga->letterRequests()->create([
+            'letter_type_id' => $letterType->id,
+            'purpose' => 'Pengajuan baru.',
+        ]);
+        $newerRequest->forceFill([
+            'created_at' => now(),
+            'letter_number' => '001/RT.01/RW.02/XII/2026',
+        ])->saveQuietly();
+
+        $this->actingAs($warga)
+            ->get(route('warga.letter-requests.index', [
+                'sort' => 'date',
+                'direction' => 'asc',
+            ]))
+            ->assertOk()
+            ->assertSee('Nomor Surat')
+            ->assertSee('001/RT.01/RW.02/XII/2026')
+            ->assertSee('Reset')
+            ->assertSeeInOrder([
+                'Pengajuan lama.',
+                'Pengajuan baru.',
+            ]);
+    }
+
+    public function test_warga_can_filter_letter_requests_by_purpose(): void
+    {
+        $warga = $this->createWarga();
+        $letterType = $this->createLetterType();
+        $warga->letterRequests()->create([
+            'letter_type_id' => $letterType->id,
+            'purpose' => 'Mengurus Kartu Keluarga',
+        ]);
+        $warga->letterRequests()->create([
+            'letter_type_id' => $letterType->id,
+            'purpose' => 'Mengurus surat domisili',
+        ]);
+
+        $this->actingAs($warga)
+            ->get(route('warga.letter-requests.index', ['search' => 'Kartu Keluarga']))
+            ->assertOk()
+            ->assertSee('Mengurus Kartu Keluarga')
+            ->assertDontSee('Mengurus surat domisili');
+    }
+
     public function test_warga_submission_validates_dynamic_fields_and_required_attachments(): void
     {
         $warga = $this->createWarga();

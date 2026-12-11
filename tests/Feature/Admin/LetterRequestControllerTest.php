@@ -41,6 +41,48 @@ class LetterRequestControllerTest extends TestCase
             ->assertSee('Surat Keterangan Domisili');
     }
 
+    public function test_admin_letter_request_list_shows_letter_numbers_and_sorts_by_date(): void
+    {
+        $admin = $this->createAdmin();
+        $letterType = LetterType::create([
+            'name' => 'Surat Keterangan Domisili',
+        ]);
+        $olderWarga = User::factory()->create([
+            'name' => 'Warga Lama',
+        ]);
+        $olderRequest = $olderWarga->letterRequests()->create([
+            'letter_type_id' => $letterType->id,
+            'purpose' => 'Pengajuan lama.',
+        ]);
+        $olderRequest->forceFill(['created_at' => now()->subDay()])->saveQuietly();
+
+        $newerWarga = User::factory()->create([
+            'name' => 'Warga Baru',
+        ]);
+        $newerRequest = $newerWarga->letterRequests()->create([
+            'letter_type_id' => $letterType->id,
+            'purpose' => 'Pengajuan baru.',
+        ]);
+        $newerRequest->forceFill([
+            'created_at' => now(),
+            'letter_number' => '001/RT.01/RW.02/XII/2026',
+        ])->saveQuietly();
+
+        $this->actingAs($admin)
+            ->get(route('admin.letter-requests.index', [
+                'sort' => 'date',
+                'direction' => 'asc',
+            ]))
+            ->assertOk()
+            ->assertSee('Nomor Surat')
+            ->assertSee('001/RT.01/RW.02/XII/2026')
+            ->assertSee('Reset')
+            ->assertSeeInOrder([
+                'Warga Lama',
+                'Warga Baru',
+            ]);
+    }
+
     public function test_admin_can_download_another_wargas_approved_letter_pdf(): void
     {
         $admin = $this->createAdmin();

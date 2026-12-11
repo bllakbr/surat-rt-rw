@@ -166,8 +166,11 @@ class ResidentController extends Controller
             $search = Str::lower($search);
             $query->where(function (Builder $query) use ($search): void {
                 $query->whereRaw('LOWER(name) LIKE ?', ["%{$search}%"])
-                    ->orWhereRaw('LOWER(email) LIKE ?', ["%{$search}%"])
-                    ->orWhere('nik', 'like', "%{$search}%");
+                    ->orWhereRaw('LOWER(email) LIKE ?', ["%{$search}%"]);
+
+                if (preg_match('/^[0-9]{16}$/', $search) === 1) {
+                    $query->orWhere('nik_hash', User::hashNik($search));
+                }
             });
         }
 

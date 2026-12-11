@@ -35,6 +35,14 @@
             <main>
                 {{ $slot }}
             </main>
+
+            <footer class="py-6 text-center text-xs text-gray-500 border-t border-gray-200 bg-white">
+                <div class="flex flex-wrap justify-center gap-2">
+                    <a href="{{ route('privacy') }}" class="hover:text-gray-700 hover:underline">Kebijakan Privasi</a>
+                    <span aria-hidden="true">&middot;</span>
+                    <a href="{{ route('terms') }}" class="hover:text-gray-700 hover:underline">Syarat dan Ketentuan</a>
+                </div>
+            </footer>
         </div>
     </body>
 </html>

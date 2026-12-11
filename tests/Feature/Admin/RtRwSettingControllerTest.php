@@ -111,8 +111,8 @@ class RtRwSettingControllerTest extends TestCase
         ]);
         $warga = User::factory()->create([
             'role' => User::ROLE_WARGA,
-            'rt' => '09',
-            'rw' => '08',
+            'rt' => '005',
+            'rw' => '002',
         ]);
         $settings = RtRwSetting::create($this->settingsData([
             'rt_name' => '05',

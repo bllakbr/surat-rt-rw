@@ -54,7 +54,12 @@
 
         {{-- Footer --}}
         <footer class="py-4 text-center text-xs text-gray-400">
-            &copy; {{ date('Y') }} {{ config('app.name', 'Surat RT/RW') }} &middot; Aman, Cepat & Terpercaya.
+            <div class="flex flex-wrap justify-center gap-2">
+                <a href="{{ route('privacy') }}" class="hover:text-gray-600 hover:underline">Kebijakan Privasi</a>
+                <span aria-hidden="true">&middot;</span>
+                <a href="{{ route('terms') }}" class="hover:text-gray-600 hover:underline">Syarat dan Ketentuan</a>
+            </div>
+            <p class="mt-1">&copy; {{ date('Y') }} {{ config('app.name', 'Surat RT/RW') }} &middot; Aman, Cepat & Terpercaya.</p>
         </footer>
     </body>
 </html>

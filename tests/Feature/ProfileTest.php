@@ -2,8 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Enums\LetterRequestStatus;
+use App\Models\LetterType;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ProfileTest extends TestCase
@@ -22,7 +25,7 @@ class ProfileTest extends TestCase
             ->assertOk()
             ->assertSee('<title>Profil Saya | Surat RT/RW</title>', false)
             ->assertSee('Perbarui Kata Sandi')
-            ->assertSee('Hapus Akun');
+            ->assertSee('Anonimkan Akun');
     }
 
     public function test_profile_information_can_be_updated(): void
@@ -75,9 +78,23 @@ class ProfileTest extends TestCase
         $this->assertNotNull($user->refresh()->email_verified_at);
     }
 
-    public function test_user_can_delete_their_account(): void
+    public function test_user_can_anonymize_their_account_and_keep_letter_requests(): void
     {
-        $user = User::factory()->create();
+        Storage::fake('s3');
+        $user = User::factory()->create([
+            'ktp_path' => 'resident-ktp/user.jpg',
+        ]);
+        Storage::disk('s3')->put($user->ktp_path, 'ktp');
+        $letterRequest = $user->letterRequests()->create([
+            'letter_type_id' => LetterType::create([
+                'name' => 'Surat Keterangan Domisili',
+            ])->id,
+            'purpose' => 'Mengurus surat keterangan domisili.',
+        ]);
+        $letterRequest->status = LetterRequestStatus::Disetujui;
+        $letterRequest->letter_number = '001/RT.01/RW.02/XII/2026';
+        $letterRequest->verification_token = '550e8400-e29b-41d4-a716-446655440010';
+        $letterRequest->save();
 
         $response = $this
             ->actingAs($user)
@@ -90,7 +107,18 @@ class ProfileTest extends TestCase
             ->assertRedirect('/');
 
         $this->assertGuest();
-        $this->assertNull($user->fresh());
+        $anonymizedUser = $user->fresh();
+
+        $this->assertModelExists($anonymizedUser);
+        $this->assertSame('Warga Anonim', $anonymizedUser->name);
+        $this->assertSame('anonymized-'.$user->id.'@invalid.example', $anonymizedUser->email);
+        $this->assertNull($anonymizedUser->nik);
+        $this->assertNull($anonymizedUser->nik_hash);
+        $this->assertNull($anonymizedUser->no_hp);
+        $this->assertNull($anonymizedUser->alamat);
+        $this->assertNotNull($anonymizedUser->anonymized_at);
+        $this->assertModelExists($letterRequest->fresh());
+        Storage::disk('s3')->assertMissing('resident-ktp/user.jpg');
     }
 
     public function test_correct_password_must_be_provided_to_delete_account(): void

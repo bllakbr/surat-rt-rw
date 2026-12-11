@@ -173,6 +173,11 @@
 
     {{-- Footer --}}
     <footer class="py-8 text-xs text-center text-gray-500 bg-white border-t border-gray-100">
+        <div class="flex flex-wrap justify-center gap-2 mb-2">
+            <a href="{{ route('privacy') }}" class="hover:text-gray-700 hover:underline">Kebijakan Privasi</a>
+            <span aria-hidden="true">&middot;</span>
+            <a href="{{ route('terms') }}" class="hover:text-gray-700 hover:underline">Syarat dan Ketentuan</a>
+        </div>
         <p>&copy; {{ date('Y') }} {{ config('app.name', 'Surat RT/RW') }} &middot; Sistem Informasi Pelayanan Surat Pengantar Rukun Tetangga / Rukun Warga.</p>
     </footer>
 </body>

@@ -34,6 +34,7 @@ class RegisteredUserController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
+            'privacy_accepted' => ['accepted'],
         ]);
 
         $user = User::create([
@@ -41,6 +42,12 @@ class RegisteredUserController extends Controller
             'email' => $request->email,
             'password' => Hash::make($request->password),
         ]);
+
+        $acceptedAt = now();
+        $user->forceFill([
+            'privacy_accepted_at' => $acceptedAt,
+            'terms_accepted_at' => $acceptedAt,
+        ])->save();
 
         event(new Registered($user));
 

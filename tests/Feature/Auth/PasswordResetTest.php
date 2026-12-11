@@ -47,6 +47,24 @@ class PasswordResetTest extends TestCase
         });
     }
 
+    public function test_reset_password_response_does_not_disclose_whether_email_exists(): void
+    {
+        Notification::fake();
+
+        $knownUser = User::factory()->create();
+
+        $knownResponse = $this->post('/forgot-password', ['email' => $knownUser->email]);
+        $unknownResponse = $this->post('/forgot-password', ['email' => 'unknown@example.test']);
+
+        $knownResponse->assertSessionHas('status', 'Jika email terdaftar, tautan pengaturan ulang kata sandi telah dikirim.');
+        $unknownResponse->assertSessionHas('status', 'Jika email terdaftar, tautan pengaturan ulang kata sandi telah dikirim.');
+        $knownResponse->assertSessionHasNoErrors();
+        $unknownResponse->assertSessionHasNoErrors();
+
+        Notification::assertSentTo($knownUser, ResetPassword::class);
+        Notification::assertNotSentTo(User::factory()->make(['email' => 'unknown@example.test']), ResetPassword::class);
+    }
+
     public function test_reset_password_screen_can_be_rendered(): void
     {
         Notification::fake();

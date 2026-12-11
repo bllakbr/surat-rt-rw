@@ -4,6 +4,7 @@ namespace Tests\Feature\Admin;
 
 use App\Mail\AdminInvitationMail;
 use App\Models\AdminInvitation;
+use App\Models\RtRwSetting;
 use App\Models\StaffAudit;
 use App\Models\User;
 use Database\Seeders\AdminSeeder;
@@ -408,6 +409,7 @@ class StaffManagementTest extends TestCase
             'role' => User::ROLE_ADMIN,
             'password' => 'password',
             'password_confirmation' => 'password',
+            'privacy_accepted' => '1',
         ])->assertRedirect(route('dashboard', absolute: false));
 
         $this->assertDatabaseHas('users', [
@@ -466,8 +468,52 @@ class StaffManagementTest extends TestCase
             ->assertSee('Buat akun pengurus baru');
     }
 
+    public function test_super_admin_cannot_find_or_promote_resident_from_another_rt_rw(): void
+    {
+        $superAdmin = $this->makeSuperAdmin();
+        $resident = User::factory()->create([
+            'name' => 'Warga Lain Wilayah',
+            'email' => 'warga-lain@example.test',
+            'role' => User::ROLE_WARGA,
+            'nik' => '3201010101010003',
+            'rt' => '003',
+            'rw' => '002',
+        ]);
+
+        $this->actingAs($superAdmin)
+            ->get(route('admin.staff.create', ['search' => $resident->email]))
+            ->assertOk()
+            ->assertDontSee('Warga Lain Wilayah');
+
+        $this->actingAs($superAdmin)
+            ->post(route('admin.staff.promote'), [
+                'identifier' => $resident->nik,
+                'position' => 'Sekretaris',
+            ])
+            ->assertSessionHasErrors('identifier');
+
+        $this->assertSame(User::ROLE_WARGA, $resident->fresh()->role);
+    }
+
     private function makeSuperAdmin(): User
     {
+        RtRwSetting::query()->firstOrCreate([
+            'id' => 1,
+        ], [
+            'rt_name' => '001',
+            'rw_name' => '002',
+            'kelurahan' => 'Sejahtera',
+            'kecamatan' => 'Makmur',
+            'kota' => 'Bandung',
+            'provinsi' => 'Jawa Barat',
+            'secretariat_address' => 'Jl. Contoh No. 1',
+            'postal_code' => '40111',
+            'whatsapp' => '628123456789',
+            'rt_signer_name' => 'Budi',
+            'rt_signer_position' => 'Ketua RT',
+            'letter_number_format' => RtRwSetting::DEFAULT_LETTER_NUMBER_FORMAT,
+        ]);
+
         return User::factory()->create([
             'role' => User::ROLE_ADMIN,
             'position' => 'Ketua RT',

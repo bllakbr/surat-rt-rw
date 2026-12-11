@@ -30,7 +30,7 @@
                             <div class="flex flex-wrap items-center justify-between gap-3 p-3 border rounded-md">
                                 <div>
                                     <div class="font-medium text-gray-900">{{ $resident->name }}</div>
-                                    <div class="text-sm text-gray-500">{{ $resident->email }} · NIK: {{ $resident->nik ?: '-' }}</div>
+                                    <div class="text-sm text-gray-500">{{ $resident->email }} · NIK: {{ $resident->maskedNik() ?: '-' }}</div>
                                 </div>
                                 <form method="POST" action="{{ route('admin.staff.promote') }}" class="flex flex-wrap items-center gap-2">
                                     @csrf

@@ -4,6 +4,7 @@ namespace Tests\Feature\Admin;
 
 use App\Enums\LetterRequestStatus;
 use App\Models\LetterType;
+use App\Models\RtRwSetting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -28,9 +29,7 @@ class LetterRequestControllerTest extends TestCase
 
     public function test_admin_letter_request_list_ignores_corrupted_cached_type_options(): void
     {
-        $admin = User::factory()->create([
-            'role' => User::ROLE_ADMIN,
-        ]);
+        $admin = $this->createAdmin();
         LetterType::create([
             'name' => 'Surat Keterangan Domisili',
         ]);
@@ -44,9 +43,7 @@ class LetterRequestControllerTest extends TestCase
 
     public function test_admin_can_download_another_wargas_approved_letter_pdf(): void
     {
-        $admin = User::factory()->create([
-            'role' => User::ROLE_ADMIN,
-        ]);
+        $admin = $this->createAdmin();
         $warga = User::factory()->create([
             'role' => User::ROLE_WARGA,
         ]);
@@ -71,9 +68,7 @@ class LetterRequestControllerTest extends TestCase
 
     public function test_admin_can_preview_another_wargas_approved_letter_pdf_inline(): void
     {
-        $admin = User::factory()->create([
-            'role' => User::ROLE_ADMIN,
-        ]);
+        $admin = $this->createAdmin();
         $warga = User::factory()->create([
             'role' => User::ROLE_WARGA,
         ]);
@@ -98,9 +93,7 @@ class LetterRequestControllerTest extends TestCase
 
     public function test_admin_cannot_download_letter_pdf_before_approval(): void
     {
-        $admin = User::factory()->create([
-            'role' => User::ROLE_ADMIN,
-        ]);
+        $admin = $this->createAdmin();
         $warga = User::factory()->create([
             'role' => User::ROLE_WARGA,
         ]);
@@ -119,9 +112,7 @@ class LetterRequestControllerTest extends TestCase
 
     public function test_admin_letter_details_show_separate_preview_and_download_links(): void
     {
-        $admin = User::factory()->create([
-            'role' => User::ROLE_ADMIN,
-        ]);
+        $admin = $this->createAdmin();
         $warga = User::factory()->create([
             'role' => User::ROLE_WARGA,
         ]);
@@ -167,9 +158,7 @@ class LetterRequestControllerTest extends TestCase
 
     public function test_admin_request_pages_report_server_timing_and_log_the_route_duration(): void
     {
-        $admin = User::factory()->create([
-            'role' => User::ROLE_ADMIN,
-        ]);
+        $admin = $this->createAdmin();
         Log::spy();
 
         $response = $this->actingAs($admin)
@@ -189,9 +178,7 @@ class LetterRequestControllerTest extends TestCase
 
     public function test_admin_approval_updates_request_and_adds_status_log(): void
     {
-        $admin = User::factory()->create([
-            'role' => User::ROLE_ADMIN,
-        ]);
+        $admin = $this->createAdmin();
         $warga = User::factory()->create();
         $letterType = LetterType::create([
             'name' => 'Surat Keterangan Domisili',
@@ -228,9 +215,7 @@ class LetterRequestControllerTest extends TestCase
 
     public function test_admin_cannot_skip_from_submitted_to_approved(): void
     {
-        $admin = User::factory()->create([
-            'role' => User::ROLE_ADMIN,
-        ]);
+        $admin = $this->createAdmin();
         $warga = User::factory()->create();
         $letterRequest = $warga->letterRequests()->create([
             'letter_type_id' => LetterType::create([
@@ -258,9 +243,7 @@ class LetterRequestControllerTest extends TestCase
     public function test_admin_must_provide_note_for_revision_or_rejection(
         LetterRequestStatus $status,
     ): void {
-        $admin = User::factory()->create([
-            'role' => User::ROLE_ADMIN,
-        ]);
+        $admin = $this->createAdmin();
         $warga = User::factory()->create();
         $letterRequest = $warga->letterRequests()->create([
             'letter_type_id' => LetterType::create([
@@ -292,5 +275,69 @@ class LetterRequestControllerTest extends TestCase
             'perlu perbaikan' => [LetterRequestStatus::PerluPerbaikan],
             'ditolak' => [LetterRequestStatus::Ditolak],
         ];
+    }
+
+    public function test_admin_cannot_open_letter_request_from_another_rt_rw(): void
+    {
+        $admin = $this->createAdmin();
+        $warga = User::factory()->create([
+            'role' => User::ROLE_WARGA,
+            'rt' => '003',
+            'rw' => '002',
+        ]);
+        $letterRequest = $warga->letterRequests()->create([
+            'letter_type_id' => LetterType::create([
+                'name' => 'Surat Keterangan Domisili',
+            ])->id,
+            'purpose' => 'Mengurus surat keterangan domisili.',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.letter-requests.show', $letterRequest))
+            ->assertForbidden();
+    }
+
+    public function test_admin_can_search_another_wargas_letter_request_by_nik(): void
+    {
+        $admin = $this->createAdmin();
+        $warga = User::factory()->create([
+            'role' => User::ROLE_WARGA,
+            'nik' => '3201010101010004',
+        ]);
+        $letterRequest = $warga->letterRequests()->create([
+            'letter_type_id' => LetterType::create([
+                'name' => 'Surat Keterangan Domisili',
+            ])->id,
+            'purpose' => 'Mengurus surat keterangan domisili.',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.letter-requests.index', ['search' => $warga->nik]))
+            ->assertOk()
+            ->assertSee($warga->name);
+    }
+
+    private function createAdmin(): User
+    {
+        RtRwSetting::query()->firstOrCreate([
+            'id' => 1,
+        ], [
+            'rt_name' => '001',
+            'rw_name' => '002',
+            'kelurahan' => 'Sejahtera',
+            'kecamatan' => 'Makmur',
+            'kota' => 'Bandung',
+            'provinsi' => 'Jawa Barat',
+            'secretariat_address' => 'Jl. Contoh No. 1',
+            'postal_code' => '40111',
+            'whatsapp' => '628123456789',
+            'rt_signer_name' => 'Budi',
+            'rt_signer_position' => 'Ketua RT',
+            'letter_number_format' => RtRwSetting::DEFAULT_LETTER_NUMBER_FORMAT,
+        ]);
+
+        return User::factory()->create([
+            'role' => User::ROLE_ADMIN,
+        ]);
     }
 }

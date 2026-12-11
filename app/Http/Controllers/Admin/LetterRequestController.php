@@ -8,6 +8,8 @@ use App\Http\Requests\RevokeLetterRequestRequest;
 use App\Http\Requests\UpdateLetterStatusRequest;
 use App\Models\LetterRequest;
 use App\Models\LetterType;
+use App\Models\RtRwSetting;
+use App\Models\User;
 use App\Services\LetterNumberGenerator;
 use App\Services\LetterPdf;
 use Illuminate\Http\RedirectResponse;
@@ -16,28 +18,40 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class LetterRequestController extends Controller
 {
     public function index(Request $request)
     {
+        Gate::authorize('viewAny', LetterRequest::class);
+
+        $settings = RtRwSetting::current();
         $query = LetterRequest::query()
             ->select(['id', 'user_id', 'letter_type_id', 'created_at', 'status', 'letter_number'])
             ->with([
                 'user:id,name,rt,rw',
                 'letterType:id,name',
             ])
+            ->whereHas('user', function ($query) use ($settings): void {
+                $query->where('rt', User::normalizeRtRw($settings->rt_name))
+                    ->where('rw', User::normalizeRtRw($settings->rw_name));
+            })
             ->latest();
 
         if ($request->filled('search')) {
             $search = trim($request->input('search'));
-            $query->where(function ($q) use ($search) {
-                $q->where('letter_number', 'ilike', "%{$search}%")
-                    ->orWhere('purpose', 'ilike', "%{$search}%")
-                    ->orWhereHas('user', function ($uq) use ($search) {
-                        $uq->where('name', 'ilike', "%{$search}%")
-                            ->orWhere('nik', 'ilike', "%{$search}%");
+            $searchLower = Str::lower($search);
+            $query->where(function ($q) use ($search, $searchLower) {
+                $q->whereRaw('LOWER(letter_number) LIKE ?', ["%{$searchLower}%"])
+                    ->orWhereRaw('LOWER(purpose) LIKE ?', ["%{$searchLower}%"])
+                    ->orWhereHas('user', function ($uq) use ($search, $searchLower) {
+                        $uq->whereRaw('LOWER(name) LIKE ?', ["%{$searchLower}%"]);
+
+                        if (preg_match('/^[0-9]{16}$/', $search) === 1) {
+                            $uq->orWhere('nik_hash', User::hashNik($search));
+                        }
                     });
             });
         }

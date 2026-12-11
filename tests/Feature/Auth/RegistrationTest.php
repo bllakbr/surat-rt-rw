@@ -23,9 +23,28 @@ class RegistrationTest extends TestCase
             'email' => 'test@example.com',
             'password' => 'password',
             'password_confirmation' => 'password',
+            'privacy_accepted' => '1',
         ]);
 
         $this->assertAuthenticated();
         $response->assertRedirect(route('dashboard', absolute: false));
+
+        $user = auth()->user();
+
+        $this->assertNotNull($user->privacy_accepted_at);
+        $this->assertNotNull($user->terms_accepted_at);
+    }
+
+    public function test_registration_requires_privacy_and_terms_acceptance(): void
+    {
+        $response = $this->post('/register', [
+            'name' => 'Test User',
+            'email' => 'test@example.com',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+        ]);
+
+        $response->assertSessionHasErrors('privacy_accepted');
+        $this->assertGuest();
     }
 }

@@ -820,6 +820,44 @@ class LetterRequestControllerTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_warga_cannot_view_another_wargas_letter_request(): void
+    {
+        $owner = $this->createWarga();
+        $otherWarga = $this->createWarga();
+        $letterRequest = $owner->letterRequests()->create([
+            'letter_type_id' => $this->createLetterType()->id,
+            'purpose' => 'Mengurus surat keterangan domisili.',
+        ]);
+
+        $this->actingAs($otherWarga)
+            ->get(route('warga.letter-requests.show', $letterRequest))
+            ->assertForbidden();
+    }
+
+    public function test_warga_cannot_update_another_wargas_letter_request(): void
+    {
+        $owner = $this->createWarga();
+        $otherWarga = $this->createWarga();
+        $letterType = $this->createLetterType();
+        $letterRequest = $owner->letterRequests()->create([
+            'letter_type_id' => $letterType->id,
+            'purpose' => 'Mengurus surat keterangan domisili.',
+            'status' => LetterRequestStatus::Diajukan,
+        ]);
+
+        $this->actingAs($otherWarga)
+            ->put(route('warga.letter-requests.update', $letterRequest), [
+                'letter_type_id' => $letterType->id,
+                'purpose' => 'Mengubah pengajuan warga lain.',
+            ])
+            ->assertForbidden();
+
+        $this->assertSame(
+            'Mengurus surat keterangan domisili.',
+            $letterRequest->fresh()->purpose,
+        );
+    }
+
     private function createWarga(): User
     {
         return User::factory()->create([

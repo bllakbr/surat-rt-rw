@@ -4,16 +4,22 @@ namespace App\Policies;
 
 use App\Enums\LetterRequestStatus;
 use App\Models\LetterRequest;
+use App\Models\RtRwSetting;
 use App\Models\User;
 
 class LetterRequestPolicy
 {
+    public function viewAny(User $user): bool
+    {
+        return $user->isAdmin();
+    }
+
     /**
-     * Admin boleh melihat semua pengajuan, warga hanya miliknya.
+     * Admin dalam RT/RW yang sama boleh melihat pengajuan, warga hanya miliknya.
      */
     public function view(User $user, LetterRequest $letterRequest): bool
     {
-        return $user->isAdmin() || $this->isOwner($user, $letterRequest);
+        return $this->canManage($user, $letterRequest) || $this->isOwner($user, $letterRequest);
     }
 
     /**
@@ -57,7 +63,7 @@ class LetterRequestPolicy
      */
     public function process(User $user, LetterRequest $letterRequest): bool
     {
-        return $user->isAdmin()
+        return $this->canManage($user, $letterRequest)
             && count($letterRequest->adminAllowedTransitions()) > 0;
     }
 
@@ -71,16 +77,34 @@ class LetterRequestPolicy
             [LetterRequestStatus::Disetujui, LetterRequestStatus::Selesai],
             true,
         )
-            && ($user->isAdmin() || $this->isOwner($user, $letterRequest));
+            && ($this->canManage($user, $letterRequest) || $this->isOwner($user, $letterRequest));
     }
 
     public function revoke(User $user, LetterRequest $letterRequest): bool
     {
-        return $user->isAdmin()
+        return $this->canManage($user, $letterRequest)
             && in_array($letterRequest->status, [
                 LetterRequestStatus::Disetujui,
                 LetterRequestStatus::Selesai,
             ], true)
             && $letterRequest->revoked_at === null;
+    }
+
+    private function canManage(User $user, LetterRequest $letterRequest): bool
+    {
+        if (! $user->isAdmin()) {
+            return false;
+        }
+
+        $applicant = $letterRequest->user;
+
+        if ($applicant === null) {
+            return false;
+        }
+
+        $settings = RtRwSetting::current();
+
+        return $applicant->rt === User::normalizeRtRw($settings->rt_name)
+            && $applicant->rw === User::normalizeRtRw($settings->rw_name);
     }
 }

@@ -37,7 +37,16 @@ class ProfileUpdateRequest extends FormRequest
             'nik' => [
                 $wajib,
                 'regex:'.User::NIK_PATTERN,
-                Rule::unique(User::class)->ignore($user->id),
+                function (string $attribute, mixed $value, \Closure $fail) use ($user): void {
+                    if (! is_string($value) || User::query()
+                        ->where('nik_hash', User::hashNik($value))
+                        ->where('id', '!=', $user->id)
+                        ->doesntExist()) {
+                        return;
+                    }
+
+                    $fail('NIK ini sudah terdaftar pada akun lain.');
+                },
             ],
             'no_hp' => [$wajib, 'string', 'regex:/^62[0-9]{9,13}$/', 'max:20'],
             'alamat' => [$wajib, 'string', 'max:500'],

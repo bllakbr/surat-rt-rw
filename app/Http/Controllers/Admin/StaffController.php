@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Mail\AdminInvitationMail;
 use App\Models\AdminInvitation;
+use App\Models\RtRwSetting;
 use App\Models\StaffAudit;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -42,12 +43,18 @@ class StaffController extends Controller
         $residents = collect();
 
         if ($search !== '') {
+            $settings = RtRwSetting::current();
             $residents = User::query()
                 ->where('role', User::ROLE_WARGA)
+                ->where('rt', User::normalizeRtRw($settings->rt_name))
+                ->where('rw', User::normalizeRtRw($settings->rw_name))
                 ->where(function (Builder $query) use ($search): void {
                     $query->where('name', 'like', "%{$search}%")
-                        ->orWhere('email', 'like', "%{$search}%")
-                        ->orWhere('nik', 'like', "%{$search}%");
+                        ->orWhere('email', 'like', "%{$search}%");
+
+                    if (preg_match('/^[0-9]{16}$/', $search) === 1) {
+                        $query->orWhere('nik_hash', User::hashNik($search));
+                    }
                 })
                 ->orderBy('name')
                 ->limit(20)
@@ -74,11 +81,17 @@ class StaffController extends Controller
         ]);
 
         DB::transaction(function () use ($validated, $request): void {
+            $settings = RtRwSetting::current();
             $resident = User::query()
                 ->where('role', User::ROLE_WARGA)
+                ->where('rt', User::normalizeRtRw($settings->rt_name))
+                ->where('rw', User::normalizeRtRw($settings->rw_name))
                 ->where(function (Builder $query) use ($validated): void {
-                    $query->where('email', $validated['identifier'])
-                        ->orWhere('nik', $validated['identifier']);
+                    $query->where('email', $validated['identifier']);
+
+                    if (preg_match('/^[0-9]{16}$/', $validated['identifier']) === 1) {
+                        $query->orWhere('nik_hash', User::hashNik($validated['identifier']));
+                    }
                 })
                 ->lockForUpdate()
                 ->first();

@@ -57,6 +57,23 @@
             <x-input-error :messages="$errors->get('password_confirmation')" class="mt-2" />
         </div>
 
+        <div>
+            <label for="privacy_accepted" class="flex items-start gap-3 text-sm text-gray-600">
+                <input id="privacy_accepted"
+                       name="privacy_accepted"
+                       type="checkbox"
+                       value="1"
+                       @checked(old('privacy_accepted'))
+                       required
+                       class="mt-0.5 rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500">
+                <span>
+                    Saya menyetujui <a href="{{ route('privacy') }}" target="_blank" rel="noopener" class="font-semibold text-indigo-600 hover:underline">Kebijakan Privasi</a>
+                    dan <a href="{{ route('terms') }}" target="_blank" rel="noopener" class="font-semibold text-indigo-600 hover:underline">Syarat dan Ketentuan</a>.
+                </span>
+            </label>
+            <x-input-error :messages="$errors->get('privacy_accepted')" class="mt-2" />
+        </div>
+
         <div class="pt-2">
             <button type="submit"
                     class="w-full inline-flex justify-center items-center py-2.5 px-4 border border-transparent rounded-lg shadow-sm text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-500 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition">

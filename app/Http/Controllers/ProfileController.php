@@ -9,9 +9,11 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 use RuntimeException;
 
@@ -110,10 +112,40 @@ class ProfileController extends Controller
         ]);
 
         $user = $request->user();
+        $ktpPath = $user->ktp_path;
+        $anonymizedAt = now();
+
+        DB::transaction(function () use ($user, $anonymizedAt): void {
+            $user->forceFill([
+                'name' => 'Warga Anonim',
+                'email' => 'anonymized-'.$user->id.'@invalid.example',
+                'password' => bcrypt(Str::random(64)),
+                'remember_token' => null,
+                'nik' => null,
+                'nik_hash' => null,
+                'no_hp' => null,
+                'alamat' => null,
+                'rt' => null,
+                'rw' => null,
+                'ktp_path' => null,
+                'email_verified_at' => null,
+                'last_login_at' => null,
+                'verification_status' => UserVerificationStatus::BelumLengkap,
+                'verification_rejected_reason' => null,
+                'verification_reviewed_at' => null,
+                'verified_by_id' => null,
+                'privacy_accepted_at' => null,
+                'terms_accepted_at' => null,
+                'is_active' => false,
+                'anonymized_at' => $anonymizedAt,
+            ])->save();
+        });
+
+        if ($ktpPath !== null) {
+            Storage::disk('s3')->delete($ktpPath);
+        }
 
         Auth::logout();
-
-        $user->delete();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

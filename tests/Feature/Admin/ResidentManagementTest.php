@@ -64,6 +64,26 @@ class ResidentManagementTest extends TestCase
             ->assertDontSee('Ayu Terverifikasi');
     }
 
+    public function test_admin_can_search_by_nik_and_sees_only_a_masked_nik_in_the_list(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $this->createSettings();
+
+        $resident = User::factory()->pendingVerification()->create([
+            'name' => 'Warga Pencarian NIK',
+            'nik' => '3201010101010001',
+            'rt' => '001',
+            'rw' => '002',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.warga.index', ['search' => $resident->nik]))
+            ->assertOk()
+            ->assertSee('Warga Pencarian NIK')
+            ->assertSee('3201********0001')
+            ->assertDontSee('>'.$resident->nik.'<', false);
+    }
+
     public function test_admin_cannot_open_resident_from_another_rt_rw(): void
     {
         $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);

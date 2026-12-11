@@ -62,7 +62,7 @@
                                     <div class="font-medium text-gray-900">{{ $resident->name }}</div>
                                     <div class="text-xs text-gray-500">{{ $resident->email }}</div>
                                 </td>
-                                <td class="px-6 py-4 font-mono text-gray-600">{{ $resident->nik ?: '-' }}</td>
+                                <td class="px-6 py-4 font-mono text-gray-600">{{ $resident->maskedNik() ?: '-' }}</td>
                                 <td class="px-6 py-4 whitespace-nowrap text-gray-600">RT {{ $resident->rt ?: '-' }} / RW {{ $resident->rw ?: '-' }}</td>
                                 <td class="px-6 py-4 whitespace-nowrap">
                                     <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full {{ $resident->verification_status->badgeClasses() }}">

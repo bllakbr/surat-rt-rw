@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use RuntimeException;
 
 class User extends Authenticatable
 {
@@ -46,7 +47,21 @@ class User extends Authenticatable
         'password',
         'remember_token',
         'ktp_path',
+        'nik_hash',
     ];
+
+    protected static function booted(): void
+    {
+        static::saving(function (User $user): void {
+            if (! $user->isDirty('nik')) {
+                return;
+            }
+
+            $user->nik_hash = $user->nik === null
+                ? null
+                : self::hashNik($user->nik);
+        });
+    }
 
     protected function casts(): array
     {
@@ -58,7 +73,31 @@ class User extends Authenticatable
             'last_login_at' => 'datetime',
             'verification_status' => UserVerificationStatus::class,
             'verification_reviewed_at' => 'datetime',
+            'privacy_accepted_at' => 'datetime',
+            'terms_accepted_at' => 'datetime',
+            'anonymized_at' => 'datetime',
+            'nik' => 'encrypted',
         ];
+    }
+
+    public static function hashNik(string $nik): string
+    {
+        $key = config('privacy.nik_hmac_key');
+
+        if (! is_string($key) || $key === '') {
+            throw new RuntimeException('NIK HMAC key is not configured.');
+        }
+
+        return hash_hmac('sha256', $nik, $key);
+    }
+
+    public function maskedNik(): ?string
+    {
+        if (! is_string($this->nik) || strlen($this->nik) !== 16) {
+            return null;
+        }
+
+        return substr($this->nik, 0, 4).str_repeat('*', 8).substr($this->nik, -4);
     }
 
     public function isAdmin(): bool

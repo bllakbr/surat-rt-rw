@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\LetterNumberGenerator;
 use App\Services\LetterPdf;
 use App\Services\LetterRequestNotifier;
+use App\Services\UploadStorage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -198,11 +199,11 @@ class LetterRequestController extends Controller
             : ($letterRequest->attachments[$attachmentKey] ?? null);
 
         abort_unless(
-            $attachmentPath && Storage::exists($attachmentPath),
+            $attachmentPath && Storage::disk(UploadStorage::disk())->exists($attachmentPath),
             404
         );
 
-        $response = Storage::download($attachmentPath);
+        $response = Storage::disk(UploadStorage::disk())->download($attachmentPath);
         $response->headers->set('Cache-Control', 'private, no-store, max-age=0');
 
         return $response;

@@ -13,6 +13,8 @@ use App\Models\User;
 use App\Services\LetterPdf;
 use App\Services\LetterRequestNotifier;
 use App\Services\TemporaryUploadManager;
+use App\Services\UploadStorage;
+use App\Services\UploadStorageUnavailableException;
 use Aws\Exception\AwsException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
@@ -139,8 +141,14 @@ class LetterRequestController extends Controller
                 $data['attachment_key'],
                 $data['mime_type'],
                 (int) $data['byte_size'],
-            ),
-        );
+            );
+        } catch (UploadStorageUnavailableException) {
+            return response()->json([
+                'message' => 'Unggahan sementara belum tersedia. Silakan coba lagi nanti.',
+            ], 503);
+        }
+
+        return response()->json($upload);
     }
 
     public function store(
@@ -192,7 +200,7 @@ class LetterRequestController extends Controller
 
         if ($hasAttachment) {
             try {
-                $attachmentPath = $attachment->store('attachments');
+                $attachmentPath = $attachment->store('attachments', UploadStorage::disk());
 
                 if ($attachmentPath === false) {
                     unset($data['attachment']);
@@ -244,11 +252,11 @@ class LetterRequestController extends Controller
             ]);
 
             if (! empty($data['attachment'])) {
-                Storage::delete($data['attachment']);
+                Storage::disk(UploadStorage::disk())->delete($data['attachment']);
             }
 
             foreach ($storedTypeAttachments as $path) {
-                Storage::delete($path);
+                Storage::disk(UploadStorage::disk())->delete($path);
             }
 
             $temporaryUploads->deletePermanentFiles(
@@ -346,7 +354,7 @@ class LetterRequestController extends Controller
 
         if ($request->hasFile('attachment')) {
             try {
-                $attachmentPath = $attachment->store('attachments');
+                $attachmentPath = $attachment->store('attachments', UploadStorage::disk());
             } catch (Throwable $e) {
                 Log::warning('Warga letter request attachment replacement failed', [
                     'exception_class' => $e::class,
@@ -354,7 +362,7 @@ class LetterRequestController extends Controller
                 ]);
 
                 foreach ($newTypeAttachments as $path) {
-                    Storage::delete($path);
+                    Storage::disk(UploadStorage::disk())->delete($path);
                 }
 
                 $temporaryUploads->deletePermanentFiles(
@@ -420,11 +428,11 @@ class LetterRequestController extends Controller
             }
         } catch (Throwable $e) {
             foreach ($newTypeAttachments as $path) {
-                Storage::delete($path);
+                Storage::disk(UploadStorage::disk())->delete($path);
             }
 
             if ($newAttachmentPath !== null) {
-                Storage::delete($newAttachmentPath);
+                Storage::disk(UploadStorage::disk())->delete($newAttachmentPath);
             }
 
             $temporaryUploads->deletePermanentFiles(
@@ -435,15 +443,15 @@ class LetterRequestController extends Controller
         }
 
         if ($newAttachmentPath !== null && $previousAttachment) {
-            Storage::delete($previousAttachment);
+            Storage::disk(UploadStorage::disk())->delete($previousAttachment);
         }
 
         foreach ($replacedTypeAttachments as $path) {
-            Storage::delete($path);
+            Storage::disk(UploadStorage::disk())->delete($path);
         }
 
         foreach ($removedTypeAttachments as $path) {
-            Storage::delete($path);
+            Storage::disk(UploadStorage::disk())->delete($path);
         }
 
         $redirect = redirect()
@@ -495,11 +503,11 @@ class LetterRequestController extends Controller
             : ($letterRequest->attachments[$attachmentKey] ?? null);
 
         abort_unless(
-            $attachmentPath && Storage::exists($attachmentPath),
+            $attachmentPath && Storage::disk(UploadStorage::disk())->exists($attachmentPath),
             404
         );
 
-        $response = Storage::download($attachmentPath);
+        $response = Storage::disk(UploadStorage::disk())->download($attachmentPath);
         $response->headers->set('Cache-Control', 'private, no-store, max-age=0');
 
         return $response;
@@ -677,7 +685,7 @@ class LetterRequestController extends Controller
             }
 
             try {
-                $path = $file->store('attachments');
+                $path = $file->store('attachments', UploadStorage::disk());
 
                 if ($path === false) {
                     throw new \RuntimeException('Attachment storage returned false.');
@@ -686,7 +694,7 @@ class LetterRequestController extends Controller
                 $storedPaths[$key] = $path;
             } catch (Throwable $exception) {
                 foreach ($storedPaths as $storedPath) {
-                    Storage::delete($storedPath);
+                    Storage::disk(UploadStorage::disk())->delete($storedPath);
                 }
 
                 Log::warning('Warga letter request required attachment storage failed', [

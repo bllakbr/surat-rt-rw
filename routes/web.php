@@ -10,10 +10,13 @@ use App\Http\Controllers\Cron\PruneTemporaryUploadsController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\LegalController;
+use App\Http\Controllers\LocalTemporaryUploadController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\VerificationController;
 use App\Http\Controllers\Warga\LetterRequestController;
+use App\Services\UploadStorage;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', LandingController::class)->name('home');
@@ -30,6 +33,13 @@ Route::middleware('throttle:30,1')->group(function () {
     Route::post('/verifikasi', [VerificationController::class, 'check'])
         ->name('verification.check');
 });
+
+if (UploadStorage::localMode()) {
+    Route::put('/local-uploads/{token}', LocalTemporaryUploadController::class)
+        ->middleware(['auth', 'active', 'role:warga', 'profile_verified', 'signed', 'throttle:30,1'])
+        ->withoutMiddleware(PreventRequestForgery::class)
+        ->name('local-uploads.store');
+}
 
 Route::get('/dashboard', DashboardController::class)
     ->middleware(['auth', 'active', 'verified', 'performance'])

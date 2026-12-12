@@ -73,7 +73,7 @@ class LetterPdf
             return null;
         }
 
-        $disk = Storage::disk('s3');
+        $disk = Storage::disk(UploadStorage::disk());
 
         if (! $disk->exists($path)) {
             throw new RuntimeException("The configured letter image {$path} does not exist.");

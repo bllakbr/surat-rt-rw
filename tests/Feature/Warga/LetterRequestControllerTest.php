@@ -11,7 +11,10 @@ use App\Models\User;
 use App\Services\UploadStorage;
 use Aws\Command;
 use Aws\Exception\AwsException;
+use Aws\Result;
+use Aws\S3\S3Client;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Filesystem\AwsS3V3Adapter;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -366,6 +369,70 @@ class LetterRequestControllerTest extends TestCase
         );
         $this->assertNotNull($temporaryUpload->claimed_at);
         Storage::disk('s3')->assertExists($letterRequest->attachments['foto-ktp']);
+    }
+
+    public function test_warga_can_submit_an_image_uploaded_to_the_s3_disk(): void
+    {
+        $warga = $this->createWarga();
+        $letterType = LetterType::create([
+            'name' => 'Surat Keterangan Usaha',
+            'slug' => 'surat-keterangan-usaha',
+            'required_attachments' => [
+                ['key' => 'foto-ktp', 'label' => 'Foto KTP'],
+            ],
+        ]);
+        $imageContents = $this->pngContents();
+        $token = (string) \Illuminate\Support\Str::uuid();
+        $temporaryPath = "temporary-uploads/{$warga->id}/{$token}.png";
+        $temporaryUpload = TemporaryUpload::create([
+            'token' => $token,
+            'user_id' => $warga->id,
+            'attachment_key' => 'foto-ktp',
+            'path' => $temporaryPath,
+            'mime_type' => 'image/png',
+            'byte_size' => strlen($imageContents),
+            'expires_at' => now()->addMinutes(10),
+        ]);
+        $bucket = 'test-bucket';
+        config([
+            'filesystems.uploads_disk' => 's3',
+            'filesystems.disks.s3.bucket' => $bucket,
+        ]);
+
+        $client = \Mockery::mock(S3Client::class);
+        $client->shouldReceive('headObject')
+            ->once()
+            ->with(['Bucket' => $bucket, 'Key' => $temporaryPath])
+            ->andReturn(new Result([
+                'ContentLength' => strlen($imageContents),
+                'ContentType' => 'image/png',
+            ]));
+        $client->shouldReceive('getObject')
+            ->once()
+            ->with(['Bucket' => $bucket, 'Key' => $temporaryPath, 'Range' => 'bytes=0-1023'])
+            ->andReturn(new Result(['Body' => $imageContents]));
+
+        $disk = \Mockery::mock(AwsS3V3Adapter::class);
+        $disk->shouldReceive('getClient')->once()->andReturn($client);
+        $disk->shouldNotReceive('exists');
+        $disk->shouldNotReceive('path');
+        $disk->shouldReceive('copy')->once()->andReturn(true);
+        Storage::shouldReceive('disk')->once()->with('s3')->andReturn($disk);
+
+        $this->actingAs($warga)
+            ->post(route('warga.letter-requests.store'), [
+                'letter_type_id' => $letterType->id,
+                'purpose' => 'Mengurus surat keterangan usaha.',
+                'uploaded_attachments' => ['foto-ktp' => $token],
+            ])
+            ->assertRedirect(route('warga.letter-requests.index'));
+
+        $letterRequest = LetterRequest::query()->sole();
+        $this->assertSame(
+            "attachments/{$warga->id}/",
+            substr($letterRequest->attachments['foto-ktp'], 0, strlen("attachments/{$warga->id}/")),
+        );
+        $this->assertNotNull($temporaryUpload->fresh()->claimed_at);
     }
 
     public function test_warga_can_replace_a_required_attachment_with_a_direct_upload(): void
@@ -1136,6 +1203,14 @@ class LetterRequestControllerTest extends TestCase
     {
         config(['filesystems.disks.s3.bucket' => 'test-bucket']);
         Storage::fake('s3');
+    }
+
+    private function pngContents(): string
+    {
+        return (string) base64_decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+            true,
+        );
     }
 
     private function createLetterType(): LetterType

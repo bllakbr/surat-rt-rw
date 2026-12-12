@@ -78,10 +78,9 @@ class TemporaryUploadManager
     public function promote(TemporaryUpload $upload): string
     {
         $disk = Storage::disk(UploadStorage::disk());
-        $adapter = $disk->getAdapter();
 
-        if ($adapter instanceof AwsS3V3Adapter) {
-            $client = $adapter->getClient();
+        if ($disk instanceof AwsS3V3Adapter) {
+            $client = $disk->getClient();
             $bucket = config('filesystems.disks.s3.bucket');
 
             try {

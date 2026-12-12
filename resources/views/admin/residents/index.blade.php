@@ -3,24 +3,24 @@
 
     <x-slot name="header">
         <div>
-            <h2 class="text-xl font-semibold leading-tight text-gray-800">Warga</h2>
+            <h2 class="text-2xl font-semibold leading-tight text-ink">Warga</h2>
             <p class="mt-1 text-sm text-gray-500">RT {{ $settings->rt_name }} / RW {{ $settings->rw_name }}</p>
         </div>
     </x-slot>
 
     <div class="py-8">
         <x-page-container>
-            <div class="p-4 mb-4 bg-white shadow-sm sm:rounded-lg">
+            <div class="mb-4 rounded-[var(--radius-card)] border border-[#dbe5e1] bg-white p-4 shadow-[var(--shadow-card)]">
                 <form method="GET" action="{{ route('admin.warga.index') }}" class="grid grid-cols-1 gap-3 sm:grid-cols-12">
                     <div class="sm:col-span-7">
                         <x-input-label for="search" value="Pencarian" class="sr-only" />
                         <input id="search" name="search" value="{{ $search }}" type="search"
                                placeholder="Cari nama, email, atau NIK..."
-                               class="w-full text-base border-gray-300 rounded-md shadow-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500">
+                               class="w-full rounded-[var(--radius-input)] border-gray-300 text-base shadow-sm focus:border-brand-500 focus:ring-2 focus:ring-brand-500">
                     </div>
                     <div class="sm:col-span-3">
                         <select name="status" aria-label="Status verifikasi"
-                                class="w-full text-base border-gray-300 rounded-md shadow-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500">
+                                class="w-full rounded-[var(--radius-input)] border-gray-300 text-base shadow-sm focus:border-brand-500 focus:ring-2 focus:ring-brand-500">
                             <option value="">Semua Status</option>
                             @foreach (\App\Enums\UserVerificationStatus::cases() as $verificationStatus)
                                 <option value="{{ $verificationStatus->value }}" @selected($status === $verificationStatus->value)>
@@ -61,7 +61,7 @@
                                     </span>
                                 </td>
                                 <td class="px-6 py-4 text-right">
-                                    <a href="{{ route('admin.warga.show', $resident) }}" class="font-medium text-indigo-600 hover:underline">Detail</a>
+                                    <a href="{{ route('admin.warga.show', $resident) }}" class="inline-flex min-h-11 items-center rounded-[var(--radius-btn)] border border-[#dbe5e1] px-3 text-sm font-semibold text-brand-700 hover:bg-brand-50">Detail</a>
                                 </td>
                             </tr>
                         @empty

@@ -18,7 +18,13 @@ enum LetterRequestStatus: string
     public function allowedTransitions(): array
     {
         return match ($this) {
-            self::Diajukan => [self::SedangDitinjau, self::Dibatalkan],
+            self::Diajukan => [
+                self::SedangDitinjau,
+                self::PerluPerbaikan,
+                self::Disetujui,
+                self::Ditolak,
+                self::Dibatalkan,
+            ],
             self::SedangDitinjau => [self::PerluPerbaikan, self::Disetujui, self::Ditolak],
             self::PerluPerbaikan => [self::Diajukan, self::Dibatalkan],
             self::Disetujui => [self::Selesai],
@@ -55,6 +61,11 @@ enum LetterRequestStatus: string
             self::Ditolak => 'bg-red-100 text-red-800',
             self::Dibatalkan => 'bg-gray-100 text-gray-800',
         };
+    }
+
+    public function canBePrinted(): bool
+    {
+        return in_array($this, [self::Disetujui, self::Selesai], true);
     }
 
     public function canBeEditedByWarga(): bool

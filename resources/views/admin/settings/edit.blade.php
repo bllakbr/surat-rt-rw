@@ -1,13 +1,13 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="text-xl font-semibold leading-tight text-gray-800">
+        <h2 class="text-2xl font-semibold leading-tight text-ink">
             Pengaturan RT/RW
         </h2>
     </x-slot>
 
     <div class="py-12">
         <x-page-container>
-            <div class="p-6 bg-white shadow-sm sm:rounded-lg">
+            <div class="rounded-[var(--radius-card)] border border-[#dbe5e1] bg-white p-4 shadow-[var(--shadow-card)] sm:p-6">
                 <div class="flex flex-col gap-2">
                     <h3 class="text-lg font-medium text-gray-900">Identitas dan tanda tangan surat</h3>
                     <p class="text-sm text-gray-600">
@@ -51,7 +51,7 @@
                     <div class="md:col-span-2">
                         <x-input-label for="secretariat_address" value="Alamat Sekretariat" />
                         <textarea id="secretariat_address" name="secretariat_address" rows="3"
-                            class="block w-full mt-1 border-gray-300 rounded-md shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                            class="block w-full mt-1 rounded-[var(--radius-input)] border-gray-300 shadow-sm focus:border-brand-500 focus:ring-brand-500"
                             required>{{ old('secretariat_address', $settings->secretariat_address) }}</textarea>
                         <x-input-error class="mt-2" :messages="$errors->get('secretariat_address')" />
                     </div>
@@ -115,7 +115,7 @@
                             <x-input-label :for="$field" :value="$upload['label']" />
                             <input id="{{ $field }}" name="{{ $field }}" type="file"
                                 accept="{{ $field === 'logo' ? 'image/png,image/jpeg,image/webp' : 'image/png' }}"
-                                class="block w-full mt-1 text-sm text-gray-700 border border-gray-300 rounded-md">
+                                class="mt-2 block min-h-11 w-full rounded-[var(--radius-input)] border border-[#dbe5e1] bg-[#f8fbfa] px-3 py-2 text-sm text-ink file:mr-3 file:min-h-11 file:rounded-lg file:border-0 file:bg-brand-50 file:px-4 file:font-semibold file:text-brand-700">
                             @if ($upload['current'])
                                 <p class="mt-1 text-xs text-gray-500">File tersimpan: {{ basename($upload['current']) }}</p>
                             @endif

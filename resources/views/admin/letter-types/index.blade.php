@@ -3,7 +3,7 @@
 
     <x-slot name="header">
         <div class="flex items-center justify-between">
-            <h2 class="text-xl font-semibold leading-tight text-gray-800">
+            <h2 class="text-2xl font-semibold leading-tight text-ink">
                 Jenis Surat
             </h2>
             <x-primary-button href="{{ route('admin.letter-types.create') }}">
@@ -40,7 +40,7 @@
                                     </td>
                                     <td class="px-6 py-4 text-right whitespace-nowrap">
                                         <a href="{{ route('admin.letter-types.edit', $letterType) }}"
-                                           class="font-medium text-indigo-600 hover:text-indigo-900">Ubah</a>
+                                           class="inline-flex min-h-11 items-center rounded-[var(--radius-btn)] border border-[#dbe5e1] px-3 text-sm font-semibold text-brand-700 hover:bg-brand-50">Ubah</a>
 
                                         <form method="POST" action="{{ route('admin.letter-types.status', $letterType) }}" class="inline ms-4">
                                             @csrf
@@ -50,7 +50,7 @@
                                             </button>
                                         </form>
 
-                                        @if (! $letterType->letter_requests_count)
+                                        @if ($letterType->canBeDeleted())
                                             <form method="POST" action="{{ route('admin.letter-types.destroy', $letterType) }}"
                                                   class="inline ms-4"
                                                   onsubmit="return confirm('Hapus jenis surat ini? Tindakan ini tidak dapat dibatalkan.')">

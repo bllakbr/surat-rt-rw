@@ -20,14 +20,14 @@
 <div>
     <x-input-label for="description" value="Deskripsi (opsional)" />
     <textarea id="description" name="description" rows="3"
-        class="block w-full mt-1 border-gray-300 rounded-md shadow-sm focus:border-indigo-500 focus:ring-indigo-500">{{ old('description', $letterType->description ?? '') }}</textarea>
+        class="block w-full mt-1 rounded-[var(--radius-input)] border-gray-300 shadow-sm focus:border-brand-500 focus:ring-brand-500">{{ old('description', $letterType->description ?? '') }}</textarea>
     <x-input-error class="mt-2" :messages="$errors->get('description')" />
 </div>
 
 <div>
     <x-input-label for="template_body" value="Template Isi Surat" />
     <textarea id="template_body" name="template_body" rows="7"
-        class="block w-full mt-1 border-gray-300 rounded-md shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+        class="block w-full mt-1 rounded-[var(--radius-input)] border-gray-300 shadow-sm focus:border-brand-500 focus:ring-brand-500"
         placeholder="Tulis template isi surat menggunakan placeholder yang tersedia">{{ old('template_body', $letterType->template_body ?? '') }}</textarea>
     <p class="mt-1 text-xs text-gray-500">Placeholder: @{{nama}}, @{{nik}}, @{{alamat}}, @{{keperluan}}, @{{nomor_surat}}, @{{tanggal}}. Nilai pratinjau adalah contoh.</p>
     <x-input-error class="mt-2" :messages="$errors->get('template_body')" />
@@ -40,7 +40,7 @@
 <div class="space-y-3">
     <div class="flex items-center justify-between">
         <h3 class="font-medium text-gray-900">Field Tambahan</h3>
-        <button type="button" id="add-additional-field" class="text-sm text-indigo-600 underline">Tambah field</button>
+        <button type="button" id="add-additional-field" class="text-sm font-semibold text-brand-700 underline">Tambah field</button>
     </div>
     <div id="additional-fields" class="space-y-3">
         @foreach ($additionalFields as $index => $field)
@@ -62,7 +62,7 @@
                     <input type="hidden" name="additional_fields[{{ $index }}][required]" value="0">
                     <input type="checkbox" name="additional_fields[{{ $index }}][required]" value="1"
                         @checked((bool) ($field['required'] ?? false))
-                        class="text-indigo-600 border-gray-300 rounded shadow-sm">
+                        class="text-brand-600 border-gray-300 rounded shadow-sm">
                     <span class="ml-2 text-sm text-gray-700">Wajib diisi</span>
                 </div>
                 <div class="flex items-center justify-end sm:col-span-2">
@@ -84,7 +84,7 @@
 <div class="space-y-3">
     <div class="flex items-center justify-between">
         <h3 class="font-medium text-gray-900">Lampiran Wajib</h3>
-        <button type="button" id="add-required-attachment" class="text-sm text-indigo-600 underline">Tambah lampiran</button>
+        <button type="button" id="add-required-attachment" class="text-sm font-semibold text-brand-700 underline">Tambah lampiran</button>
     </div>
     <div id="required-attachments" class="space-y-3">
         @foreach ($requiredAttachments as $index => $attachment)
@@ -117,7 +117,7 @@
     <label class="inline-flex items-center gap-2">
         <input type="checkbox" name="is_active" value="1"
             @checked((bool) old('is_active', $letterType->is_active ?? true))
-            class="text-indigo-600 border-gray-300 rounded shadow-sm">
+            class="text-brand-600 border-gray-300 rounded shadow-sm">
         <span class="text-sm text-gray-700">Jenis surat aktif dan dapat diajukan warga</span>
     </label>
     <x-input-error class="mt-2" :messages="$errors->get('is_active')" />
@@ -181,7 +181,7 @@
                 </div>
                 <div class="flex items-center sm:col-span-3">
                     <input type="hidden" name="additional_fields[${index}][required]" value="0">
-                    <input type="checkbox" name="additional_fields[${index}][required]" value="1" class="text-indigo-600 border-gray-300 rounded shadow-sm">
+                    <input type="checkbox" name="additional_fields[${index}][required]" value="1" class="text-brand-600 border-gray-300 rounded shadow-sm">
                     <span class="ml-2 text-sm text-gray-700">Wajib diisi</span>
                 </div>
                 <div class="flex items-center justify-end sm:col-span-2">

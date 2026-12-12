@@ -3,7 +3,7 @@
 
     <x-slot name="header">
         <div class="flex flex-wrap items-center justify-between gap-4">
-            <h2 class="text-xl font-semibold leading-tight text-gray-800">Pengurus</h2>
+            <h2 class="text-2xl font-semibold leading-tight text-ink">Pengurus</h2>
             @if (auth()->user()->isSuperAdmin())
                 <x-primary-button href="{{ route('admin.staff.create') }}">
                     + Tambah Pengurus
@@ -39,7 +39,7 @@
                                     <div class="font-medium text-gray-900">{{ $member->name }}</div>
                                     <div class="text-gray-500">{{ $member->email }}</div>
                                     @if ($member->isSuperAdmin())
-                                        <span class="inline-flex px-2 py-0.5 mt-1 text-xs font-semibold text-indigo-700 bg-indigo-100 rounded-full">
+                                        <span class="inline-flex mt-1 rounded-full bg-brand-100 px-2 py-0.5 text-xs font-semibold text-brand-700">
                                             Pengurus Utama
                                         </span>
                                     @endif
@@ -51,8 +51,8 @@
                                             @method('PATCH')
                                             <input name="position" value="{{ $member->position }}" required maxlength="100"
                                                    aria-label="Jabatan {{ $member->name }}"
-                                                   class="w-40 text-base border-gray-300 rounded-md shadow-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500">
-                                            <button type="submit" class="font-medium text-indigo-600 hover:text-indigo-900">Simpan</button>
+                                                   class="w-40 rounded-[var(--radius-input)] border-gray-300 text-base shadow-sm focus:border-brand-500 focus:ring-2 focus:ring-brand-500">
+                                            <button type="submit" class="inline-flex min-h-11 items-center rounded-[var(--radius-btn)] border border-brand-500 px-3 text-sm font-semibold text-brand-700 hover:bg-brand-50">Simpan</button>
                                         </form>
                                     @else
                                         {{ $member->position ?: '-' }}
@@ -80,7 +80,7 @@
                                                   class="inline"
                                                   onsubmit="return confirm('Kirim tautan undangan baru? Tautan sebelumnya tidak akan berlaku lagi.')">
                                                 @csrf
-                                                <button type="submit" class="font-medium text-indigo-600 hover:text-indigo-900">Kirim Ulang Undangan</button>
+                                                <button type="submit" class="inline-flex min-h-11 items-center rounded-[var(--radius-btn)] border border-[#dbe5e1] px-3 text-sm font-semibold text-brand-700 hover:bg-brand-50">Kirim Ulang Undangan</button>
                                             </form>
                                         @else
                                             <form method="POST"

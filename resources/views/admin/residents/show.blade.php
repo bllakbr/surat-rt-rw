@@ -7,7 +7,7 @@
                 <h2 class="text-xl font-semibold leading-tight text-gray-800">Detail Warga</h2>
                 <p class="mt-1 text-sm text-gray-500">{{ $user->name }}</p>
             </div>
-            <a href="{{ route('admin.warga.index') }}" class="text-sm font-medium text-indigo-600 hover:underline">&larr; Kembali ke daftar warga</a>
+            <a href="{{ route('admin.warga.index') }}" class="inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 hover:underline">&larr; Kembali ke daftar warga</a>
         </div>
     </x-slot>
 
@@ -72,7 +72,7 @@
                             <dd class="mt-1 text-sm">
                                 @if ($ktpUrl)
                                     <a href="{{ $ktpUrl }}" target="_blank" rel="noopener"
-                                       class="font-medium text-indigo-600 hover:underline">Buka foto KTP (tautan berlaku 10 menit)</a>
+                                       class="font-semibold text-brand-700 hover:underline">Buka foto KTP (tautan berlaku 10 menit)</a>
                                 @else
                                     <span class="text-gray-500">Belum diunggah</span>
                                 @endif

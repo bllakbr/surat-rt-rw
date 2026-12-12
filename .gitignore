@@ -7,6 +7,15 @@
 .phpunit.result.cache
 /.codex
 /.cursor/
+# Local-only notes and agent guidance
+/AGENTS.md
+/ATURAN.md
+/CLAUDE.md
+/LOCAL_DEVELOPMENT.md
+/PROJECT_STRUCTURE.md
+/LAPORAN_PERBAIKAN_UPLOAD_LOKAL.md
+/updatedashboard.md
+/LOCAL_DEVELOPMENT.md
 /.idea
 /.nova
 /.phpunit.cache

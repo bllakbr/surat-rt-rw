@@ -55,4 +55,8 @@ If you discover a security vulnerability within Laravel, please send an e-mail t
 
 ## License
 
+## Verifikasi akun
+
+Verifikasi email dinonaktifkan. Verifikasi data warga dilakukan secara manual oleh pengurus melalui status profil. Sebelum produksi, isi variabel `MAIL_*` pada lingkungan deployment bila notifikasi dan reset kata sandi ingin dikirim melalui email. Pada lingkungan lokal dengan `MAIL_MAILER=log`, reset kata sandi dan email aplikasi dapat dicatat pada log.
+
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).

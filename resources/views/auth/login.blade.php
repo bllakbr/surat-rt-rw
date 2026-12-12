@@ -9,6 +9,12 @@
     <!-- Status sesi -->
     <x-auth-session-status class="mb-4" :status="session('status')" />
 
+    @if (session('registered_email'))
+        <div class="mb-4 rounded-xl border border-green-200 bg-green-50 p-3 text-sm font-semibold text-green-800" role="status">
+            Akun berhasil dibuat. Masukkan kata sandi untuk melanjutkan.
+        </div>
+    @endif
+
     <form method="POST" action="{{ route('login') }}" data-loading-feedback class="grid gap-[17px]">
         @csrf
 
@@ -19,7 +25,7 @@
                           class="w-full"
                           type="email"
                           name="email"
-                          :value="old('email')"
+                          :value="old('email', session('registered_email'))"
                           placeholder="nama@email.com"
                           required autocomplete="username" />
             <x-input-error :messages="$errors->get('email')" class="mt-2" />

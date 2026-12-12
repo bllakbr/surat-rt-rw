@@ -178,7 +178,7 @@ class ResidentVerificationTest extends TestCase
 
         $user->refresh();
 
-        $this->assertNull($user->email_verified_at);
+        $this->assertNotNull($user->email_verified_at);
         $this->assertSame(UserVerificationStatus::Terverifikasi, $user->verification_status);
     }
 

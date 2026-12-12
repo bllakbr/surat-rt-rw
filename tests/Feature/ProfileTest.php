@@ -5,9 +5,7 @@ namespace Tests\Feature;
 use App\Enums\LetterRequestStatus;
 use App\Models\LetterType;
 use App\Models\User;
-use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -42,18 +40,18 @@ class ProfileTest extends TestCase
             ->assertSee('text-red-800', false);
     }
 
-    public function test_unverified_email_redirects_profile_access_to_verification_notice(): void
+    public function test_unverified_email_does_not_affect_profile_page(): void
     {
         $user = User::factory()->unverified()->create();
 
         $this->actingAs($user)
             ->get('/profile')
-            ->assertRedirect(route('verification.notice'));
+            ->assertOk()
+            ->assertDontSee('Verifikasi email');
     }
 
     public function test_profile_information_can_be_updated(): void
     {
-        Notification::fake();
         $user = User::factory()->create();
 
         $response = $this
@@ -70,14 +68,13 @@ class ProfileTest extends TestCase
 
         $response
             ->assertSessionHasNoErrors()
-            ->assertRedirect(route('verification.notice'));
+            ->assertRedirect('/profile');
 
         $user->refresh();
 
         $this->assertSame('Test User', $user->name);
         $this->assertSame('test@example.com', $user->email);
-        $this->assertNull($user->email_verified_at);
-        Notification::assertSentTo($user, VerifyEmail::class);
+        $this->assertNotNull($user->email_verified_at);
     }
 
     public function test_email_verified_at_is_unchanged_when_the_email_address_is_unchanged(): void

@@ -186,7 +186,7 @@ class LetterRequestControllerTest extends TestCase
             ->assertSessionHas('error');
     }
 
-    public function test_warga_with_unverified_email_is_redirected_to_verification_notice(): void
+    public function test_warga_with_unverified_email_can_open_create_but_profile_verification_still_blocks_it(): void
     {
         $warga = User::factory()->unverified()->create([
             'role' => User::ROLE_WARGA,
@@ -194,7 +194,7 @@ class LetterRequestControllerTest extends TestCase
 
         $this->actingAs($warga)
             ->get(route('warga.letter-requests.create'))
-            ->assertRedirect(route('verification.notice'));
+            ->assertOk();
     }
 
     public function test_warga_with_pending_verification_is_redirected_to_profile(): void

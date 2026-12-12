@@ -36,16 +36,16 @@ Route::middleware('throttle:30,1')->group(function () {
 
 if (UploadStorage::localMode()) {
     Route::put('/local-uploads/{token}', LocalTemporaryUploadController::class)
-        ->middleware(['auth', 'active', 'warga_email_verified', 'role:warga', 'profile_verified', 'signed', 'throttle:30,1'])
+        ->middleware(['auth', 'active', 'role:warga', 'profile_verified', 'signed', 'throttle:30,1'])
         ->withoutMiddleware(PreventRequestForgery::class)
         ->name('local-uploads.store');
 }
 
 Route::get('/dashboard', DashboardController::class)
-    ->middleware(['auth', 'active', 'warga_email_verified', 'performance'])
+    ->middleware(['auth', 'active', 'performance'])
     ->name('dashboard');
 
-Route::middleware(['auth', 'active', 'warga_email_verified'])->group(function () {
+Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
@@ -106,7 +106,7 @@ Route::middleware(['auth', 'active', 'role:admin', 'performance'])
     });
 
 // ===== WARGA =====
-Route::middleware(['auth', 'active', 'warga_email_verified', 'role:warga', 'performance'])
+Route::middleware(['auth', 'active', 'role:warga', 'performance'])
     ->prefix('warga')
     ->name('warga.')
     ->group(function () {

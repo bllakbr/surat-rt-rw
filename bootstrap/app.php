@@ -3,7 +3,6 @@
 use App\Http\Middleware\EnsureProfileVerified;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\EnsureUserIsActive;
-use App\Http\Middleware\EnsureWargaEmailIsVerified;
 use App\Http\Middleware\MeasureRequestPerformance;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -28,7 +27,6 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => EnsureUserHasRole::class,
             'active' => EnsureUserIsActive::class,
-            'warga_email_verified' => EnsureWargaEmailIsVerified::class,
             'profile_verified' => EnsureProfileVerified::class,
             'performance' => MeasureRequestPerformance::class,
         ]);

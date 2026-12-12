@@ -33,8 +33,13 @@ class AuthenticatedSessionController extends Controller
     {
         $request->authenticate();
 
-        $request->user()->forceFill(['last_login_at' => now()])->save();
+        $user = $request->user();
+        $user->forceFill(['last_login_at' => now()])->save();
         $request->session()->regenerate();
+
+        if ($user->isWarga() && ! $user->isProfileComplete()) {
+            return redirect()->to(route('profile.edit', absolute: false));
+        }
 
         return redirect()->intended(route('dashboard', absolute: false));
     }

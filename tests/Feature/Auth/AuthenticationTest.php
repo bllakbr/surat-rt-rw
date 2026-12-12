@@ -4,6 +4,8 @@ namespace Tests\Feature\Auth;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class AuthenticationTest extends TestCase
@@ -35,6 +37,88 @@ class AuthenticationTest extends TestCase
 
         $this->assertNotNull($sessionCookie);
         $this->assertSame(0, $sessionCookie->getExpiresTime());
+        $response->assertCookieMissing(Auth::guard('web')->getRecallerName());
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function falseRememberValues(): array
+    {
+        return [
+            'zero' => ['0'],
+            'empty' => [''],
+        ];
+    }
+
+    #[DataProvider('falseRememberValues')]
+    public function test_login_with_false_remember_values_does_not_set_persistent_cookies(string $remember): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->post('/login', [
+            'email' => $user->email,
+            'password' => 'password',
+            'remember' => $remember,
+        ]);
+
+        $sessionCookie = $response->getCookie(config('session.cookie'), false);
+
+        $this->assertNotNull($sessionCookie);
+        $this->assertSame(0, $sessionCookie->getExpiresTime());
+        $response->assertCookieMissing(Auth::guard('web')->getRecallerName());
+    }
+
+    public function test_login_with_remember_checked_sets_a_persistent_recaller_cookie(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->post('/login', [
+            'email' => $user->email,
+            'password' => 'password',
+            'remember' => 'on',
+        ]);
+
+        $recallerName = Auth::guard('web')->getRecallerName();
+
+        $response->assertCookieNotExpired($recallerName);
+    }
+
+    public function test_logout_expires_the_recaller_cookie(): void
+    {
+        $user = User::factory()->create();
+        $recallerName = Auth::guard('web')->getRecallerName();
+
+        $loginResponse = $this->post('/login', [
+            'email' => $user->email,
+            'password' => 'password',
+            'remember' => 'on',
+        ]);
+        $recallerCookie = $loginResponse->getCookie($recallerName, false);
+
+        $this->assertNotNull($recallerCookie);
+
+        $logoutResponse = $this->withCookie($recallerName, $recallerCookie->getValue())
+            ->post('/logout');
+
+        $logoutResponse->assertRedirect('/')->assertCookieExpired($recallerName);
+        $this->assertGuest();
+    }
+
+    public function test_users_can_return_to_a_local_destination_after_login(): void
+    {
+        $user = User::factory()->create();
+        $destination = route('warga.letter-requests.create');
+
+        $this->get(route('login', ['next' => $destination]))
+            ->assertOk()
+            ->assertSessionHas('url.intended', $destination);
+
+        $this->post('/login', [
+            'email' => $user->email,
+            'password' => 'password',
+        ])
+            ->assertRedirect($destination);
     }
 
     public function test_users_can_not_authenticate_with_invalid_password(): void

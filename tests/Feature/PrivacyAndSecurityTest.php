@@ -18,11 +18,13 @@ class PrivacyAndSecurityTest extends TestCase
     {
         $this->get(route('privacy'))
             ->assertOk()
-            ->assertSee('Kebijakan Privasi');
+            ->assertSee('Kebijakan Privasi')
+            ->assertSee('perlu ditinjau oleh pengurus RT/RW');
 
         $this->get(route('terms'))
             ->assertOk()
-            ->assertSee('Syarat dan Ketentuan');
+            ->assertSee('Syarat dan Ketentuan')
+            ->assertSee('perlu ditinjau oleh pengurus RT/RW');
     }
 
     public function test_nik_is_encrypted_hashed_and_masked(): void
@@ -69,7 +71,7 @@ class PrivacyAndSecurityTest extends TestCase
         Notification::fake();
         RateLimiter::clear($endpoint.'|'.$ip);
 
-        $attempts = $endpoint === '/login' ? 5 : 6;
+        $attempts = in_array($endpoint, ['/login', '/register'], true) ? 5 : 6;
 
         for ($attempt = 0; $attempt < $attempts; $attempt++) {
             $this->withServerVariables(['REMOTE_ADDR' => $ip])

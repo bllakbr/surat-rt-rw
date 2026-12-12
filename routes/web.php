@@ -42,7 +42,7 @@ if (UploadStorage::localMode()) {
 }
 
 Route::get('/dashboard', DashboardController::class)
-    ->middleware(['auth', 'active', 'verified', 'performance'])
+    ->middleware(['auth', 'active', 'performance'])
     ->name('dashboard');
 
 Route::middleware(['auth', 'active'])->group(function () {
@@ -111,7 +111,7 @@ Route::middleware(['auth', 'active', 'role:warga', 'performance'])
     ->name('warga.')
     ->group(function () {
         Route::post('letter-requests/upload-url', [LetterRequestController::class, 'uploadUrl'])
-            ->middleware('throttle:30,1')
+            ->middleware(['throttle:30,1', 'profile_verified'])
             ->name('letter-requests.upload-url');
 
         Route::get('letter-requests/{letterRequest}/attachment/{attachmentKey?}', [LetterRequestController::class, 'attachment'])
@@ -123,8 +123,22 @@ Route::middleware(['auth', 'active', 'role:warga', 'performance'])
         Route::get('letter-requests/{letterRequest}/pdf', [LetterRequestController::class, 'pdf'])
             ->name('letter-requests.pdf');
 
-        Route::resource('letter-requests', LetterRequestController::class)
-            ->only(['index', 'create', 'store', 'show', 'edit', 'update']);
+        Route::get('letter-requests', [LetterRequestController::class, 'index'])
+            ->name('letter-requests.index');
+        Route::get('letter-requests/create', [LetterRequestController::class, 'create'])
+            ->middleware('profile_verified')
+            ->name('letter-requests.create');
+        Route::post('letter-requests', [LetterRequestController::class, 'store'])
+            ->middleware('profile_verified')
+            ->name('letter-requests.store');
+        Route::get('letter-requests/{letterRequest}', [LetterRequestController::class, 'show'])
+            ->name('letter-requests.show');
+        Route::get('letter-requests/{letterRequest}/edit', [LetterRequestController::class, 'edit'])
+            ->middleware('profile_verified')
+            ->name('letter-requests.edit');
+        Route::match(['put', 'patch'], 'letter-requests/{letterRequest}', [LetterRequestController::class, 'update'])
+            ->middleware('profile_verified')
+            ->name('letter-requests.update');
 
         Route::patch('letter-requests/{letterRequest}/cancel', [LetterRequestController::class, 'cancel'])
             ->name('letter-requests.cancel');

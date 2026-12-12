@@ -73,7 +73,7 @@ class LetterRequestNotificationTest extends TestCase
     ): void {
         $admin = $this->createAdmin();
         $warga = $this->createWarga();
-        $letterRequest = $this->createRequest($warga, LetterRequestStatus::SedangDitinjau);
+        $letterRequest = $this->createRequest($warga, LetterRequestStatus::Diajukan);
         Notification::fake();
 
         $this->actingAs($admin)

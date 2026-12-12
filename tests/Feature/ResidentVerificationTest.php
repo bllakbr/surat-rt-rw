@@ -158,7 +158,7 @@ class ResidentVerificationTest extends TestCase
         $this->assertNull($user->verification_rejected_reason);
     }
 
-    public function test_changing_email_requires_email_verification_again(): void
+    public function test_changing_email_does_not_change_manual_profile_verification_status(): void
     {
         $user = User::factory()->create([
             'verification_status' => UserVerificationStatus::Terverifikasi,
@@ -178,7 +178,7 @@ class ResidentVerificationTest extends TestCase
 
         $user->refresh();
 
-        $this->assertNull($user->email_verified_at);
+        $this->assertNotNull($user->email_verified_at);
         $this->assertSame(UserVerificationStatus::Terverifikasi, $user->verification_status);
     }
 
@@ -207,7 +207,7 @@ class ResidentVerificationTest extends TestCase
         Storage::disk('s3')->assertExists($path);
     }
 
-    public function test_only_verified_residents_with_verified_email_can_open_submission_form(): void
+    public function test_profile_verification_is_the_only_manual_guard_for_opening_submission_form(): void
     {
         $verifiedResident = User::factory()->create();
 
@@ -219,12 +219,11 @@ class ResidentVerificationTest extends TestCase
 
         $this->actingAs($pendingResident)
             ->get(route('warga.letter-requests.create'))
-            ->assertForbidden();
+            ->assertRedirect('/profile')
+            ->assertSessionHas(
+                'error',
+                'Profil Anda belum terverifikasi. Lengkapi data profil agar dapat mengajukan surat.',
+            );
 
-        $unverifiedEmailResident = User::factory()->unverified()->create();
-
-        $this->actingAs($unverifiedEmailResident)
-            ->get(route('warga.letter-requests.create'))
-            ->assertForbidden();
     }
 }

@@ -135,8 +135,8 @@ class LetterRequestController extends Controller
             ]);
         }
 
-        return response()->json(
-            $temporaryUploads->createSignedUpload(
+        try {
+            $upload = $temporaryUploads->createSignedUpload(
                 $user,
                 $data['attachment_key'],
                 $data['mime_type'],
@@ -545,12 +545,6 @@ class LetterRequestController extends Controller
         }
 
         $user = $request->user();
-
-        if (! $user->hasVerifiedEmail()) {
-            return redirect()
-                ->route('verification.notice')
-                ->with('error', 'Verifikasi email Anda sebelum mengajukan surat.');
-        }
 
         if (! $user->isVerified()) {
             return redirect()

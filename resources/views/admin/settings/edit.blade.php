@@ -8,8 +8,8 @@
     @php
         $letterFormat = (string) old('letter_number_format', $settings->letter_number_format ?? '');
         $previewValues = [
-            'rt' => filled($settings->rt_name) ? (string) $settings->rt_name : '01',
-            'rw' => filled($settings->rw_name) ? (string) $settings->rw_name : '01',
+            'rt' => \App\Models\RtRwSetting::RT_NAME,
+            'rw' => \App\Models\RtRwSetting::RW_NAME,
             'bulan_romawi' => [
                 1 => 'I', 2 => 'II', 3 => 'III', 4 => 'IV', 5 => 'V', 6 => 'VI',
                 7 => 'VII', 8 => 'VIII', 9 => 'IX', 10 => 'X', 11 => 'XI', 12 => 'XII',
@@ -63,17 +63,10 @@
                             <p class="mt-1 text-sm text-gray-600">Informasi wilayah dan alamat sekretariat pada kop surat.</p>
                         </div>
                         <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
-                            <div>
-                                <x-input-label for="rt_name" value="Nama/Nomor RT" />
-                                <x-text-input id="rt_name" name="rt_name" type="text" class="mt-1 block w-full"
-                                    :value="old('rt_name', $settings->rt_name)" required />
-                                <x-input-error class="mt-2" :messages="$errors->get('rt_name')" />
-                            </div>
-                            <div>
-                                <x-input-label for="rw_name" value="Nama/Nomor RW" />
-                                <x-text-input id="rw_name" name="rw_name" type="text" class="mt-1 block w-full"
-                                    :value="old('rw_name', $settings->rw_name)" required />
-                                <x-input-error class="mt-2" :messages="$errors->get('rw_name')" />
+                            <div class="rounded-xl border border-[#dbe5e1] bg-[#f7faf8] p-4 md:col-span-2">
+                                <span class="text-sm font-semibold text-ink">Wilayah Tetap</span>
+                                <p class="mt-1 text-sm text-[#56635f]">RT {{ \App\Models\RtRwSetting::RT_NAME }} / RW {{ \App\Models\RtRwSetting::RW_NAME }}</p>
+                                <p class="mt-1 text-xs text-[#66736f]">Nomor RT dan RW dikunci oleh aplikasi dan tidak dapat diubah.</p>
                             </div>
 
                             @foreach ([

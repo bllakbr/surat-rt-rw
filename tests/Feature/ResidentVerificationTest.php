@@ -34,8 +34,6 @@ class ResidentVerificationTest extends TestCase
                 'nik',
                 'no_hp',
                 'alamat',
-                'rt',
-                'rw',
             ]);
     }
 
@@ -62,7 +60,7 @@ class ResidentVerificationTest extends TestCase
         $this->assertSame(UserVerificationStatus::MenungguVerifikasi, $user->verification_status);
     }
 
-    public function test_profile_normalizes_phone_rt_and_rw_and_moves_to_pending_verification(): void
+    public function test_profile_normalizes_phone_and_uses_fixed_rt_rw_numbers(): void
     {
         $user = User::factory()->incompleteProfile()->create();
 
@@ -82,31 +80,16 @@ class ResidentVerificationTest extends TestCase
         $user->refresh();
 
         $this->assertSame('6281234567890', $user->no_hp);
-        $this->assertSame('001', $user->rt);
-        $this->assertSame('002', $user->rw);
+        $this->assertSame(RtRwSetting::RT_NAME, $user->rt);
+        $this->assertSame(RtRwSetting::RW_NAME, $user->rw);
         $this->assertSame(UserVerificationStatus::MenungguVerifikasi, $user->verification_status);
     }
 
-    public function test_profile_rejects_residents_outside_the_configured_rt_rw(): void
+    public function test_profile_ignores_submitted_rt_rw_values_and_uses_fixed_numbers(): void
     {
         $user = User::factory()->incompleteProfile()->create();
-        RtRwSetting::create([
-            'rt_name' => '005',
-            'rw_name' => '004',
-            'kelurahan' => 'Sejahtera',
-            'kecamatan' => 'Makmur',
-            'kota' => 'Bandung',
-            'provinsi' => 'Jawa Barat',
-            'secretariat_address' => 'Jl. Contoh No. 1',
-            'postal_code' => '40111',
-            'whatsapp' => '628123456789',
-            'rt_signer_name' => 'Budi',
-            'rt_signer_position' => 'Ketua RT',
-            'letter_number_format' => RtRwSetting::DEFAULT_LETTER_NUMBER_FORMAT,
-        ]);
 
         $this->actingAs($user)
-            ->from('/profile')
             ->patch('/profile', [
                 'name' => 'Warga Baru',
                 'email' => $user->email,
@@ -116,12 +99,15 @@ class ResidentVerificationTest extends TestCase
                 'rt' => '1',
                 'rw' => '2',
             ])
-            ->assertRedirect('/profile')
-            ->assertSessionHasErrors(['rt', 'rw']);
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/profile');
 
+        $user->refresh();
+        $this->assertSame(RtRwSetting::RT_NAME, $user->rt);
+        $this->assertSame(RtRwSetting::RW_NAME, $user->rw);
         $this->assertSame(
-            UserVerificationStatus::BelumLengkap,
-            $user->refresh()->verification_status,
+            UserVerificationStatus::MenungguVerifikasi,
+            $user->verification_status,
         );
     }
 
@@ -145,7 +131,7 @@ class ResidentVerificationTest extends TestCase
             ->assertSessionHasErrors('nik');
     }
 
-    public function test_changing_nik_or_rt_rw_resets_verified_account_to_pending(): void
+    public function test_changing_nik_resets_verified_account_to_pending(): void
     {
         $user = User::factory()->create([
             'nik' => '3201010101010001',
@@ -161,8 +147,6 @@ class ResidentVerificationTest extends TestCase
                 'nik' => '3201010101010002',
                 'no_hp' => $user->no_hp,
                 'alamat' => $user->alamat,
-                'rt' => '2',
-                'rw' => '002',
             ])
             ->assertSessionHasNoErrors();
 

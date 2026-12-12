@@ -24,15 +24,14 @@ class RtRwSettingController extends Controller
 
     public function edit(): View
     {
-        $settings = RtRwSetting::query()->findOrNew(1);
+        $settings = RtRwSetting::current();
 
         return view('admin.settings.edit', compact('settings'));
     }
 
     public function update(RtRwSettingRequest $request): RedirectResponse
     {
-        $settings = RtRwSetting::query()->findOrNew(1);
-        $settings->id = 1;
+        $settings = RtRwSetting::current();
         $oldPaths = array_filter([
             'signature_path' => $settings->signature_path,
             'stamp_path' => $settings->stamp_path,
@@ -45,8 +44,6 @@ class RtRwSettingController extends Controller
 
             DB::transaction(function () use ($request, $settings, $newPaths): void {
                 $settings->fill($request->safe()->only([
-                    'rt_name',
-                    'rw_name',
                     'kelurahan',
                     'kecamatan',
                     'kota',
@@ -61,6 +58,8 @@ class RtRwSettingController extends Controller
                     'rw_signer_position',
                     'letter_number_format',
                 ]));
+                $settings->rt_name = RtRwSetting::RT_NAME;
+                $settings->rw_name = RtRwSetting::RW_NAME;
 
                 foreach ($newPaths as $attribute => $path) {
                     $settings->{$attribute} = $path;

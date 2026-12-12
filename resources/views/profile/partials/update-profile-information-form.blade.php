@@ -63,16 +63,12 @@
 
                 <div>
                     <x-input-label for="rt" value="RT" class="text-[14px] font-semibold" />
-                    <x-text-input id="rt" name="rt" type="text" inputmode="numeric" maxlength="3" class="mt-1 block w-full" :value="old('rt', $user->rt)" placeholder="003" />
-                    <p class="mt-1 text-xs text-[#66736f]">1-3 digit.</p>
-                    <x-input-error class="mt-2" :messages="$errors->get('rt')" />
+                    <x-text-input id="rt" type="text" class="mt-1 block w-full bg-gray-100" :value="\App\Models\RtRwSetting::RT_NAME" readonly aria-readonly="true" />
                 </div>
 
                 <div>
                     <x-input-label for="rw" value="RW" class="text-[14px] font-semibold" />
-                    <x-text-input id="rw" name="rw" type="text" inputmode="numeric" maxlength="3" class="mt-1 block w-full" :value="old('rw', $user->rw)" placeholder="005" />
-                    <p class="mt-1 text-xs text-[#66736f]">1-3 digit.</p>
-                    <x-input-error class="mt-2" :messages="$errors->get('rw')" />
+                    <x-text-input id="rw" type="text" class="mt-1 block w-full bg-gray-100" :value="\App\Models\RtRwSetting::RW_NAME" readonly aria-readonly="true" />
                 </div>
 
                 <div class="sm:col-span-2">

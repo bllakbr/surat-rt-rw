@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\RtRwSetting;
 use App\Services\LetterNumberGenerator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\File;
@@ -16,8 +17,6 @@ class RtRwSettingRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'rt_name' => ['required', 'string', 'max:100'],
-            'rw_name' => ['required', 'string', 'max:100'],
             'kelurahan' => ['required', 'string', 'max:150'],
             'kecamatan' => ['required', 'string', 'max:150'],
             'kota' => ['required', 'string', 'max:150'],
@@ -58,8 +57,6 @@ class RtRwSettingRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'rt_name' => 'nama RT',
-            'rw_name' => 'nama RW',
             'kelurahan' => 'kelurahan/desa',
             'kecamatan' => 'kecamatan',
             'kota' => 'kota/kabupaten',
@@ -78,4 +75,5 @@ class RtRwSettingRequest extends FormRequest
             'letter_number_format' => 'format penomoran surat',
         ];
     }
+
 }

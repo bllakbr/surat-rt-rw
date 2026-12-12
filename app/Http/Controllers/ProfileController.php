@@ -52,7 +52,7 @@ class ProfileController extends Controller
                 'notification_in_app_enabled',
             ]));
 
-            $identityChanged = $user->isDirty(['nik', 'rt', 'rw']);
+            $identityChanged = $user->isDirty('nik');
 
             if ($user->isWarga() && (
                 ($identityChanged && $user->isVerified())

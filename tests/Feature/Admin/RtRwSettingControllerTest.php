@@ -40,8 +40,8 @@ class RtRwSettingControllerTest extends TestCase
         $this->actingAs($admin)
             ->put(route('admin.settings.update'), [
                 ...$this->settingsData([
-                    'rt_name' => '05',
-                    'rw_name' => '02',
+                    'rt_name' => RtRwSetting::RT_NAME,
+                    'rw_name' => RtRwSetting::RW_NAME,
                     'rt_signer_name' => 'Budi Santoso',
                     'rw_signer_name' => 'Siti Aminah',
                     'rw_signer_position' => 'Ketua RW',
@@ -55,8 +55,8 @@ class RtRwSettingControllerTest extends TestCase
 
         $settings->refresh();
 
-        $this->assertSame('05', $settings->rt_name);
-        $this->assertSame('02', $settings->rw_name);
+        $this->assertSame(RtRwSetting::RT_NAME, $settings->rt_name);
+        $this->assertSame(RtRwSetting::RW_NAME, $settings->rw_name);
         $this->assertSame('Budi Santoso', $settings->rt_signer_name);
         $this->assertSame('Siti Aminah', $settings->rw_signer_name);
         $this->assertSame('Senin–Jumat, 08.00–16.00 WIB', $settings->service_hours);
@@ -160,13 +160,34 @@ class RtRwSettingControllerTest extends TestCase
 
         $this->get(route('admin.settings.edit'))
             ->assertOk()
-            ->assertSee('value="77"', false);
+            ->assertSee('RT 005 / RW 004')
+            ->assertDontSee('value="77"', false);
 
         $this->assertSame(
             'rt-rw/settings/retained-signature.png',
             $settings->refresh()->signature_path,
         );
         Storage::disk('s3')->assertExists($settings->signature_path);
+    }
+
+    public function test_admin_cannot_change_fixed_rt_rw_numbers(): void
+    {
+        $admin = User::factory()->create([
+            'role' => User::ROLE_ADMIN,
+        ]);
+        $settings = RtRwSetting::create($this->settingsData());
+
+        $this->actingAs($admin)
+            ->from(route('admin.settings.edit'))
+            ->put(route('admin.settings.update'), $this->settingsData([
+                'rt_name' => '001',
+                'rw_name' => '002',
+            ]))
+            ->assertRedirect(route('admin.settings.edit'))
+            ->assertSessionHas('success');
+
+        $this->assertSame(RtRwSetting::RT_NAME, $settings->refresh()->rt_name);
+        $this->assertSame(RtRwSetting::RW_NAME, $settings->rw_name);
     }
 
     public function test_settings_form_groups_fields_and_uses_styled_indonesian_asset_inputs(): void
@@ -179,6 +200,9 @@ class RtRwSettingControllerTest extends TestCase
             ->get(route('admin.settings.edit'))
             ->assertOk()
             ->assertSee('Identitas RT/RW')
+            ->assertSee('RT 005 / RW 004')
+            ->assertDontSee('name="rt_name"', false)
+            ->assertDontSee('name="rw_name"', false)
             ->assertSee('Layanan')
             ->assertSee('Penandatangan')
             ->assertSee('Aset Surat')
@@ -195,15 +219,15 @@ class RtRwSettingControllerTest extends TestCase
             'role' => User::ROLE_ADMIN,
         ]);
         RtRwSetting::create($this->settingsData([
-            'rt_name' => '05',
-            'rw_name' => '02',
+            'rt_name' => RtRwSetting::RT_NAME,
+            'rw_name' => RtRwSetting::RW_NAME,
             'letter_number_format' => '{urut:4}/RT.{rt}/RW.{rw}/{bulan_romawi}/{tahun}',
         ]));
 
         $this->actingAs($admin)
             ->get(route('admin.settings.edit'))
             ->assertOk()
-            ->assertSee('0001/RT.05/RW.02/XII/2026');
+            ->assertSee('0001/RT.005/RW.004/XII/2026');
 
         $this->assertDatabaseMissing('letter_number_counters', [
             'year' => 2026,
@@ -279,11 +303,11 @@ class RtRwSettingControllerTest extends TestCase
         $warga = User::factory()->create([
             'role' => User::ROLE_WARGA,
             'rt' => '005',
-            'rw' => '002',
+            'rw' => '004',
         ]);
         $settings = RtRwSetting::create($this->settingsData([
-            'rt_name' => '05',
-            'rw_name' => '02',
+            'rt_name' => RtRwSetting::RT_NAME,
+            'rw_name' => RtRwSetting::RW_NAME,
         ]));
         $settings->logo_path = 'rt-rw/settings/logo.png';
         $settings->signature_path = 'rt-rw/settings/signature.png';
@@ -302,7 +326,7 @@ class RtRwSettingControllerTest extends TestCase
             'purpose' => 'Mengurus administrasi domisili.',
         ]);
         $letterRequest->status = LetterRequestStatus::Disetujui;
-        $letterRequest->letter_number = '001/RT.05/RW.02/XII/2026';
+        $letterRequest->letter_number = '001/RT.005/RW.004/XII/2026';
         $letterRequest->approved_at = now();
         $letterRequest->verification_token = '550e8400-e29b-41d4-a716-446655440005';
         $letterRequest->save();
@@ -320,8 +344,8 @@ class RtRwSettingControllerTest extends TestCase
     private function settingsData(array $overrides = []): array
     {
         return [
-            'rt_name' => '01',
-            'rw_name' => '01',
+            'rt_name' => RtRwSetting::RT_NAME,
+            'rw_name' => RtRwSetting::RW_NAME,
             'kelurahan' => 'Sejahtera',
             'kecamatan' => 'Makmur',
             'kota' => 'Bandung',

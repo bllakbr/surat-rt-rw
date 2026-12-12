@@ -1,4 +1,4 @@
-<x-app-layout>
+<x-warga-layout>
     <x-slot name="title">Detail Pengajuan</x-slot>
 
     <x-slot name="header">
@@ -7,87 +7,97 @@
         </h2>
     </x-slot>
 
-    <div class="py-8">
+    <div class="py-6 sm:py-8">
         <x-page-container>
-            <div class="p-6 bg-white shadow-sm sm:rounded-lg">
-                <dl class="space-y-4 text-sm">
-                    <div>
-                        <dt class="text-gray-500">Jenis Surat</dt>
-                        <dd class="font-medium text-gray-900">{{ $letterRequest->letterType->name }}</dd>
+            <article class="overflow-hidden rounded-[var(--radius-card)] border border-[#dbe5e1] bg-white shadow-[var(--shadow-card)]">
+                <header class="flex flex-col gap-3 border-b border-[#e4ebe8] px-4 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                    <div class="min-w-0">
+                        <p class="text-xs font-semibold uppercase tracking-[0.08em] text-brand-700">Pengajuan Surat</p>
+                        <h3 class="mt-1 break-words text-lg font-semibold text-ink sm:text-xl">{{ $letterRequest->letterType->name }}</h3>
                     </div>
-                    <div>
-                        <dt class="text-gray-500">Status</dt>
-                        <dd><x-status-badge :status="$letterRequest->status" /></dd>
-                    </div>
-                    @if ($letterRequest->letter_number)
-                        <div>
-                            <dt class="text-gray-500">Nomor Surat</dt>
-                            <dd class="font-mono font-medium text-gray-900">{{ $letterRequest->letter_number }}</dd>
+                    <x-status-badge :status="$letterRequest->status" />
+                </header>
+
+                <div class="px-4 py-5 sm:px-6 sm:py-6">
+                    <dl class="grid grid-cols-1 gap-x-6 gap-y-5 text-sm sm:grid-cols-2">
+                        <div class="sm:col-span-2">
+                            <dt class="text-xs font-semibold uppercase tracking-wide text-[#66736f]">Jenis Surat</dt>
+                            <dd class="mt-1 font-semibold text-ink">{{ $letterRequest->letterType->name }}</dd>
                         </div>
-                    @endif
-                    @if ($letterRequest->approved_at)
-                        <div>
-                            <dt class="text-gray-500">Tanggal Disetujui</dt>
-                            <dd class="text-gray-900">{{ $letterRequest->approved_at->locale('id')->translatedFormat('j M Y, H:i') }} WIB</dd>
-                        </div>
-                    @endif
-                    @if ($letterRequest->admin_note)
-                        <div>
-                            <dt class="text-gray-500">Catatan dari Pengurus</dt>
-                            <dd class="text-gray-900 whitespace-pre-line">{{ $letterRequest->admin_note }}</dd>
-                        </div>
-                    @endif
-                    <div>
-                        <dt class="text-gray-500">Tanggal Pengajuan</dt>
-                        <dd class="text-gray-900">{{ $letterRequest->created_at->locale('id')->translatedFormat('j M Y, H:i') }}</dd>
-                    </div>
-                    <div>
-                        <dt class="text-gray-500">Keperluan</dt>
-                        <dd class="text-gray-900 whitespace-pre-line">{{ $letterRequest->purpose }}</dd>
-                    </div>
-                    @foreach ($letterRequest->letterType->additional_fields ?? [] as $field)
-                        @if (filled($letterRequest->additional_data[$field['key']] ?? null))
+                        @if ($letterRequest->letter_number)
                             <div>
-                                <dt class="text-gray-500">{{ $field['label'] }}</dt>
-                                <dd class="text-gray-900 whitespace-pre-line">{{ $letterRequest->additional_data[$field['key']] }}</dd>
+                                <dt class="text-xs font-semibold uppercase tracking-wide text-[#66736f]">Nomor Surat</dt>
+                                <dd class="mt-1 break-all font-mono font-semibold text-ink">{{ $letterRequest->letter_number }}</dd>
                             </div>
                         @endif
-                    @endforeach
-                    <div>
-                        <dt class="text-gray-500">Lampiran tambahan</dt>
-                        <dd>
-                            @if ($letterRequest->attachment)
-                                <a href="{{ route('warga.letter-requests.attachment', $letterRequest) }}"
-                                   class="text-indigo-600 hover:underline">Unduh lampiran</a>
+                        @if ($letterRequest->approved_at)
+                            <div>
+                                <dt class="text-xs font-semibold uppercase tracking-wide text-[#66736f]">Tanggal Disetujui</dt>
+                                <dd class="mt-1 text-ink">{{ $letterRequest->approved_at->locale('id')->translatedFormat('j M Y, H:i') }} WIB</dd>
+                            </div>
+                        @endif
+                        <div>
+                            <dt class="text-xs font-semibold uppercase tracking-wide text-[#66736f]">Tanggal Pengajuan</dt>
+                            <dd class="mt-1 text-ink">{{ $letterRequest->created_at->locale('id')->translatedFormat('j M Y, H:i') }}</dd>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <dt class="text-xs font-semibold uppercase tracking-wide text-[#66736f]">Keperluan</dt>
+                            <dd class="mt-1 whitespace-pre-line text-ink">{{ $letterRequest->purpose }}</dd>
+                        </div>
+                        @foreach ($letterRequest->letterType->additional_fields ?? [] as $field)
+                            @if (filled($letterRequest->additional_data[$field['key']] ?? null))
+                                <div class="sm:col-span-2">
+                                    <dt class="text-xs font-semibold uppercase tracking-wide text-[#66736f]">{{ $field['label'] }}</dt>
+                                    <dd class="mt-1 whitespace-pre-line text-ink">{{ $letterRequest->additional_data[$field['key']] }}</dd>
+                                </div>
                             @endif
-                            @foreach ($letterRequest->attachments ?? [] as $key => $path)
-                                <a href="{{ route('warga.letter-requests.attachment', ['letterRequest' => $letterRequest, 'attachmentKey' => $key]) }}"
-                                   class="block text-indigo-600 hover:underline">
-                                    Unduh {{ collect($letterRequest->letterType->required_attachments ?? [])->firstWhere('key', $key)['label'] ?? $key }}
-                                </a>
-                            @endforeach
-                            @unless ($letterRequest->attachment || ($letterRequest->attachments ?? []))
-                                <span class="text-gray-500">Tidak ada lampiran</span>
-                            @endunless
-                        </dd>
-                    </div>
-                </dl>
-                
-                <div class="pt-6 mt-6 border-t border-gray-100">
-                    <h3 class="mb-4 text-sm font-semibold text-gray-500 uppercase">Riwayat Status</h3>
-                    <x-status-timeline :logs="$letterRequest->requestLogs" />
+                        @endforeach
+                        @if ($letterRequest->admin_note)
+                            <div class="sm:col-span-2 rounded-xl border border-red-200 bg-red-50 p-4">
+                                <dt class="text-xs font-semibold uppercase tracking-wide text-red-700">Catatan dari Pengurus</dt>
+                                <dd class="mt-1 whitespace-pre-line text-red-900">{{ $letterRequest->admin_note }}</dd>
+                            </div>
+                        @endif
+                        <div class="sm:col-span-2">
+                            <dt class="text-xs font-semibold uppercase tracking-wide text-[#66736f]">Lampiran tambahan</dt>
+                            <dd class="mt-2 flex flex-col items-start gap-2">
+                                @if ($letterRequest->attachment)
+                                    <a href="{{ route('warga.letter-requests.attachment', $letterRequest) }}"
+                                       class="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-brand-700 hover:bg-brand-50">
+                                        Unduh lampiran
+                                    </a>
+                                @endif
+                                @foreach ($letterRequest->attachments ?? [] as $key => $path)
+                                    <a href="{{ route('warga.letter-requests.attachment', ['letterRequest' => $letterRequest, 'attachmentKey' => $key]) }}"
+                                       class="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-brand-700 hover:bg-brand-50">
+                                        Unduh {{ collect($letterRequest->letterType->required_attachments ?? [])->firstWhere('key', $key)['label'] ?? $key }}
+                                    </a>
+                                @endforeach
+                                @unless ($letterRequest->attachment || ($letterRequest->attachments ?? []))
+                                    <span class="text-sm text-[#66736f]">Tidak ada lampiran</span>
+                                @endunless
+                            </dd>
+                        </div>
+                    </dl>
+
+                    <section class="mt-6 border-t border-[#e4ebe8] pt-5" aria-labelledby="letter-status-history">
+                        <h3 id="letter-status-history" class="type-eyebrow text-[#66736f]">Riwayat Status</h3>
+                        <div class="mt-4">
+                            <x-status-timeline :logs="$letterRequest->requestLogs" />
+                        </div>
+                    </section>
                 </div>
 
-                <div class="flex flex-wrap items-center justify-between gap-4 mt-6">
+                <footer class="flex flex-col gap-3 border-t border-[#e4ebe8] px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                     <a href="{{ route('warga.letter-requests.index') }}"
-                       class="text-sm text-gray-600 hover:underline">&larr; Kembali ke daftar</a>
+                       class="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-[#66736f] hover:bg-brand-50 hover:text-brand-700">&larr; Kembali ke daftar</a>
 
-                    <div class="flex items-center gap-3">
+                    <div class="flex flex-wrap items-center gap-2">
                         @can('print', $letterRequest)
                             <a href="{{ route('warga.letter-requests.pdf.preview', $letterRequest) }}"
                                target="_blank"
                                rel="noopener"
-                               class="inline-flex items-center gap-2 px-4 py-2 text-base font-semibold text-gray-700 bg-white border border-gray-300 rounded-md shadow-sm hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">
+                               class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#bdcac5] bg-white px-4 py-2 text-sm font-semibold text-ink shadow-sm hover:bg-brand-50">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
                                 </svg>
@@ -95,14 +105,14 @@
                             </a>
                             <a href="{{ route('warga.letter-requests.pdf', $letterRequest) }}"
                                download
-                               class="inline-flex items-center gap-2 px-4 py-2 text-base font-semibold text-white bg-indigo-600 border border-transparent rounded-md shadow-sm hover:bg-indigo-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">
+                               class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand-500 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-brand-600">
                                 Unduh PDF
                             </a>
                         @endcan
 
                         @can('update', $letterRequest)
                             <a href="{{ route('warga.letter-requests.edit', $letterRequest) }}"
-                               class="inline-flex items-center px-4 py-2 text-base font-semibold text-white bg-indigo-600 border border-transparent rounded-md shadow-sm hover:bg-indigo-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">
+                               class="inline-flex min-h-11 items-center rounded-xl bg-brand-500 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-brand-600">
                                 {{ $letterRequest->status === \App\Enums\LetterRequestStatus::PerluPerbaikan ? 'Perbaiki & Kirim Ulang' : 'Ubah' }}
                             </a>
                         @endcan
@@ -114,14 +124,14 @@
                                 @csrf
                                 @method('PATCH')
                                 <button type="submit"
-                                        class="inline-flex items-center px-4 py-2 text-base font-semibold text-white bg-red-600 border border-transparent rounded-md shadow-sm hover:bg-red-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2">
+                                        class="inline-flex min-h-11 items-center rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-red-500">
                                     Batalkan
                                 </button>
                             </form>
                         @endcan
                     </div>
-                </div>
-            </div>
+                </footer>
+            </article>
         </x-page-container>
     </div>
-</x-app-layout>
+</x-warga-layout>

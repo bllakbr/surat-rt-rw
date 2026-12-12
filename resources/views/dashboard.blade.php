@@ -1,4 +1,4 @@
-<x-app-layout>
+<x-warga-layout>
     <x-slot name="title">Dashboard</x-slot>
 
     <x-slot name="header">
@@ -9,210 +9,245 @@
 
     <div class="py-8">
         <x-page-container class="space-y-6">
-            {{-- Status verifikasi akun warga --}}
             @if (auth()->user()->isWarga())
-                <div class="p-4 text-sm text-yellow-800 border border-yellow-200 rounded-lg bg-yellow-50">
-                    <div class="flex items-center gap-2">
-                        <svg class="w-5 h-5 text-yellow-600 shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                            <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
-                        </svg>
-                        @if (! auth()->user()->isProfileComplete())
-                            <span>
-                                Profil Anda belum lengkap. Silakan lengkapi NIK, nomor HP, alamat, RT, dan RW di
-                                <a href="{{ route('profile.edit') }}" class="font-semibold underline hover:text-yellow-900">Profil Saya</a>
-                                sebelum mengajukan surat.
-                            </span>
-                        @elseif (auth()->user()->isVerificationPending())
-                            <span>Profil Anda sudah lengkap dan sedang menunggu verifikasi pengurus.</span>
-                        @elseif (auth()->user()->verification_status === \App\Enums\UserVerificationStatus::Ditolak)
-                            <span>
-                                Akun Anda ditolak. {{ auth()->user()->verification_rejected_reason }}
-                                Perbaiki data di <a href="{{ route('profile.edit') }}" class="font-semibold underline hover:text-yellow-900">Profil Saya</a>.
-                            </span>
-                        @else
-                            <span>Akun Anda telah terverifikasi dan dapat mengajukan surat.</span>
-                        @endif
+                <section class="relative isolate overflow-hidden rounded-[var(--radius-card)] bg-gradient-to-br from-brand-700 via-brand-600 to-[#176d5b] p-5 text-white shadow-[var(--shadow-card)] sm:p-6">
+                    <div class="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_88%_10%,rgba(251,191,36,.16),transparent_24%),radial-gradient(circle_at_12%_100%,rgba(255,255,255,.10),transparent_28%)]"></div>
+                    <div class="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+                        <div class="min-w-0">
+                            <h3 class="dashboard-hero-title">
+                                Selamat datang, {{ auth()->user()->name }}
+                            </h3>
+                            @if (auth()->user()->isVerified())
+                                <span class="mt-3 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-white">
+                                    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+                                    </svg>
+                                    Terverifikasi
+                                </span>
+                            @endif
+                            <p class="mt-3 max-w-xl text-sm leading-6 text-white/85">
+                                Layanan pengajuan surat mandiri — ajukan dan pantau status surat pengantar Anda di sini.
+                            </p>
+                        </div>
+                        <div class="shrink-0">
+                            @if (auth()->user()->can('create', \App\Models\LetterRequest::class))
+                                <a href="{{ route('warga.letter-requests.create') }}"
+                                   class="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-[#fbbf24] px-5 py-3 text-sm font-semibold text-[#3f2700] shadow-[var(--shadow-sm)] transition hover:bg-[#f59e0b] sm:w-auto">
+                                    <span aria-hidden="true" class="me-1">+</span> Ajukan Surat Baru
+                                </a>
+                            @else
+                                <div class="max-w-sm space-y-2 sm:text-right">
+                                    <span aria-disabled="true"
+                                          tabindex="-1"
+                                          class="inline-flex min-h-12 w-full cursor-not-allowed items-center justify-center rounded-xl bg-gray-200 px-5 py-3 text-sm font-semibold text-gray-500 sm:w-auto">
+                                        Ajukan Surat Baru
+                                    </span>
+                                    <p class="text-xs font-semibold text-white/85">Verifikasi profil diperlukan</p>
+                                </div>
+                            @endif
+                        </div>
                     </div>
-                </div>
+                </section>
+            @else
+                <section class="relative isolate overflow-hidden rounded-[var(--radius-card)] bg-gradient-to-br from-brand-700 via-brand-600 to-[#176d5b] p-5 text-white shadow-[var(--shadow-card)] sm:p-6">
+                    <div class="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_88%_10%,rgba(251,191,36,.16),transparent_24%),radial-gradient(circle_at_12%_100%,rgba(255,255,255,.10),transparent_28%)]"></div>
+                    <div class="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+                        <div class="min-w-0">
+                            <p class="text-xs font-semibold uppercase tracking-[0.08em] text-white/70">Area Pengurus</p>
+                            <h3 class="mt-1 dashboard-hero-title">
+                                Selamat datang, {{ auth()->user()->name }}
+                            </h3>
+                            <span class="mt-3 inline-flex rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-white">
+                                {{ auth()->user()->isSuperAdmin() ? 'Super Admin' : 'Pengurus' }}
+                            </span>
+                            <p class="mt-3 max-w-xl text-sm leading-6 text-white/85">
+                                Pantau dan proses permohonan surat warga secara cepat dan tertib.
+                            </p>
+                        </div>
+                        <a href="{{ route('admin.letter-requests.index') }}"
+                           class="inline-flex min-h-12 shrink-0 items-center justify-center rounded-xl bg-[#fbbf24] px-5 py-3 text-sm font-semibold text-[#3f2700] shadow-[var(--shadow-sm)] transition hover:bg-[#f59e0b]">
+                            Kelola Pengajuan
+                        </a>
+                    </div>
+                </section>
             @endif
 
-            {{-- Kartu Sambutan & Ringkasan Peran --}}
-            <div class="p-6 bg-white shadow-sm sm:rounded-lg">
-                <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                    <div>
-                        <h3 class="text-lg font-bold text-gray-900">
-                            Selamat Datang, {{ auth()->user()->name }}!
-                        </h3>
-                        <p class="mt-1 text-sm text-gray-500">
-                            @if (auth()->user()->isAdmin())
-                                Pengurus — Pantau dan proses permohonan surat warga secara cepat dan tertib.
-                            @else
-                                Layanan Pengajuan Surat Mandiri — Ajukan dan pantau status surat pengantar Anda di sini.
-                            @endif
-                        </p>
-                    </div>
-                    <div>
-                        @if (auth()->user()->isAdmin())
-                            <x-primary-button href="{{ route('admin.letter-requests.index') }}">
-                                Kelola Pengajuan
-                            </x-primary-button>
-                        @elseif (auth()->user()->can('create', \App\Models\LetterRequest::class))
-                            <x-primary-button href="{{ route('warga.letter-requests.create') }}">
-                                + Ajukan Surat Baru
-                            </x-primary-button>
-                        @else
-                            <div class="max-w-sm space-y-2 text-right">
-                                <span aria-disabled="true"
-                                      class="inline-flex items-center px-4 py-2 text-base font-semibold text-gray-500 bg-gray-100 border border-gray-200 rounded-md">
-                                    Ajukan Surat Baru
-                                </span>
-                                <p class="text-xs text-gray-500">
-                                    @if (! auth()->user()->isProfileComplete())
-                                        Lengkapi profil agar dapat mengajukan surat.
-                                    @elseif (auth()->user()->isVerificationPending())
-                                        Profil sedang menunggu verifikasi pengurus.
-                                    @else
-                                        Perbaiki profil Anda agar dapat mengajukan surat.
-                                    @endif
+            @if (auth()->user()->isWarga())
+                @php
+                    $verificationUser = auth()->user();
+                    $verificationStatus = $verificationUser->verification_status;
+                    $verificationStatusCard = match ($verificationStatus) {
+                        \App\Enums\UserVerificationStatus::BelumLengkap => [
+                            'role' => 'status',
+                            'surface' => 'border-amber-200 bg-amber-50',
+                            'icon' => 'bg-amber-100 text-amber-800',
+                            'title' => 'Lengkapi profil Anda',
+                            'description' => 'Isi NIK, nomor HP, alamat, RT, dan RW agar pengurus dapat memverifikasi data Anda.',
+                            'action' => 'Lengkapi Profil',
+                            'action_url' => route('profile.edit'),
+                            'action_style' => 'bg-brand-500 text-white hover:bg-brand-600',
+                        ],
+                        \App\Enums\UserVerificationStatus::MenungguVerifikasi => [
+                            'role' => 'status',
+                            'surface' => 'border-sky-200 bg-sky-50',
+                            'icon' => 'bg-sky-100 text-sky-800',
+                            'title' => 'Menunggu verifikasi pengurus',
+                            'description' => 'Data Anda sedang diperiksa pengurus. Anda dapat mengajukan surat setelah verifikasi selesai.',
+                            'action' => 'Lihat Profil',
+                            'action_url' => route('profile.edit'),
+                            'action_style' => 'border border-sky-700 bg-white text-sky-800 hover:bg-sky-100',
+                        ],
+                        \App\Enums\UserVerificationStatus::Ditolak => [
+                            'role' => 'alert',
+                            'surface' => 'border-rose-200 bg-rose-50',
+                            'icon' => 'bg-rose-100 text-rose-800',
+                            'title' => 'Data belum dapat diverifikasi',
+                            'description' => 'Data Anda ditolak. Silakan periksa dan lengkapi ulang profil Anda.',
+                            'action' => 'Perbaiki Profil',
+                            'action_url' => route('profile.edit'),
+                            'action_style' => 'bg-brand-500 text-white hover:bg-brand-600',
+                        ],
+                        \App\Enums\UserVerificationStatus::Terverifikasi => $stats['total'] === 0 ? [
+                            'role' => 'status',
+                            'surface' => 'border-green-200 bg-green-50',
+                            'icon' => 'bg-green-100 text-green-800',
+                            'title' => 'Akun terverifikasi',
+                            'description' => 'Data Anda sudah diverifikasi pengurus. Anda dapat mengajukan surat sekarang.',
+                            'action' => 'Ajukan Surat',
+                            'action_url' => route('warga.letter-requests.create'),
+                            'action_style' => 'bg-brand-500 text-white hover:bg-brand-600',
+                        ] : null,
+                    };
+                @endphp
+
+                @if ($verificationStatusCard)
+                    <section class="box-border flex min-w-0 w-full flex-col gap-4 rounded-[var(--radius-card)] border p-4 shadow-[var(--shadow-card)] {{ $verificationStatusCard['surface'] }} sm:flex-row sm:items-center sm:justify-between sm:p-5" role="{{ $verificationStatusCard['role'] }}">
+                        <div class="flex min-w-0 items-start gap-4">
+                            <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full {{ $verificationStatusCard['icon'] }}" aria-hidden="true">
+                                @if ($verificationStatus === \App\Enums\UserVerificationStatus::BelumLengkap)
+                                    <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10a3 3 0 100-6 3 3 0 000 6zM4 20a8 8 0 0112.4-6.7M14 11l5-5a2 2 0 112.8 2.8l-5 5-4 1 1.2-3.8z"/>
+                                    </svg>
+                                @elseif ($verificationStatus === \App\Enums\UserVerificationStatus::MenungguVerifikasi)
+                                    <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                    </svg>
+                                @elseif ($verificationStatus === \App\Enums\UserVerificationStatus::Ditolak)
+                                    <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v4m0 4h.01M10.3 3.86L1.82 18.5A2 2 0 003.55 21h16.9a2 2 0 001.73-2.5L13.7 3.86a2 2 0 00-3.4 0z"/>
+                                    </svg>
+                                @else
+                                    <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7m2 5a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                    </svg>
+                                @endif
+                            </span>
+                            <div class="min-w-0 flex-1">
+                                <h3 class="font-semibold text-ink">{{ $verificationStatusCard['title'] }}</h3>
+                                <p class="mt-1 break-words text-sm leading-6 text-ink">
+                                    {{ $verificationStatusCard['description'] }}
                                 </p>
+                                @if ($verificationStatus === \App\Enums\UserVerificationStatus::Ditolak && $verificationUser->verification_rejected_reason)
+                                    <p class="mt-2 break-words text-sm font-semibold text-rose-900">{{ $verificationUser->verification_rejected_reason }}</p>
+                                @endif
                             </div>
-                        @endif
-                    </div>
-                </div>
-            </div>
+                        </div>
+                        <a href="{{ $verificationStatusCard['action_url'] }}" class="inline-flex min-h-11 w-full shrink-0 items-center justify-center rounded-[var(--radius-btn)] px-4 py-2 text-center text-sm font-semibold shadow-[var(--shadow-sm)] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 {{ $verificationStatusCard['action_style'] }} sm:w-auto">
+                            {{ $verificationStatusCard['action'] }}
+                        </a>
+                    </section>
+                @endif
 
-            @if (auth()->user()->isAdmin() || $stats['total'] > 0)
+                @if ($stats['total'] > 0)
+                    @php
+                        $diproses = $stats['diajukan'] + $stats['sedang_ditinjau'] + $stats['perlu_perbaikan'];
+                    @endphp
+                    <section aria-label="Ringkasan Pengajuan" class="grid grid-cols-2 gap-3 md:grid-cols-4">
+                        <div class="rounded-[var(--radius-card)] border border-[#dbe5e1] bg-white p-4 shadow-[var(--shadow-card)]">
+                            <div class="text-xs font-semibold uppercase tracking-wide text-[#66736f]">Total</div>
+                            <div class="dashboard-stat-value mt-2 text-3xl text-ink">{{ $stats['total'] }}</div>
+                        </div>
+                        <div class="rounded-[var(--radius-card)] border border-[#dbe5e1] bg-white p-4 shadow-[var(--shadow-card)]">
+                            <div class="text-xs font-semibold uppercase tracking-wide text-[#66736f]">Diproses</div>
+                            <div class="dashboard-stat-value mt-2 text-3xl text-brand-700">{{ $diproses }}</div>
+                        </div>
+                        <div class="rounded-[var(--radius-card)] border border-[#dbe5e1] bg-white p-4 shadow-[var(--shadow-card)]">
+                            <div class="text-xs font-semibold uppercase tracking-wide text-[#66736f]">Selesai</div>
+                            <div class="dashboard-stat-value mt-2 text-3xl text-[#08705a]">{{ $stats['selesai'] }}</div>
+                        </div>
+                        <div class="rounded-[var(--radius-card)] border border-[#dbe5e1] bg-white p-4 shadow-[var(--shadow-card)]">
+                            <div class="text-xs font-semibold uppercase tracking-wide text-[#66736f]">Ditolak</div>
+                            <div class="dashboard-stat-value mt-2 text-3xl text-red-700">{{ $stats['ditolak'] }}</div>
+                        </div>
+                    </section>
+                @endif
+            @elseif (auth()->user()->isAdmin() || $stats['total'] > 0)
                 {{-- Kartu Statistik Status Surat --}}
-                <div class="grid grid-cols-2 gap-4 md:grid-cols-4 xl:grid-cols-8">
-                    {{-- Total Pengajuan --}}
-                    <div class="p-5 bg-white border-l-4 border-indigo-600 shadow-sm sm:rounded-lg">
-                        <div class="text-xs font-semibold tracking-wide text-gray-500 uppercase">Total Pengajuan</div>
-                        <div class="mt-2 text-3xl font-extrabold text-gray-900">{{ $stats['total'] }}</div>
-                        <div class="mt-1 text-xs text-gray-500">Semua riwayat surat</div>
-                    </div>
-
-                    {{-- Diajukan --}}
-                    <div class="p-5 bg-white border-l-4 border-yellow-500 shadow-sm sm:rounded-lg">
-                        <div class="text-xs font-semibold tracking-wide text-yellow-700 uppercase">Diajukan</div>
-                        <div class="mt-2 text-3xl font-extrabold text-yellow-600">{{ $stats['diajukan'] }}</div>
-                        <div class="mt-1 text-xs text-gray-500">Perlu ditinjau</div>
-                    </div>
-
-                    {{-- Sedang Ditinjau --}}
-                    <div class="p-5 bg-white border-l-4 border-blue-500 shadow-sm sm:rounded-lg">
-                        <div class="text-xs font-semibold tracking-wide text-blue-700 uppercase">Sedang Ditinjau</div>
-                        <div class="mt-2 text-3xl font-extrabold text-blue-600">{{ $stats['sedang_ditinjau'] }}</div>
-                        <div class="mt-1 text-xs text-gray-500">Dalam proses pengurus</div>
-                    </div>
-
-                    {{-- Perlu Perbaikan --}}
-                    <div class="p-5 bg-white border-l-4 border-orange-500 shadow-sm sm:rounded-lg">
-                        <div class="text-xs font-semibold tracking-wide text-orange-700 uppercase">Perlu Perbaikan</div>
-                        <div class="mt-2 text-3xl font-extrabold text-orange-600">{{ $stats['perlu_perbaikan'] }}</div>
-                        <div class="mt-1 text-xs text-gray-500">Menunggu perbaikan warga</div>
-                    </div>
-
-                    {{-- Disetujui --}}
-                    <div class="p-5 bg-white border-l-4 border-green-500 shadow-sm sm:rounded-lg">
-                        <div class="text-xs font-semibold tracking-wide text-green-700 uppercase">Disetujui</div>
-                        <div class="mt-2 text-3xl font-extrabold text-green-600">{{ $stats['disetujui'] }}</div>
-                        <div class="mt-1 text-xs text-gray-500">Siap dicetak</div>
-                    </div>
-
-                    {{-- Selesai --}}
-                    <div class="p-5 bg-white border-l-4 border-emerald-500 shadow-sm sm:rounded-lg">
-                        <div class="text-xs font-semibold tracking-wide text-emerald-700 uppercase">Selesai</div>
-                        <div class="mt-2 text-3xl font-extrabold text-emerald-600">{{ $stats['selesai'] }}</div>
-                        <div class="mt-1 text-xs text-gray-500">Proses selesai</div>
-                    </div>
-
-                    {{-- Ditolak --}}
-                    <div class="p-5 bg-white border-l-4 border-red-500 shadow-sm sm:rounded-lg">
-                        <div class="text-xs font-semibold tracking-wide text-red-700 uppercase">Ditolak</div>
-                        <div class="mt-2 text-3xl font-extrabold text-red-600">{{ $stats['ditolak'] }}</div>
-                        <div class="mt-1 text-xs text-gray-500">Tidak dapat diproses</div>
-                    </div>
-
-                    {{-- Dibatalkan --}}
-                    <div class="p-5 bg-white border-l-4 border-gray-500 shadow-sm sm:rounded-lg">
-                        <div class="text-xs font-semibold tracking-wide text-gray-700 uppercase">Dibatalkan</div>
-                        <div class="mt-2 text-3xl font-extrabold text-gray-600">{{ $stats['dibatalkan'] }}</div>
-                        <div class="mt-1 text-xs text-gray-500">Dibatalkan warga</div>
-                    </div>
-                </div>
-            @else
-                <div class="p-6 bg-white shadow-sm sm:rounded-lg">
-                    <h3 class="text-base font-semibold text-gray-900">Mulai ajukan surat dalam 3 langkah</h3>
-                    <div class="grid gap-4 mt-4 md:grid-cols-3">
-                        <div class="flex gap-3 p-4 border border-gray-200 rounded-lg">
-                            <div class="flex items-center justify-center w-8 h-8 text-sm font-bold text-white bg-indigo-600 rounded-full shrink-0">
-                                1
+                @php
+                    $adminStatCards = [
+                        ['label' => 'Total', 'value' => $stats['total'], 'dot' => 'bg-[#64748b]', 'description' => 'Semua riwayat surat'],
+                        ['label' => 'Diajukan', 'value' => $stats['diajukan'], 'dot' => 'bg-slate-500', 'description' => 'Perlu ditinjau'],
+                        ['label' => 'Sedang Ditinjau', 'value' => $stats['sedang_ditinjau'], 'dot' => 'bg-sky-500', 'description' => 'Dalam proses pengurus'],
+                        ['label' => 'Perlu Perbaikan', 'value' => $stats['perlu_perbaikan'], 'dot' => 'bg-amber-500', 'description' => 'Menunggu perbaikan warga'],
+                        ['label' => 'Disetujui', 'value' => $stats['disetujui'], 'dot' => 'bg-green-500', 'description' => 'Siap dicetak'],
+                        ['label' => 'Selesai', 'value' => $stats['selesai'], 'dot' => 'bg-brand-700', 'description' => 'Proses selesai'],
+                        ['label' => 'Ditolak', 'value' => $stats['ditolak'], 'dot' => 'bg-rose-500', 'description' => 'Tidak dapat diproses'],
+                        ['label' => 'Dibatalkan', 'value' => $stats['dibatalkan'], 'dot' => 'bg-gray-500', 'description' => 'Dibatalkan warga'],
+                    ];
+                @endphp
+                <section aria-label="Ringkasan pengajuan" class="grid grid-cols-2 gap-3 md:grid-cols-4">
+                    @foreach ($adminStatCards as $statCard)
+                        <article class="min-w-0 rounded-[var(--radius-card)] border border-[#dbe5e1] bg-white p-4 shadow-[var(--shadow-card)]">
+                            <div class="flex items-center gap-2 text-xs font-semibold text-[#66736f]">
+                                <span class="h-2 w-2 shrink-0 rounded-full {{ $statCard['dot'] }}" aria-hidden="true"></span>
+                                {{ $statCard['label'] }}
                             </div>
-                            <div>
-                                <div class="font-semibold text-gray-900">Lengkapi profil</div>
-                                <p class="mt-1 text-sm text-gray-500">Isi NIK, nomor HP, alamat, RT, dan RW.</p>
-                            </div>
-                        </div>
-                        <div class="flex gap-3 p-4 border border-gray-200 rounded-lg">
-                            <div class="flex items-center justify-center w-8 h-8 text-sm font-bold text-gray-600 bg-gray-100 rounded-full shrink-0">
-                                2
-                            </div>
-                            <div>
-                                <div class="font-semibold text-gray-900">Menunggu verifikasi</div>
-                                <p class="mt-1 text-sm text-gray-500">Pengurus memeriksa data profil Anda.</p>
-                            </div>
-                        </div>
-                        <div class="flex gap-3 p-4 border border-gray-200 rounded-lg">
-                            <div class="flex items-center justify-center w-8 h-8 text-sm font-bold text-gray-600 bg-gray-100 rounded-full shrink-0">
-                                3
-                            </div>
-                            <div>
-                                <div class="font-semibold text-gray-900">Ajukan surat</div>
-                                <p class="mt-1 text-sm text-gray-500">Pilih jenis surat dan lengkapi persyaratan.</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                            <div class="dashboard-stat-value mt-2 text-3xl text-ink">{{ $statCard['value'] }}</div>
+                            <div class="mt-1 text-xs leading-5 text-[#66736f]">{{ $statCard['description'] }}</div>
+                        </article>
+                    @endforeach
+                </section>
             @endif
 
             {{-- Antrian pengajuan yang perlu ditindaklanjuti pengurus --}}
             @if (auth()->user()->isAdmin())
                 <div class="grid gap-4 lg:grid-cols-3">
                     <a href="{{ route('admin.letter-requests.index', ['action' => 'needs_action']) }}"
-                       class="flex items-center justify-between p-5 bg-white border-l-4 border-red-500 shadow-sm sm:rounded-lg hover:bg-red-50">
+                       class="flex min-h-36 items-center justify-between rounded-[var(--radius-card)] border border-[#dbe5e1] bg-white p-5 shadow-[var(--shadow-card)] transition hover:border-brand-500 hover:shadow-[var(--shadow-card-hover)]">
                         <div>
-                            <div class="text-xs font-semibold text-red-700 uppercase">Perlu Tindakan</div>
-                            <div class="mt-1 text-2xl font-bold text-gray-900">{{ $stats['perlu_tindakan'] }} Pengajuan</div>
-                            <div class="mt-1 text-xs text-gray-500">Urut dari yang paling lama menunggu</div>
+                            <div class="text-xs font-semibold uppercase tracking-wide text-rose-700">Perlu Tindakan</div>
+                            <div class="dashboard-stat-value mt-2 text-3xl text-ink">{{ $stats['perlu_tindakan'] }}</div>
+                            <div class="mt-1 text-sm text-[#66736f]">Pengajuan perlu ditinjau</div>
                         </div>
-                        <div class="p-3 text-red-600 bg-red-50 rounded-full">
-                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-rose-50 text-rose-700">
+                            <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                             </svg>
                         </div>
                     </a>
 
-                    <div class="overflow-hidden bg-white shadow-sm lg:col-span-2 sm:rounded-lg">
-                        <div class="p-4 border-b border-gray-100">
-                            <h3 class="font-semibold text-gray-900">Antrian Pengajuan</h3>
+                    <div class="min-w-0 overflow-hidden rounded-[var(--radius-card)] border border-[#dbe5e1] bg-white shadow-[var(--shadow-card)] lg:col-span-2">
+                        <div class="flex items-center justify-between border-b border-[#e4ebe8] px-4 py-4">
+                            <h3 class="font-semibold text-ink">Antrian Pengajuan</h3>
+                            <a href="{{ route('admin.letter-requests.index') }}" class="text-sm font-semibold text-brand-700 hover:underline">Lihat semua</a>
                         </div>
                         @forelse ($actionQueue as $item)
-                            <div class="flex items-center justify-between gap-4 px-4 py-3 border-b border-gray-100 last:border-b-0">
-                                <div>
-                                    <div class="font-medium text-gray-900">{{ $item->user->name }}</div>
-                                    <div class="text-xs text-gray-500">
+                            <div class="flex items-center justify-between gap-4 border-b border-[#edf2ef] px-4 py-3 last:border-b-0">
+                                <div class="min-w-0">
+                                    <div class="truncate font-semibold text-ink">{{ $item->user->name }}</div>
+                                    <div class="truncate text-xs text-[#66736f]">
                                         {{ $item->letterType->name }} ·
                                         {{ $item->created_at->locale('id')->diffForHumans() }}
                                     </div>
                                 </div>
-                                <div class="flex items-center gap-3">
+                                <div class="flex shrink-0 items-center gap-2">
                                     @if ($item->created_at->lt(now()->subDays(2)))
-                                        <span class="px-2 py-1 text-xs font-semibold text-red-700 bg-red-100 rounded-full">
+                                        <span class="hidden rounded-full bg-rose-100 px-2 py-1 text-xs font-semibold text-rose-700 sm:inline-flex">
                                             Menunggu lebih dari 2 hari
                                         </span>
                                     @endif
                                     <a href="{{ route('admin.letter-requests.show', $item) }}"
-                                       class="text-sm font-medium text-indigo-600 hover:underline">
+                                       class="inline-flex min-h-11 items-center rounded-[var(--radius-btn)] border border-[#dbe5e1] px-3 text-sm font-semibold text-brand-700 hover:bg-brand-50">
                                         Tinjau
                                     </a>
                                 </div>
@@ -228,25 +263,25 @@
             @if (auth()->user()->isAdmin())
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <a href="{{ route('admin.warga.index') }}"
-                       class="flex items-center justify-between p-5 bg-white shadow-sm sm:rounded-lg hover:bg-gray-50">
+                       class="flex items-center justify-between rounded-[var(--radius-card)] border border-[#dbe5e1] bg-white p-5 shadow-[var(--shadow-card)] transition hover:border-brand-500">
                         <div>
-                            <div class="text-xs font-semibold text-gray-500 uppercase">Warga Terdaftar</div>
-                            <div class="mt-1 text-2xl font-bold text-gray-900">{{ $stats['total_warga'] }} Orang</div>
+                            <div class="text-xs font-semibold uppercase tracking-wide text-[#66736f]">Warga Terdaftar</div>
+                            <div class="dashboard-stat-value mt-2 text-2xl text-ink">{{ $stats['total_warga'] }} Orang</div>
                         </div>
-                        <div class="p-3 text-indigo-600 bg-indigo-50 rounded-full">
-                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <div class="flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+                            <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
                             </svg>
                         </div>
                     </a>
                     <a href="{{ route('admin.letter-types.index') }}"
-                       class="flex items-center justify-between p-5 bg-white shadow-sm sm:rounded-lg hover:bg-gray-50">
+                       class="flex items-center justify-between rounded-[var(--radius-card)] border border-[#dbe5e1] bg-white p-5 shadow-[var(--shadow-card)] transition hover:border-brand-500">
                         <div>
-                            <div class="text-xs font-semibold text-gray-500 uppercase">Jenis Surat Aktif</div>
-                            <div class="mt-1 text-2xl font-bold text-gray-900">{{ $stats['total_jenis'] }} Jenis</div>
+                            <div class="text-xs font-semibold uppercase tracking-wide text-[#66736f]">Jenis Surat Aktif</div>
+                            <div class="dashboard-stat-value mt-2 text-2xl text-ink">{{ $stats['total_jenis'] }} Jenis</div>
                         </div>
-                        <div class="p-3 text-green-600 bg-green-50 rounded-full">
-                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <div class="flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+                            <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                             </svg>
                         </div>
@@ -263,7 +298,103 @@
                 @endif
             @endif
 
-            {{-- Tabel Pengajuan Terbaru --}}
+            @if (auth()->user()->isWarga())
+                <section class="overflow-hidden rounded-[var(--radius-card)] border border-[#dbe5e1] bg-white shadow-[var(--shadow-card)]" aria-labelledby="recent-letter-heading">
+                    <div class="flex items-center justify-between gap-3 border-b border-[#e4ebe8] px-4 py-4 sm:px-5">
+                        <h3 id="recent-letter-heading" class="text-base font-semibold text-ink">Pengajuan Terakhir</h3>
+                        @if ($recentRequests->isNotEmpty())
+                            <a href="{{ route('warga.letter-requests.index') }}" class="inline-flex min-h-11 items-center rounded-xl px-2 text-sm font-semibold text-brand-700 hover:bg-brand-50">
+                                Lihat Semua
+                                <span aria-hidden="true" class="ms-1">&rarr;</span>
+                            </a>
+                        @endif
+                    </div>
+
+                    @if ($recentRequests->isEmpty())
+                        <div class="flex flex-col items-center px-4 py-10 text-center">
+                            <span class="flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 text-brand-700" aria-hidden="true">
+                                <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                </svg>
+                            </span>
+                            <p class="mt-3 font-semibold text-ink">Belum ada pengajuan</p>
+                            <p class="mt-1 max-w-sm text-sm leading-6 text-[#66736f]">Ajukan surat pertama Anda setelah profil diverifikasi.</p>
+                            @if (auth()->user()->can('create', \App\Models\LetterRequest::class))
+                                <a href="{{ route('warga.letter-requests.create') }}" class="mt-4 inline-flex min-h-11 items-center justify-center rounded-xl bg-brand-500 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-600">
+                                    Ajukan Surat
+                                </a>
+                            @else
+                                <span aria-disabled="true" tabindex="-1" class="mt-4 inline-flex min-h-11 items-center justify-center rounded-xl bg-gray-100 px-4 py-2 text-sm font-semibold text-gray-500">
+                                    Ajukan Surat
+                                </span>
+                            @endif
+                        </div>
+                    @else
+                        <div class="hidden md:block">
+                            <x-table>
+                                <thead>
+                                    <tr>
+                                        <x-table-heading label="Tanggal" />
+                                        <x-table-heading label="Jenis Surat" />
+                                        <x-table-heading label="Keperluan" />
+                                        <x-table-heading label="Status" />
+                                        <x-table-heading label="Aksi" class="text-right" />
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-[#e4ebe8]">
+                                    @foreach ($recentRequests as $item)
+                                        <tr>
+                                            <td class="px-4 py-4 text-sm text-[#66736f] whitespace-nowrap">
+                                                {{ $item->created_at->locale('id')->translatedFormat('j M Y, H:i') }}
+                                            </td>
+                                            <td class="px-4 py-4">
+                                                <div class="font-semibold text-ink">{{ $item->letterType->name }}</div>
+                                                @if ($item->letter_number)
+                                                    <div class="mt-1 font-mono text-xs text-[#66736f]">{{ $item->letter_number }}</div>
+                                                @endif
+                                            </td>
+                                            <td class="px-4 py-4 text-sm text-[#66736f]">
+                                                {{ \Illuminate\Support\Str::limit($item->purpose, 45) }}
+                                            </td>
+                                            <td class="px-4 py-4 whitespace-nowrap">
+                                                <x-status-badge :status="$item->status" />
+                                            </td>
+                                            <td class="px-4 py-4 text-right whitespace-nowrap">
+                                                <a href="{{ route('warga.letter-requests.show', $item) }}" class="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-brand-700 hover:bg-brand-50">
+                                                    Detail
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </x-table>
+                        </div>
+
+                        <div class="grid gap-3 p-3 md:hidden">
+                            @foreach ($recentRequests as $item)
+                                <article class="rounded-xl border border-[#dbe5e1] p-4">
+                                    <div class="flex items-start justify-between gap-3">
+                                        <div class="min-w-0">
+                                            <p class="font-semibold text-ink">{{ $item->letterType->name }}</p>
+                                            @if ($item->letter_number)
+                                                <p class="mt-1 font-mono text-xs text-[#66736f]">{{ $item->letter_number }}</p>
+                                            @endif
+                                        </div>
+                                        <x-status-badge :status="$item->status" />
+                                    </div>
+                                    <p class="mt-3 text-sm leading-5 text-[#66736f]">{{ \Illuminate\Support\Str::limit($item->purpose, 80) }}</p>
+                                    <div class="mt-3 flex items-center justify-between gap-3 border-t border-[#e4ebe8] pt-3">
+                                        <time class="text-xs text-[#66736f]">{{ $item->created_at->locale('id')->translatedFormat('j M Y, H:i') }}</time>
+                                        <a href="{{ route('warga.letter-requests.show', $item) }}" class="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-brand-700 hover:bg-brand-50">
+                                            Detail
+                                        </a>
+                                    </div>
+                                </article>
+                            @endforeach
+                        </div>
+                    @endif
+                </section>
+            @else
             <div class="overflow-hidden bg-white shadow-sm sm:rounded-lg">
                 <div class="flex items-center justify-between p-6 border-b border-gray-100">
                     <h3 class="text-base font-semibold text-gray-900">
@@ -358,6 +489,7 @@
                         </tbody>
                 </x-table>
             </div>
+            @endif
         </x-page-container>
     </div>
-</x-app-layout>
+</x-warga-layout>

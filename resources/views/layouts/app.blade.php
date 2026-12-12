@@ -7,21 +7,26 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
-        <meta name="theme-color" content="#4f46e5">
+        <meta name="theme-color" content="#0f5c4d">
         <title>{{ $title }} | {{ config('app.name', 'Surat RT/RW') }}</title>
         <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
         <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
+        <x-font-loader />
 
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body class="font-sans antialiased">
-        <div class="min-h-screen bg-gray-100">
+    <body @class([
+        'font-sans antialiased',
+        'resident-area' => auth()->check() && auth()->user()->isWarga(),
+        'admin-area' => auth()->check() && auth()->user()->isAdmin(),
+    ])>
+        <div class="flex min-h-dvh flex-col bg-[var(--color-canvas)]">
             @include('layouts.navigation')
 
             <!-- Judul halaman -->
             @isset($header)
-                <header class="bg-white shadow">
+                <header class="admin-page-header border-b border-[#dbe5e1] bg-white/95">
                     <x-page-container class="py-6">
                         {{ $header }}
                     </x-page-container>
@@ -32,7 +37,7 @@
             <x-flash-message />
 
             <!-- Isi halaman -->
-            <main>
+            <main class="flex-1">
                 {{ $slot }}
             </main>
 

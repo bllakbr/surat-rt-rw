@@ -1,15 +1,15 @@
-<x-app-layout>
+<x-warga-layout>
     <x-slot name="title">Ubah Pengajuan</x-slot>
 
     <x-slot name="header">
-        <h2 class="text-xl font-semibold leading-tight text-gray-800">
+        <h2 class="text-ink">
             Ubah Pengajuan
         </h2>
     </x-slot>
 
-    <div class="py-8">
+    <div class="py-6 sm:py-8">
         <x-page-container>
-            <div class="p-6 bg-white shadow-sm sm:rounded-lg">
+            <div class="rounded-[var(--radius-card)] border border-[#dbe5e1] bg-white p-4 shadow-[var(--shadow-card)] sm:p-6">
                 @include('warga.letter-requests._form', [
                     'action'      => route('warga.letter-requests.update', $letterRequest),
                     'submitLabel' => $letterRequest->status === \App\Enums\LetterRequestStatus::PerluPerbaikan
@@ -20,4 +20,4 @@
             </div>
         </x-page-container>
     </div>
-</x-app-layout>
+</x-warga-layout>

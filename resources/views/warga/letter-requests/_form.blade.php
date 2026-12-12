@@ -19,6 +19,7 @@
       data-loading-feedback
       data-upload-url="{{ route('warga.letter-requests.upload-url') }}"
       @if ($isEdit) data-letter-request-id="{{ $letterRequest->id }}" @endif
+      x-data="{ selectedTypeId: @js(old('letter_type_id', $letterRequest?->letter_type_id)) }"
       class="space-y-6">
     @csrf
     @if ($isEdit)
@@ -29,55 +30,141 @@
            name="uploaded_attachment"
            value="{{ old('uploaded_attachment') }}">
 
-    <div>
-        <x-input-label for="letter_type_id" value="Jenis Surat" />
-        <select id="letter_type_id" name="letter_type_id" required
-                class="block w-full mt-1 border-gray-300 rounded-md shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
-            <option value="">-- Pilih jenis surat --</option>
-            @foreach ($letterTypes as $type)
-                <option value="{{ $type->id }}"
-                    @selected(old('letter_type_id', $letterRequest?->letter_type_id) == $type->id)>
-                    {{ $type->name }}{{ $type->is_active ? '' : ' (nonaktif; pengajuan ini)' }}
-                </option>
-            @endforeach
-        </select>
-        <x-input-error :messages="$errors->get('letter_type_id')" class="mt-2" />
-    </div>
+    <div class="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
+        <div class="min-w-0 space-y-5">
+            <div>
+                <x-input-label for="letter_type_id" value="Jenis Surat" class="text-[14px] font-semibold" />
+                <select id="letter_type_id" name="letter_type_id" required
+                        x-model="selectedTypeId"
+                        class="mt-1 block h-12 w-full min-w-0 rounded-xl border-[#bdcac5] text-base text-ink shadow-sm focus:border-brand-500 focus:ring-2 focus:ring-brand-500">
+                    <option value="">-- Pilih jenis surat --</option>
+                    @foreach ($letterTypes as $type)
+                        <option value="{{ $type->id }}"
+                            @selected(old('letter_type_id', $letterRequest?->letter_type_id) == $type->id)>
+                            {{ $type->name }}{{ $type->is_active ? '' : ' (nonaktif; pengajuan ini)' }}
+                        </option>
+                    @endforeach
+                </select>
+                <x-input-error :messages="$errors->get('letter_type_id')" class="mt-2" />
+            </div>
 
-    <div>
-        <x-input-label for="purpose" value="Keperluan" />
-        <textarea id="purpose" name="purpose" rows="4" required
-                  class="block w-full mt-1 border-gray-300 rounded-md shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-                  placeholder="Contoh: untuk melamar pekerjaan di PT ...">{{ old('purpose', $letterRequest?->purpose) }}</textarea>
-        <x-input-error :messages="$errors->get('purpose')" class="mt-2" />
-    </div>
+            <div>
+                <x-input-label for="purpose" value="Keperluan" class="text-[14px] font-semibold" />
+                <textarea id="purpose" name="purpose" rows="4" required
+                          class="mt-1 block w-full rounded-xl border-[#bdcac5] text-base text-ink shadow-sm focus:border-brand-500 focus:ring-2 focus:ring-brand-500"
+                          placeholder="Contoh: untuk melamar pekerjaan di PT ...">{{ old('purpose', $letterRequest?->purpose) }}</textarea>
+                <x-input-error :messages="$errors->get('purpose')" class="mt-2" />
+            </div>
 
-    <div id="additional-fields" class="space-y-4"></div>
-    <div id="required-attachments" class="space-y-4"></div>
+            <div id="additional-fields" class="space-y-4"></div>
+            <div id="required-attachments" class="space-y-4"></div>
 
-    <div>
-        <x-input-label for="attachment" value="Lampiran tambahan (opsional)" />
-        @if ($isEdit && $letterRequest->attachment)
-            <p class="mt-1 text-sm text-gray-600">
-                Lampiran tambahan saat ini:
-                <a href="{{ route('warga.letter-requests.attachment', $letterRequest) }}"
-                   class="text-indigo-600 hover:underline">Unduh</a>.
-            </p>
+            <div>
+                <x-input-label for="attachment" value="Lampiran tambahan (opsional)" class="text-[14px] font-semibold" />
+                @if ($isEdit && $letterRequest->attachment)
+                    <p class="mt-1 text-sm text-[#66736f]">
+                        Lampiran tambahan saat ini:
+                        <a href="{{ route('warga.letter-requests.attachment', $letterRequest) }}"
+                           class="font-semibold text-brand-700 hover:underline">Unduh</a>.
+                    </p>
+                @endif
+                <label id="optional-attachment-dropzone"
+                       for="attachment"
+                       class="mt-2 flex min-h-32 cursor-pointer flex-col items-center justify-center rounded-[var(--radius-card)] border-2 border-dashed border-[#bdcac5] bg-[#f7faf8] px-4 py-5 text-center transition hover:border-brand-500 hover:bg-brand-50">
+                    <span class="flex h-10 w-10 items-center justify-center rounded-full bg-brand-50 text-brand-700" aria-hidden="true">
+                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M12 12v9m0-9l-3 3m3-3l3 3"/>
+                        </svg>
+                    </span>
+                    <span class="mt-2 text-sm font-semibold text-ink">Tarik file ke sini atau pilih file</span>
+                    <span class="mt-1 text-xs text-[#66736f]">JPG, PNG, atau PDF · Maksimal 2 MB</span>
+                    <span id="optional-attachment-filename" class="mt-2 hidden max-w-full break-all text-xs font-semibold text-brand-700"></span>
+                    <span id="optional-attachment-remove"
+                          role="button"
+                          tabindex="0"
+                          class="mt-2 hidden min-h-11 items-center justify-center rounded-xl px-3 text-sm font-semibold text-red-700 hover:bg-red-50">
+                        Hapus file
+                    </span>
+                </label>
+                <input id="attachment" name="attachment" type="file" accept=".jpg,.jpeg,.png,.pdf"
+                       class="sr-only" />
+                <p id="optional-attachment-error" class="mt-2 hidden text-sm font-semibold text-red-700" role="alert"></p>
+                <x-input-error :messages="$errors->get('attachment')" class="mt-2" />
+            </div>
+        </div>
+
+        @if ($letterTypes->isNotEmpty())
+            <aside class="order-first min-w-0 lg:order-last lg:sticky lg:top-24" data-letter-requirements>
+                <details open class="overflow-hidden rounded-[var(--radius-card)] border border-[#dbe5e1] bg-[#f7faf8] shadow-[var(--shadow-card)]">
+                    <summary class="flex min-h-11 cursor-pointer items-center justify-between px-4 py-3 text-sm font-semibold text-ink">
+                        Persyaratan Surat
+                        <svg class="h-4 w-4 text-brand-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </summary>
+                    <div class="border-t border-[#dbe5e1] px-4 py-4">
+                        @foreach ($letterTypes as $type)
+                            <div x-show="String(selectedTypeId) === '{{ $type->id }}'" class="space-y-4">
+                                <p class="text-sm font-semibold text-ink">{{ $type->name }}</p>
+                                @if (filled($type->description))
+                                    <p class="text-sm leading-6 text-[#66736f]">{{ $type->description }}</p>
+                                @endif
+                                @if (count($type->required_attachments ?? []) > 0)
+                                    <div>
+                                        <p class="text-xs font-semibold uppercase tracking-wide text-[#66736f]">Lampiran wajib</p>
+                                        <ul class="mt-2 space-y-2">
+                                            @foreach ($type->required_attachments as $attachment)
+                                                <li class="flex items-start gap-2 text-sm text-ink">
+                                                    <span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#f59e0b]"></span>
+                                                    <span>{{ $attachment['label'] ?? $attachment['key'] }}</span>
+                                                </li>
+                                            @endforeach
+                                        </ul>
+                                    </div>
+                                @endif
+                                @if (count($type->additional_fields ?? []) > 0)
+                                    <div>
+                                        <p class="text-xs font-semibold uppercase tracking-wide text-[#66736f]">Data tambahan</p>
+                                        <ul class="mt-2 space-y-2">
+                                            @foreach ($type->additional_fields as $field)
+                                                <li class="flex items-start gap-2 text-sm text-ink">
+                                                    <span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-brand-500"></span>
+                                                    <span>{{ $field['label'] }}{{ ! empty($field['required']) ? ' (wajib)' : '' }}</span>
+                                                </li>
+                                            @endforeach
+                                        </ul>
+                                    </div>
+                                @endif
+                                @if (count($type->required_attachments ?? []) === 0 && count($type->additional_fields ?? []) === 0)
+                                    <p class="text-sm text-[#66736f]">Tidak ada lampiran atau data tambahan khusus.</p>
+                                @endif
+                            </div>
+                        @endforeach
+                        @if (! filled(old('letter_type_id', $letterRequest?->letter_type_id)))
+                            <p class="text-sm leading-6 text-[#66736f]" x-show="!selectedTypeId">Pilih jenis surat untuk melihat persyaratannya.</p>
+                        @endif
+                    </div>
+                </details>
+            </aside>
         @endif
-        <input id="attachment" name="attachment" type="file" accept=".jpg,.jpeg,.png,.pdf"
-               class="block w-full mt-1 text-sm text-gray-700 border border-gray-300 rounded-md cursor-pointer" />
-        <p class="mt-1 text-xs text-gray-500">Format JPG, PNG, atau PDF. Maksimal 2 MB.</p>
-        <x-input-error :messages="$errors->get('attachment')" class="mt-2" />
     </div>
 
-    <div class="flex items-center justify-end gap-4">
+    <div class="flex flex-col-reverse items-stretch gap-3 sm:flex-row sm:items-center sm:justify-end">
         <p id="upload-status"
            class="hidden mr-auto text-sm text-gray-600"
            data-loading-message
            role="status"
            aria-live="polite">Pengajuan sedang diproses...</p>
-        <a href="{{ $cancelUrl }}" class="text-sm text-gray-600 hover:underline">Batal</a>
-        <x-primary-button id="submit-letter-request">{{ $submitLabel }}</x-primary-button>
+        <a href="{{ $cancelUrl }}" class="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#bdcac5] px-4 text-sm font-semibold text-[#66736f] hover:bg-brand-50 hover:text-brand-700">Batal</a>
+        <button id="submit-letter-request"
+                type="submit"
+                class="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand-500 px-5 text-sm font-semibold text-white shadow-[var(--shadow-sm)] hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60">
+            <svg data-loading-spinner class="hidden h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+            </svg>
+            <span data-loading-label>{{ $submitLabel }}</span>
+        </button>
     </div>
 </form>
 
@@ -94,6 +181,11 @@
         const optionalAttachmentToken = document.getElementById('uploaded-attachment-token');
         const submitButton = document.getElementById('submit-letter-request');
         const uploadStatus = document.getElementById('upload-status');
+        const optionalAttachmentInput = document.getElementById('attachment');
+        const optionalAttachmentDropzone = document.getElementById('optional-attachment-dropzone');
+        const optionalAttachmentFilename = document.getElementById('optional-attachment-filename');
+        const optionalAttachmentRemove = document.getElementById('optional-attachment-remove');
+        const optionalAttachmentError = document.getElementById('optional-attachment-error');
         const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
         let uploadedAttachments = { ...oldUploadedAttachments };
         let selectedTypeId = typeSelect.value;
@@ -142,7 +234,9 @@
                 label.textContent = `${field.label}${field.required ? ' (wajib)' : ''}`;
                 control.id = label.htmlFor;
                 control.name = fieldName;
-                control.className = 'block w-full mt-1 border-gray-300 rounded-md shadow-sm focus:border-indigo-500 focus:ring-indigo-500';
+                control.className = control instanceof HTMLTextAreaElement
+                    ? 'mt-1 block w-full min-w-0 rounded-xl border-[#bdcac5] text-base text-ink shadow-sm focus:border-brand-500 focus:ring-2 focus:ring-brand-500'
+                    : 'mt-1 block h-12 w-full min-w-0 rounded-xl border-[#bdcac5] text-base text-ink shadow-sm focus:border-brand-500 focus:ring-2 focus:ring-brand-500';
                 control.value = oldAdditionalData[field.key] ?? '';
                 control.required = Boolean(field.required);
 
@@ -177,7 +271,9 @@
                 fileInput.type = 'file';
                 fileInput.accept = '.jpg,.jpeg,.png,.pdf';
                 fileInput.required = !isExisting && !uploadedToken;
-                fileInput.className = 'block w-full mt-1 text-sm text-gray-700 border border-gray-300 rounded-md cursor-pointer';
+                wrapper.className = 'space-y-2 rounded-xl border border-[#dbe5e1] bg-[#f7faf8] p-4';
+                label.className = 'block text-[14px] font-semibold text-ink';
+                fileInput.className = 'mt-2 block w-full min-w-0 rounded-xl border-[#bdcac5] text-sm text-ink file:mr-3 file:min-h-11 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:font-semibold file:text-brand-700';
                 wrapper.append(label, fileInput);
 
                 if (uploadedToken) {
@@ -191,7 +287,7 @@
                 if (isExisting && attachmentDownloadUrl) {
                     const link = document.createElement('a');
                     link.href = attachmentDownloadUrl.replace('__ATTACHMENT_KEY__', encodeURIComponent(attachment.key));
-                    link.className = 'text-sm text-indigo-600 hover:underline';
+                    link.className = 'inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-brand-700 hover:bg-brand-50';
                     link.textContent = 'Unduh lampiran saat ini';
                     wrapper.appendChild(link);
                 }
@@ -215,6 +311,111 @@
             uploadStatus.classList.remove('hidden', 'text-red-600', 'text-gray-600');
             uploadStatus.classList.add(isError ? 'text-red-600' : 'text-gray-600');
         };
+
+        const formatFileSize = (bytes) => {
+            if (bytes < 1024) {
+                return `${bytes} B`;
+            }
+            if (bytes < 1024 * 1024) {
+                return `${(bytes / 1024).toFixed(1)} KB`;
+            }
+            return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+        };
+
+        const clearOptionalAttachment = () => {
+            if (optionalAttachmentInput instanceof HTMLInputElement) {
+                optionalAttachmentInput.value = '';
+            }
+            optionalAttachmentToken.value = '';
+            optionalAttachmentFilename?.classList.add('hidden');
+            if (optionalAttachmentFilename) {
+                optionalAttachmentFilename.textContent = '';
+            }
+            optionalAttachmentRemove?.classList.remove('flex');
+            optionalAttachmentRemove?.classList.add('hidden');
+            optionalAttachmentError?.classList.add('hidden');
+            if (optionalAttachmentError) {
+                optionalAttachmentError.textContent = '';
+            }
+            optionalAttachmentDropzone?.classList.remove('border-red-500', 'bg-red-50');
+        };
+
+        const setOptionalAttachmentFile = (file) => {
+            const allowedTypes = ['image/jpeg', 'image/png', 'application/pdf'];
+            const allowedExtensions = /\.(jpg|jpeg|png|pdf)$/i;
+            let errorMessage = '';
+
+            if (!allowedTypes.includes(file.type) || !allowedExtensions.test(file.name)) {
+                errorMessage = 'File harus berformat JPG, PNG, atau PDF.';
+            } else if (file.size > 2 * 1024 * 1024) {
+                errorMessage = 'Ukuran file maksimal 2 MB.';
+            }
+
+            if (errorMessage) {
+                clearOptionalAttachment();
+                optionalAttachmentError.textContent = errorMessage;
+                optionalAttachmentError.classList.remove('hidden');
+                optionalAttachmentDropzone?.classList.add('border-red-500', 'bg-red-50');
+                return;
+            }
+
+            optionalAttachmentError?.classList.add('hidden');
+            if (optionalAttachmentError) {
+                optionalAttachmentError.textContent = '';
+            }
+            optionalAttachmentDropzone?.classList.remove('border-red-500', 'bg-red-50');
+            optionalAttachmentFilename.textContent = `${file.name} · ${formatFileSize(file.size)}`;
+            optionalAttachmentFilename.classList.remove('hidden');
+            optionalAttachmentRemove.classList.remove('hidden');
+            optionalAttachmentRemove.classList.add('flex');
+        };
+
+        optionalAttachmentInput?.addEventListener('change', () => {
+            const file = optionalAttachmentInput.files?.[0];
+            if (file) {
+                setOptionalAttachmentFile(file);
+            } else {
+                clearOptionalAttachment();
+            }
+        });
+
+        optionalAttachmentRemove?.addEventListener('click', (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            clearOptionalAttachment();
+        });
+
+        optionalAttachmentRemove?.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                clearOptionalAttachment();
+            }
+        });
+
+        if (optionalAttachmentDropzone instanceof HTMLElement) {
+            ['dragenter', 'dragover'].forEach((eventName) => {
+                optionalAttachmentDropzone.addEventListener(eventName, (event) => {
+                    event.preventDefault();
+                    optionalAttachmentDropzone.classList.add('border-brand-500', 'bg-brand-50');
+                });
+            });
+            ['dragleave', 'drop'].forEach((eventName) => {
+                optionalAttachmentDropzone.addEventListener(eventName, (event) => {
+                    event.preventDefault();
+                    optionalAttachmentDropzone.classList.remove('border-brand-500');
+                });
+            });
+            optionalAttachmentDropzone.addEventListener('drop', (event) => {
+                const file = event.dataTransfer?.files?.[0];
+                if (!file || !(optionalAttachmentInput instanceof HTMLInputElement)) {
+                    return;
+                }
+                const transfer = new DataTransfer();
+                transfer.items.add(file);
+                optionalAttachmentInput.files = transfer.files;
+                optionalAttachmentInput.dispatchEvent(new Event('change', { bubbles: true }));
+            });
+        }
 
         const compressImage = async (file) => {
             if (!['image/jpeg', 'image/png'].includes(file.type)) {
@@ -356,6 +557,19 @@
                         optionalAttachmentToken.value = results[index];
                     } else {
                         uploadedAttachments[key] = results[index];
+
+                        const tokenName = `uploaded_attachments[${key}]`;
+                        form.querySelectorAll('input[type="hidden"]').forEach((tokenInput) => {
+                            if (tokenInput.name === tokenName) {
+                                tokenInput.remove();
+                            }
+                        });
+
+                        const tokenInput = document.createElement('input');
+                        tokenInput.type = 'hidden';
+                        tokenInput.name = tokenName;
+                        tokenInput.value = results[index];
+                        form.appendChild(tokenInput);
                     }
 
                     input.disabled = true;

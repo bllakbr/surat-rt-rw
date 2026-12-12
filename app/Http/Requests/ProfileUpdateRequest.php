@@ -48,7 +48,22 @@ class ProfileUpdateRequest extends FormRequest
                     $fail('NIK ini sudah terdaftar pada akun lain.');
                 },
             ],
-            'no_hp' => [$wajib, 'string', 'regex:/^62[0-9]{9,13}$/', 'max:20'],
+            'no_hp' => [
+                $wajib,
+                'string',
+                'regex:/^62[0-9]{9,13}$/',
+                'max:20',
+                function (string $attribute, mixed $value, \Closure $fail) use ($user): void {
+                    if (! is_string($value) || User::query()
+                        ->where('no_hp', $value)
+                        ->where('id', '!=', $user->id)
+                        ->doesntExist()) {
+                        return;
+                    }
+
+                    $fail('Nomor HP ini sudah terdaftar pada akun lain.');
+                },
+            ],
             'alamat' => [$wajib, 'string', 'max:500'],
             'rt' => [$wajib, 'digits_between:1,3'],
             'rw' => [$wajib, 'digits_between:1,3'],

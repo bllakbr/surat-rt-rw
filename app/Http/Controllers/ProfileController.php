@@ -52,10 +52,6 @@ class ProfileController extends Controller
                 'notification_in_app_enabled',
             ]));
 
-            if ($user->isDirty('email')) {
-                $user->email_verified_at = null;
-            }
-
             $identityChanged = $user->isDirty(['nik', 'rt', 'rw']);
 
             if ($user->isWarga() && (

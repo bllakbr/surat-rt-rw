@@ -94,21 +94,39 @@ if ('IntersectionObserver' in window && trackedSections.length > 0) {
 }
 
 const backToTop = document.querySelector('[data-back-to-top]');
+const backToTopTargets = [...document.querySelectorAll('a, button, input, select, textarea, [tabindex]:not([tabindex="-1"])')];
 
 const updateBackToTop = () => {
     if (!(backToTop instanceof HTMLElement)) {
         return;
     }
 
-    const visible = window.scrollY > 500;
+    const scrollThresholdReached = window.scrollY > window.innerHeight * 1.5;
+    const buttonRect = backToTop.getBoundingClientRect();
+    const overlapsInteractiveElement = scrollThresholdReached && backToTopTargets.some((target) => {
+        if (!(target instanceof HTMLElement) || target.getClientRects().length === 0) {
+            return false;
+        }
+
+        const targetRect = target.getBoundingClientRect();
+
+        return buttonRect.left < targetRect.right
+            && buttonRect.right > targetRect.left
+            && buttonRect.top < targetRect.bottom
+            && buttonRect.bottom > targetRect.top;
+    });
+    const visible = scrollThresholdReached && !overlapsInteractiveElement;
+
     backToTop.classList.toggle('pointer-events-none', !visible);
     backToTop.classList.toggle('opacity-0', !visible);
     backToTop.classList.toggle('translate-y-3', !visible);
     backToTop.setAttribute('aria-hidden', visible ? 'false' : 'true');
+    backToTop.tabIndex = visible ? 0 : -1;
 };
 
 updateBackToTop();
 window.addEventListener('scroll', updateBackToTop, { passive: true });
+window.addEventListener('resize', updateBackToTop);
 backToTop?.addEventListener('click', () => {
     window.scrollTo({
         top: 0,

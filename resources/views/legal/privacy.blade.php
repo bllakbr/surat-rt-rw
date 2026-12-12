@@ -2,6 +2,9 @@
     <x-slot name="title">Kebijakan Privasi</x-slot>
 
     <article class="space-y-5 text-sm text-gray-700">
+        <aside class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            Dokumen ini merupakan struktur dasar dan perlu ditinjau oleh pengurus RT/RW sebelum ditetapkan sebagai kebijakan resmi.
+        </aside>
         <header>
             <h1 class="text-xl font-bold text-gray-900">Kebijakan Privasi</h1>
             <p class="mt-1 text-xs text-gray-500">Terakhir diperbarui: 11 Desember 2026</p>

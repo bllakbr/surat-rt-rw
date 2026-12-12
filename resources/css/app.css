@@ -203,6 +203,47 @@
         transition: opacity 180ms ease-out;
     }
 
+    .landing-filter-fade {
+        position: relative;
+    }
+
+    .landing-filter-fade::before,
+    .landing-filter-fade::after {
+        position: absolute;
+        z-index: 1;
+        top: 0;
+        bottom: 0;
+        width: 16px;
+        content: "";
+        pointer-events: none;
+    }
+
+    .landing-filter-fade::before {
+        left: 0;
+        background: linear-gradient(90deg, #fff 15%, rgba(255, 255, 255, 0));
+    }
+
+    .landing-filter-fade::after {
+        right: 0;
+        background: linear-gradient(270deg, #fff 15%, rgba(255, 255, 255, 0));
+    }
+
+    .landing-filter-scroll {
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+    }
+
+    .landing-filter-scroll::-webkit-scrollbar {
+        display: none;
+    }
+
+    .landing-back-to-top {
+        right: 1rem;
+        bottom: max(1rem, env(safe-area-inset-bottom));
+        width: 44px;
+        height: 44px;
+    }
+
     .landing-card:hover .landing-card-strip,
     .landing-card:focus-within .landing-card-strip {
         opacity: 1;
@@ -297,6 +338,7 @@
     }
 
     [data-site-header].is-scrolled {
+        background-color: #f6f8f7;
         border-bottom-color: rgba(203, 216, 211, 0.95);
         box-shadow: 0 8px 24px -18px rgba(23, 33, 31, 0.65);
     }
@@ -334,6 +376,11 @@
 }
 
 @media (max-width: 639px) {
+    .landing-section {
+        padding-top: 40px;
+        padding-bottom: 40px;
+    }
+
     .letter-requirements-dialog {
         width: 100%;
         max-width: 100%;

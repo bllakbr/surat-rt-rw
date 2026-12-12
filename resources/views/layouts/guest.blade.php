@@ -40,7 +40,9 @@
                     <div class="absolute inset-0 bg-[radial-gradient(circle_at_20%_10%,rgba(255,255,255,.16),transparent_30%),radial-gradient(circle_at_90%_90%,rgba(251,191,36,.18),transparent_25%)]"></div>
                     <div class="relative flex max-w-[280px] flex-col gap-5">
                         <span class="w-fit rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-white/90">LAYANAN WARGA</span>
-                        <h1 class="auth-page-title">Buat akun warga</h1>
+                        <h1 class="text-2xl font-semibold text-white">
+                            {{ $title === 'Masuk' ? 'Selamat datang kembali' : ($title === 'Daftar' ? 'Buat akun warga' : $title) }}
+                        </h1>
                         <p class="text-sm leading-6 text-white/85">Satu pintu untuk mengajukan dan memantau layanan surat RT/RW.</p>
                         <div class="grid gap-3 text-sm text-white/85">
                         <p class="flex items-center gap-3">

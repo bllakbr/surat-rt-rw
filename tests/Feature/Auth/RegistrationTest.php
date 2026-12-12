@@ -2,8 +2,11 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Enums\UserVerificationStatus;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class RegistrationTest extends TestCase
@@ -19,6 +22,8 @@ class RegistrationTest extends TestCase
 
     public function test_new_users_can_register(): void
     {
+        Notification::fake();
+
         $response = $this->post('/register', [
             'name' => 'Test User',
             'email' => 'test@example.com',
@@ -29,17 +34,17 @@ class RegistrationTest extends TestCase
 
         $this->assertAuthenticated();
         $response
-            ->assertRedirect(route('profile.edit', absolute: false))
-            ->assertSessionHas(
-                'status',
-                'Akun berhasil dibuat. Lengkapi data diri agar pengurus dapat memverifikasi dan Anda bisa mengajukan surat.',
-            )
+            ->assertRedirect(route('verification.notice', absolute: false))
+            ->assertSessionHas('status', 'verification-link-sent')
             ->assertCookieMissing(Auth::guard('web')->getRecallerName());
 
         $user = auth()->user();
 
         $this->assertNotNull($user->privacy_accepted_at);
         $this->assertNotNull($user->terms_accepted_at);
+        $this->assertNull($user->email_verified_at);
+        $this->assertSame(UserVerificationStatus::BelumLengkap, $user->verification_status);
+        Notification::assertSentTo($user, VerifyEmail::class);
     }
 
     public function test_registration_requires_privacy_and_terms_acceptance(): void

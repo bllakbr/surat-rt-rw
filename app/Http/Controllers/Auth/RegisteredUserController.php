@@ -53,7 +53,7 @@ class RegisteredUserController extends Controller
 
         Auth::login($user);
 
-        return redirect(route('profile.edit', absolute: false))
-            ->with('status', 'Akun berhasil dibuat. Lengkapi data diri agar pengurus dapat memverifikasi dan Anda bisa mengajukan surat.');
+        return redirect()->route('verification.notice')
+            ->with('status', 'verification-link-sent');
     }
 }

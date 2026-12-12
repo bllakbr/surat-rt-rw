@@ -51,6 +51,11 @@ class ProfileController extends Controller
                 'notification_email_enabled',
                 'notification_in_app_enabled',
             ]));
+            $emailNeedsVerification = $user->isWarga() && $user->isDirty('email');
+
+            if ($emailNeedsVerification) {
+                $user->email_verified_at = null;
+            }
 
             $identityChanged = $user->isDirty(['nik', 'rt', 'rw']);
 
@@ -94,6 +99,13 @@ class ProfileController extends Controller
 
         if ($newKtpPath !== null && $oldKtpPath !== null && $oldKtpPath !== $newKtpPath) {
             Storage::disk(UploadStorage::disk())->delete($oldKtpPath);
+        }
+
+        if ($emailNeedsVerification) {
+            $user->sendEmailVerificationNotification();
+
+            return Redirect::route('verification.notice')
+                ->with('status', 'verification-link-sent');
         }
 
         return Redirect::route('profile.edit')->with('status', 'profile-updated');

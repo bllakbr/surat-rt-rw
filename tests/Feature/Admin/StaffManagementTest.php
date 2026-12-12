@@ -583,7 +583,7 @@ class StaffManagementTest extends TestCase
             'password' => 'password',
             'password_confirmation' => 'password',
             'privacy_accepted' => '1',
-        ])->assertRedirect(route('profile.edit', absolute: false));
+        ])->assertRedirect(route('verification.notice', absolute: false));
 
         $this->assertDatabaseHas('users', [
             'email' => 'warga.baru@example.test',

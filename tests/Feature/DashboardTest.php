@@ -99,7 +99,7 @@ class DashboardTest extends TestCase
             ->assertDontSee('Mulai ajukan surat dalam 3 langkah');
     }
 
-    public function test_warga_with_unverified_email_can_open_dashboard(): void
+    public function test_warga_with_unverified_email_is_redirected_to_verification_notice(): void
     {
         $warga = User::factory()->unverified()->create([
             'role' => User::ROLE_WARGA,
@@ -107,7 +107,7 @@ class DashboardTest extends TestCase
 
         $this->actingAs($warga)
             ->get(route('dashboard'))
-            ->assertOk();
+            ->assertRedirect(route('verification.notice'));
     }
 
     public function test_warga_with_requests_sees_status_statistics(): void

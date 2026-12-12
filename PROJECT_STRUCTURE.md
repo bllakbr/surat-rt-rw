@@ -113,13 +113,13 @@ surat-rt-rw/
 Struktur Aplikasi Backend
 Routing dan Middleware
 routes/web.php adalah sumber utama route aplikasi.
-routes/auth.php berisi seluruh alur autentikasi dan reset kata sandi. Verifikasi email dinonaktifkan; verifikasi data warga dilakukan manual oleh pengurus.
+routes/auth.php berisi seluruh alur autentikasi, reset kata sandi, dan verifikasi email; verifikasi data warga tetap dilakukan manual oleh pengurus.
 bootstrap/app.php mendaftarkan alias middleware:
 role: membatasi route berdasarkan peran admin atau warga.
 active: memastikan akun aktif.
 profile_verified: memastikan warga memiliki status verifikasi `terverifikasi` sebelum membuat atau mengubah pengajuan surat.
 performance: mencatat/menilai performa request.
-Route verifikasi email bawaan Breeze telah dihapus. Alamat email tidak lagi menjadi syarat akses dashboard atau pengajuan; syarat pengajuan adalah kelengkapan dan status verifikasi profil manual.
+Verifikasi email wajib bagi warga sebelum mengakses dashboard, profil, dan area warga. Pengurus tetap memakai alur undangan yang sudah ada. Verifikasi email mengonfirmasi kepemilikan alamat; warga tetap harus melengkapi profil dan menunggu verifikasi manual pengurus sebelum dapat mengajukan surat.
 Route admin memakai prefix admin dan nama admin.*.
 Route warga memakai prefix warga dan nama warga.*.
 Route publik meliputi landing page, kebijakan privasi, syarat dan ketentuan, serta verifikasi surat.
@@ -235,10 +235,13 @@ routes/auth.php
   -> Auth Controllers
   -> Form Request
   -> User
-  -> middleware active
+  -> email verification (signed link)
+  -> middleware active + verifikasi email warga
+  -> profile completion
   -> dashboard/profile
 
-Registrasi warga wajib mematuhi aturan NIK 16 digit, normalisasi nomor telepon, normalisasi RT/RW, dan status verifikasi awal.
+Registrasi warga mengirim tautan verifikasi ke alamat email yang didaftarkan. Setelah alamat email diverifikasi, warga melengkapi NIK 16 digit, nomor telepon, alamat, RT/RW, lalu menunggu verifikasi profil manual pengurus. Daftar admin hanya menampilkan warga yang RT/RW-nya sesuai pengaturan aktif.
+Pada pengembangan lokal, `MAIL_MAILER=log` mencatat email verifikasi ke `storage/logs/laravel.log` dan tidak mengirimkannya ke inbox; gunakan SMTP atau Mailpit untuk pengiriman email sungguhan.
 
 Pengajuan Surat Warga
 text

@@ -111,7 +111,7 @@
                     <circle cx="12" cy="12" r="9" stroke-width="2"></circle>
                     <path stroke-linecap="round" stroke-width="2" d="M12 11v5m0-8h.01"></path>
                 </svg>
-                <span>Setelah mendaftar, lengkapi NIK, nomor HP, alamat, dan RT/RW di Profil Saya.</span>
+                <span>Setelah memverifikasi email, lengkapi NIK, nomor HP, alamat, dan RT/RW di Profil Saya agar pengurus dapat meninjau profil.</span>
             </p>
             <button type="submit"
                     class="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-transparent bg-brand-500 px-4 text-[16px] font-semibold text-white shadow-sm hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-70">

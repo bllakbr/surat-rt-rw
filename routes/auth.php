@@ -7,7 +7,11 @@ use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
+use Illuminate\Foundation\Auth\EmailVerificationRequest;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Illuminate\View\View;
 
 Route::middleware('guest')->group(function () {
     Route::get('undangan-pengurus/{token}', [AcceptStaffInvitationController::class, 'show'])
@@ -43,6 +47,23 @@ Route::middleware('guest')->group(function () {
     Route::post('reset-password', [NewPasswordController::class, 'store'])
         ->middleware('throttle:6,1')
         ->name('password.store');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::get('verify-email', fn (): View => view('auth.verify-email'))
+        ->name('verification.notice');
+
+    Route::get('verify-email/{id}/{hash}', function (EmailVerificationRequest $request): RedirectResponse {
+        $request->fulfill();
+
+        return redirect()->route('profile.edit')->with('status', 'email-verified');
+    })->middleware(['signed', 'throttle:6,1'])->name('verification.verify');
+
+    Route::post('email/verification-notification', function (Request $request): RedirectResponse {
+        $request->user()->sendEmailVerificationNotification();
+
+        return back()->with('status', 'verification-link-sent');
+    })->middleware('throttle:6,1')->name('verification.send');
 });
 
 Route::middleware(['auth', 'active'])->group(function () {

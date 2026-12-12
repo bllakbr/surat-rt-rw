@@ -967,4 +967,17 @@ class LetterRequestControllerTest extends TestCase
             'name' => 'Surat Keterangan Domisili',
         ]);
     }
+
+    public function test_verified_warga_create_form_contains_direct_upload_markup(): void
+    {
+        $warga = $this->createWarga();
+        $this->createLetterType();
+
+        $this->actingAs($warga)
+            ->get(route('warga.letter-requests.create'))
+            ->assertOk()
+            ->assertSee('data-direct-upload-form', false)
+            ->assertSee('id="required-attachments"', false);
+    }
+
 }

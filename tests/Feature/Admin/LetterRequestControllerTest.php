@@ -426,4 +426,62 @@ class LetterRequestControllerTest extends TestCase
             'role' => User::ROLE_ADMIN,
         ]);
     }
+
+    public function test_admin_letter_details_show_direct_actions_for_submitted_request(): void
+    {
+        $admin = $this->createAdmin();
+        $warga = User::factory()->create([
+            'role' => User::ROLE_WARGA,
+        ]);
+        $letterRequest = $warga->letterRequests()->create([
+            'letter_type_id' => LetterType::create([
+                'name' => 'Surat Keterangan Domisili',
+            ])->id,
+            'purpose' => 'Mengurus surat keterangan domisili.',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.letter-requests.show', $letterRequest))
+            ->assertOk()
+            ->assertSee('data-loading-feedback', false)
+            ->assertSee('name="status" value="perlu_perbaikan"', false)
+            ->assertSee('name="status" value="disetujui"', false)
+            ->assertSee('name="status" value="ditolak"', false)
+            ->assertDontSee('name="status" value="sedang_ditinjau"', false)
+            ->assertSee('Minta Perbaikan')
+            ->assertSee('Setujui')
+            ->assertSee('Tolak');
+    }
+
+
+    public function test_admin_status_update_without_status_returns_required_validation_error(): void
+    {
+        $admin = $this->createAdmin();
+        $warga = User::factory()->create([
+            'role' => User::ROLE_WARGA,
+        ]);
+        $letterRequest = $warga->letterRequests()->create([
+            'letter_type_id' => LetterType::create([
+                'name' => 'Surat Keterangan Domisili',
+            ])->id,
+            'purpose' => 'Mengurus surat keterangan domisili.',
+        ]);
+
+        $this->actingAs($admin)
+            ->from(route('admin.letter-requests.show', $letterRequest))
+            ->patch(route('admin.letter-requests.status', $letterRequest), [
+                'admin_note' => '',
+            ])
+            ->assertRedirect(route('admin.letter-requests.show', $letterRequest))
+            ->assertSessionHasErrors([
+                'status' => 'Status pengajuan wajib dipilih.',
+            ]);
+
+        $this->assertSame(LetterRequestStatus::Diajukan, $letterRequest->fresh()->status);
+        $this->assertDatabaseMissing('request_logs', [
+            'letter_request_id' => $letterRequest->id,
+            'status' => LetterRequestStatus::SedangDitinjau->value,
+        ]);
+    }
+
 }

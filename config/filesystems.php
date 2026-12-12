@@ -20,6 +20,8 @@ return [
 
     'default' => $defaultDisk,
 
+    'uploads_disk' => env('UPLOADS_DISK') ?: 's3',
+
     /*
     |--------------------------------------------------------------------------
     | Filesystem Disks
@@ -41,6 +43,14 @@ return [
             'serve' => true,
             'throw' => false,
             'report' => false,
+        ],
+
+        'local_private' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private/uploads'),
+            'visibility' => 'private',
+            'throw' => true,
+            'report' => true,
         ],
 
         'public' => [

@@ -29,7 +29,6 @@ class LetterRequestPolicy
     {
         return $user->isWarga()
             && $user->isProfileComplete()
-            && $user->hasVerifiedEmail()
             && $user->isVerified();
     }
 
@@ -39,7 +38,6 @@ class LetterRequestPolicy
     public function update(User $user, LetterRequest $letterRequest): bool
     {
         return $this->isOwner($user, $letterRequest)
-            && $user->hasVerifiedEmail()
             && $user->isVerified()
             && $letterRequest->status->canBeEditedByWarga();
     }

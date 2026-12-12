@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\RtRwSetting;
 use App\Models\StaffAudit;
 use App\Models\User;
+use App\Services\UploadStorage;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -43,8 +44,19 @@ class ResidentController extends Controller
             ->orderBy('name')
             ->paginate(15)
             ->withQueryString();
+        $pendingResidentsCount = $this->residentQuery(
+            $settings,
+            '',
+            UserVerificationStatus::MenungguVerifikasi->value,
+        )->count();
 
-        return view('admin.residents.index', compact('residents', 'settings', 'search', 'status'));
+        return view('admin.residents.index', compact(
+            'residents',
+            'settings',
+            'search',
+            'status',
+            'pendingResidentsCount',
+        ));
     }
 
     public function show(User $user): View
@@ -68,11 +80,11 @@ class ResidentController extends Controller
         Gate::authorize('viewResident', $user);
 
         abort_unless(
-            $user->ktp_path !== null && Storage::disk('s3')->exists($user->ktp_path),
+            $user->ktp_path !== null && Storage::disk(UploadStorage::disk())->exists($user->ktp_path),
             404,
         );
 
-        $response = Storage::disk('s3')->response($user->ktp_path);
+        $response = Storage::disk(UploadStorage::disk())->response($user->ktp_path);
         $response->headers->set('Cache-Control', 'private, no-store, max-age=0');
 
         return $response;

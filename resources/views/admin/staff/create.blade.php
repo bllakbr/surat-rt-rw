@@ -37,7 +37,7 @@
                                     <input type="hidden" name="identifier" value="{{ $resident->email }}">
                                     <input name="position" required maxlength="100" placeholder="Jabatan"
                                            aria-label="Jabatan untuk {{ $resident->name }}"
-                                           class="w-36 text-base border-gray-300 rounded-md shadow-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500">
+                                           class="w-36 rounded-[var(--radius-input)] border-gray-300 text-base shadow-sm focus:border-brand-500 focus:ring-2 focus:ring-brand-500">
                                     <x-primary-button>Promosikan</x-primary-button>
                                 </form>
                             </div>

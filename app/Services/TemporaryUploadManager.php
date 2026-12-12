@@ -7,6 +7,7 @@ use App\Models\User;
 use Aws\Exception\AwsException;
 use finfo;
 use Illuminate\Filesystem\AwsS3V3Adapter;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -26,7 +27,16 @@ class TemporaryUploadManager
         $token = (string) Str::uuid();
         $path = "temporary-uploads/{$user->id}/{$token}.{$this->extensionFor($mimeType)}";
         $expiresAt = now()->addMinutes(10);
-        $signedUpload = Storage::disk('s3')->temporaryUploadUrl(
+        $diskName = UploadStorage::disk();
+
+        if ($diskName === 's3' && blank(config('filesystems.disks.s3.bucket'))) {
+            Log::error('AWS_BUCKET belum diisi; URL unggahan sementara tidak dapat dibuat.');
+
+            throw new UploadStorageUnavailableException;
+        }
+
+        $disk = Storage::disk($diskName);
+        $signedUpload = $disk->temporaryUploadUrl(
             $path,
             $expiresAt,
             ['ContentType' => $mimeType],
@@ -67,7 +77,7 @@ class TemporaryUploadManager
 
     public function promote(TemporaryUpload $upload): string
     {
-        $disk = Storage::disk('s3');
+        $disk = Storage::disk(UploadStorage::disk());
         $adapter = $disk->getAdapter();
 
         if ($adapter instanceof AwsS3V3Adapter) {
@@ -143,7 +153,7 @@ class TemporaryUploadManager
     public function deletePermanentFiles(array $paths): void
     {
         if ($paths !== []) {
-            Storage::disk('s3')->delete($paths);
+            Storage::disk(UploadStorage::disk())->delete($paths);
         }
     }
 
@@ -156,7 +166,7 @@ class TemporaryUploadManager
             ->get();
 
         foreach ($uploads as $upload) {
-            if (! Storage::disk('s3')->delete($upload->path)) {
+            if (! Storage::disk(UploadStorage::disk())->delete($upload->path)) {
                 throw new RuntimeException('Unable to delete an expired temporary upload.');
             }
 
@@ -164,6 +174,56 @@ class TemporaryUploadManager
         }
 
         return $uploads->count();
+    }
+
+    public function receiveLocalUpload(User $user, string $token, string $contents, ?int $contentLength): void
+    {
+        $upload = TemporaryUpload::query()
+            ->where('token', $token)
+            ->whereNull('claimed_at')
+            ->where('expires_at', '>', now())
+            ->firstOrFail();
+
+        abort_unless($upload->user_id === $user->id, 403);
+
+        if (! UploadStorage::localMode()) {
+            throw new RuntimeException('Local uploads are not enabled.');
+        }
+
+        $allowedMimeTypes = ['image/jpeg', 'image/png', 'application/pdf'];
+
+        if (! in_array($upload->mime_type, $allowedMimeTypes, true)) {
+            throw ValidationException::withMessages([
+                'file' => 'Jenis atau ukuran file tidak valid. Pilih file kembali.',
+            ]);
+        }
+
+        $expectedPath = "temporary-uploads/{$user->id}/{$token}.{$this->extensionFor($upload->mime_type)}";
+        $actualSize = strlen($contents);
+
+        if (
+            $upload->path !== $expectedPath
+            || $actualSize < 1
+            || $actualSize > 2_097_152
+            || ($contentLength !== null && $contentLength !== $actualSize)
+            || $actualSize !== $upload->byte_size
+        ) {
+            throw ValidationException::withMessages([
+                'file' => 'Jenis atau ukuran file tidak valid. Pilih file kembali.',
+            ]);
+        }
+
+        $detectedMimeType = (new finfo(FILEINFO_MIME_TYPE))->buffer($contents);
+
+        if ($detectedMimeType !== $upload->mime_type) {
+            throw ValidationException::withMessages([
+                'file' => 'Jenis atau ukuran file tidak valid. Pilih file kembali.',
+            ]);
+        }
+
+        if (! Storage::disk(UploadStorage::disk())->put($upload->path, $contents)) {
+            throw new RuntimeException('Unable to store the local temporary upload.');
+        }
     }
 
     private function extensionFor(string $mimeType): string

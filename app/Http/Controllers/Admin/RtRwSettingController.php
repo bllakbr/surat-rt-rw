@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\RtRwSettingRequest;
 use App\Models\RtRwSetting;
+use App\Services\UploadStorage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -33,9 +34,9 @@ class RtRwSettingController extends Controller
         $settings = RtRwSetting::query()->findOrNew(1);
         $settings->id = 1;
         $oldPaths = array_filter([
-            $settings->signature_path,
-            $settings->stamp_path,
-            $settings->logo_path,
+            'signature_path' => $settings->signature_path,
+            'stamp_path' => $settings->stamp_path,
+            'logo_path' => $settings->logo_path,
         ]);
         $newPaths = [];
 
@@ -73,7 +74,7 @@ class RtRwSettingController extends Controller
             throw $exception;
         }
 
-        $this->deleteFiles(array_values(array_diff($oldPaths, $newPaths)));
+        $this->deleteFiles(array_values(array_intersect_key($oldPaths, $newPaths)));
 
         return redirect()
             ->route('admin.settings.edit')
@@ -99,7 +100,7 @@ class RtRwSettingController extends Controller
                     throw new RuntimeException("Unable to read the {$field} upload.");
                 }
 
-                $path = $file->store('rt-rw/settings', 's3');
+                $path = $file->store('rt-rw/settings', UploadStorage::disk());
 
                 if (! is_string($path)) {
                     throw new RuntimeException("Unable to store the {$field} upload.");
@@ -122,7 +123,7 @@ class RtRwSettingController extends Controller
     private function deleteFiles(array $paths): void
     {
         if ($paths !== []) {
-            Storage::disk('s3')->delete($paths);
+            Storage::disk(UploadStorage::disk())->delete($paths);
         }
     }
 }

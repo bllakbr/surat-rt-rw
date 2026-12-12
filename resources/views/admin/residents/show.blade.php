@@ -7,7 +7,7 @@
                 <h2 class="text-xl font-semibold leading-tight text-gray-800">Detail Warga</h2>
                 <p class="mt-1 text-sm text-gray-500">{{ $user->name }}</p>
             </div>
-            <a href="{{ route('admin.warga.index') }}" class="text-sm font-medium text-indigo-600 hover:underline">&larr; Kembali ke daftar warga</a>
+            <a href="{{ route('admin.warga.index') }}" class="inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 hover:underline">&larr; Kembali ke daftar warga</a>
         </div>
     </x-slot>
 
@@ -57,12 +57,6 @@
                             <dt class="text-xs font-semibold tracking-wide text-gray-500 uppercase">RT / RW</dt>
                             <dd class="mt-1 text-sm text-gray-900">RT {{ $user->rt ?: '-' }} / RW {{ $user->rw ?: '-' }}</dd>
                         </div>
-                        <div>
-                            <dt class="text-xs font-semibold tracking-wide text-gray-500 uppercase">Verifikasi Email</dt>
-                            <dd class="mt-1 text-sm {{ $user->hasVerifiedEmail() ? 'text-green-700' : 'text-red-700' }}">
-                                {{ $user->hasVerifiedEmail() ? 'Sudah diverifikasi' : 'Belum diverifikasi' }}
-                            </dd>
-                        </div>
                         <div class="sm:col-span-2">
                             <dt class="text-xs font-semibold tracking-wide text-gray-500 uppercase">Alamat</dt>
                             <dd class="mt-1 text-sm text-gray-900">{{ $user->alamat ?: '-' }}</dd>
@@ -72,7 +66,7 @@
                             <dd class="mt-1 text-sm">
                                 @if ($ktpUrl)
                                     <a href="{{ $ktpUrl }}" target="_blank" rel="noopener"
-                                       class="font-medium text-indigo-600 hover:underline">Buka foto KTP (tautan berlaku 10 menit)</a>
+                                       class="font-semibold text-brand-700 hover:underline">Buka foto KTP (tautan berlaku 10 menit)</a>
                                 @else
                                     <span class="text-gray-500">Belum diunggah</span>
                                 @endif

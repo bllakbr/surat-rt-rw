@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\UserVerificationStatus;
 use App\Http\Requests\ProfileUpdateRequest;
 use App\Models\User;
+use App\Services\UploadStorage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -51,10 +52,6 @@ class ProfileController extends Controller
                 'notification_in_app_enabled',
             ]));
 
-            if ($user->isDirty('email')) {
-                $user->email_verified_at = null;
-            }
-
             $identityChanged = $user->isDirty(['nik', 'rt', 'rw']);
 
             if ($user->isWarga() && (
@@ -77,7 +74,7 @@ class ProfileController extends Controller
                     throw new RuntimeException('Unable to read the KTP upload.');
                 }
 
-                $newKtpPath = $file->store('resident-ktp', 's3');
+                $newKtpPath = $file->store('resident-ktp', UploadStorage::disk());
 
                 if (! is_string($newKtpPath)) {
                     throw new RuntimeException('Unable to store the KTP upload.');
@@ -89,14 +86,14 @@ class ProfileController extends Controller
             $user->save();
         } catch (\Throwable $exception) {
             if ($newKtpPath !== null) {
-                Storage::disk('s3')->delete($newKtpPath);
+                Storage::disk(UploadStorage::disk())->delete($newKtpPath);
             }
 
             throw $exception;
         }
 
         if ($newKtpPath !== null && $oldKtpPath !== null && $oldKtpPath !== $newKtpPath) {
-            Storage::disk('s3')->delete($oldKtpPath);
+            Storage::disk(UploadStorage::disk())->delete($oldKtpPath);
         }
 
         return Redirect::route('profile.edit')->with('status', 'profile-updated');
@@ -144,7 +141,7 @@ class ProfileController extends Controller
         });
 
         if ($ktpPath !== null) {
-            Storage::disk('s3')->delete($ktpPath);
+            Storage::disk(UploadStorage::disk())->delete($ktpPath);
         }
 
         Auth::logout();

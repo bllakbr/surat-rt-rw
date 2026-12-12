@@ -8,12 +8,14 @@ use App\Models\LetterType;
 use App\Models\RtRwSetting;
 use App\Models\TemporaryUpload;
 use App\Models\User;
+use App\Services\UploadStorage;
 use Aws\Command;
 use Aws\Exception\AwsException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
@@ -22,6 +24,149 @@ use Tests\TestCase;
 class LetterRequestControllerTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_default_upload_disk_stays_on_s3_without_local_upload_route(): void
+    {
+        $this->fakeS3Disk();
+
+        $this->assertSame('s3', UploadStorage::disk());
+        $this->assertFalse(Route::has('local-uploads.store'));
+    }
+
+    public function test_empty_s3_bucket_returns_a_friendly_503_response(): void
+    {
+        $warga = $this->createWarga();
+        $letterType = $this->createLetterType();
+        config([
+            'filesystems.uploads_disk' => 's3',
+            'filesystems.disks.s3.bucket' => null,
+        ]);
+        Storage::forgetDisk('s3');
+        Log::spy();
+
+        $this->actingAs($warga)
+            ->postJson(route('warga.letter-requests.upload-url'), [
+                'letter_type_id' => $letterType->id,
+                'attachment_key' => 'attachment',
+                'mime_type' => 'application/pdf',
+                'byte_size' => 20,
+            ])
+            ->assertServiceUnavailable()
+            ->assertJsonPath(
+                'message',
+                'Unggahan sementara belum tersedia. Silakan coba lagi nanti.',
+            );
+
+        Log::shouldHaveReceived('error')
+            ->with('AWS_BUCKET belum diisi; URL unggahan sementara tidak dapat dibuat.')
+            ->once();
+    }
+
+    public function test_unverified_warga_get_create_redirected_to_profile(): void
+    {
+        $warga = User::factory()->pendingVerification()->create([
+            'role' => User::ROLE_WARGA,
+        ]);
+
+        $this->actingAs($warga)
+            ->get(route('warga.letter-requests.create'))
+            ->assertRedirect('/profile')
+            ->assertSessionHas(
+                'error',
+                'Profil Anda belum terverifikasi. Lengkapi data profil agar dapat mengajukan surat.',
+            );
+    }
+
+    public function test_unverified_warga_post_store_is_rejected_and_not_saved(): void
+    {
+        $warga = User::factory()->pendingVerification()->create([
+            'role' => User::ROLE_WARGA,
+        ]);
+        $letterType = $this->createLetterType();
+
+        $this->actingAs($warga)
+            ->post(route('warga.letter-requests.store'), [
+                'letter_type_id' => $letterType->id,
+                'purpose' => 'Mengurus surat keterangan domisili.',
+            ])
+            ->assertRedirect('/profile')
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseMissing('letter_requests', [
+            'user_id' => $warga->id,
+        ]);
+    }
+
+    public function test_unverified_warga_json_store_receives_forbidden(): void
+    {
+        $warga = User::factory()->pendingVerification()->create([
+            'role' => User::ROLE_WARGA,
+        ]);
+        $letterType = $this->createLetterType();
+
+        $this->actingAs($warga)
+            ->postJson(route('warga.letter-requests.store'), [
+                'letter_type_id' => $letterType->id,
+                'purpose' => 'Mengurus surat keterangan domisili.',
+            ])
+            ->assertForbidden();
+
+        $this->assertDatabaseMissing('letter_requests', [
+            'user_id' => $warga->id,
+        ]);
+    }
+
+    public function test_verified_warga_get_create_returns_ok(): void
+    {
+        $warga = $this->createWarga();
+        $this->createLetterType();
+
+        $this->actingAs($warga)
+            ->get(route('warga.letter-requests.create'))
+            ->assertOk();
+    }
+
+    public function test_verified_warga_create_form_contains_direct_upload_markup(): void
+    {
+        $warga = $this->createWarga();
+        $this->createLetterType();
+
+        $this->actingAs($warga)
+            ->get(route('warga.letter-requests.create'))
+            ->assertOk()
+            ->assertSee('data-direct-upload-form', false)
+            ->assertSee('id="required-attachments"', false);
+    }
+
+    public function test_verified_warga_post_store_saves_valid_request(): void
+    {
+        $warga = $this->createWarga();
+        $letterType = $this->createLetterType();
+
+        $this->actingAs($warga)
+            ->post(route('warga.letter-requests.store'), [
+                'letter_type_id' => $letterType->id,
+                'purpose' => 'Mengurus surat keterangan domisili.',
+            ])
+            ->assertRedirect(route('warga.letter-requests.index'));
+
+        $this->assertDatabaseHas('letter_requests', [
+            'user_id' => $warga->id,
+            'letter_type_id' => $letterType->id,
+            'purpose' => 'Mengurus surat keterangan domisili.',
+        ]);
+    }
+
+    public function test_unverified_warga_can_still_access_letter_request_list(): void
+    {
+        $warga = User::factory()->pendingVerification()->create([
+            'role' => User::ROLE_WARGA,
+        ]);
+
+        $this->actingAs($warga)
+            ->get(route('warga.letter-requests.index'))
+            ->assertOk();
+    }
 
     public function test_guest_is_redirected_to_login_for_letter_requests(): void
     {
@@ -41,7 +186,7 @@ class LetterRequestControllerTest extends TestCase
             ->assertSessionHas('error');
     }
 
-    public function test_warga_with_unverified_email_is_redirected_to_email_verification(): void
+    public function test_warga_with_unverified_email_can_open_create_but_profile_verification_still_blocks_it(): void
     {
         $warga = User::factory()->unverified()->create([
             'role' => User::ROLE_WARGA,
@@ -49,11 +194,10 @@ class LetterRequestControllerTest extends TestCase
 
         $this->actingAs($warga)
             ->get(route('warga.letter-requests.create'))
-            ->assertRedirect(route('verification.notice'))
-            ->assertSessionHas('error');
+            ->assertOk();
     }
 
-    public function test_warga_with_pending_verification_is_redirected_to_dashboard(): void
+    public function test_warga_with_pending_verification_is_redirected_to_profile(): void
     {
         $warga = User::factory()->pendingVerification()->create([
             'role' => User::ROLE_WARGA,
@@ -61,7 +205,7 @@ class LetterRequestControllerTest extends TestCase
 
         $this->actingAs($warga)
             ->get(route('warga.letter-requests.create'))
-            ->assertRedirect(route('dashboard'))
+            ->assertRedirect('/profile')
             ->assertSessionHas('error');
     }
 
@@ -144,7 +288,7 @@ class LetterRequestControllerTest extends TestCase
                 ['key' => 'foto_ktp', 'label' => 'Foto KTP'],
             ],
         ]);
-        $disk = config('filesystems.default');
+        $disk = UploadStorage::disk();
         Storage::fake($disk);
 
         $this->actingAs($warga)
@@ -191,7 +335,7 @@ class LetterRequestControllerTest extends TestCase
                 ['key' => 'foto-ktp', 'label' => 'Foto KTP'],
             ],
         ]);
-        Storage::fake('s3');
+        $this->fakeS3Disk();
         $fileContents = '%PDF-1.4 sample attachment';
 
         $uploadResponse = $this->actingAs($warga)
@@ -242,7 +386,7 @@ class LetterRequestControllerTest extends TestCase
             'attachments' => ['foto-ktp' => $oldPath],
         ]);
         config(['filesystems.default' => 's3']);
-        Storage::fake('s3');
+        $this->fakeS3Disk();
         Storage::disk('s3')->put($oldPath, '%PDF-1.4 old attachment');
         $fileContents = '%PDF-1.4 replacement attachment';
 
@@ -284,7 +428,7 @@ class LetterRequestControllerTest extends TestCase
                 ['key' => 'foto-ktp', 'label' => 'Foto KTP'],
             ],
         ]);
-        Storage::fake('s3');
+        $this->fakeS3Disk();
         $fileContents = '%PDF-1.4 sample attachment';
 
         $uploadResponse = $this->actingAs($owner)
@@ -323,7 +467,7 @@ class LetterRequestControllerTest extends TestCase
                 ['key' => 'foto-ktp', 'label' => 'Foto KTP'],
             ],
         ]);
-        Storage::fake('s3');
+        $this->fakeS3Disk();
         $fileContents = '%PDF-1.4 sample attachment';
 
         $uploadResponse = $this->actingAs($warga)
@@ -540,7 +684,7 @@ class LetterRequestControllerTest extends TestCase
     {
         $warga = $this->createWarga();
         $letterType = $this->createLetterType();
-        $disk = config('filesystems.default');
+        $disk = UploadStorage::disk();
         $attachmentContent = '%PDF-1.4 sample attachment';
         config([
             'filesystems.disks.s3.key' => 'test-key',
@@ -675,6 +819,25 @@ class LetterRequestControllerTest extends TestCase
         );
     }
 
+    #[DataProvider('nonCancellableProcessedStatuses')]
+    public function test_warga_cannot_cancel_a_request_after_admin_decision(
+        LetterRequestStatus $status,
+    ): void {
+        $warga = $this->createWarga();
+        $letterRequest = $warga->letterRequests()->create([
+            'letter_type_id' => $this->createLetterType()->id,
+            'purpose' => 'Mengurus surat keterangan domisili.',
+        ]);
+        $letterRequest->status = $status;
+        $letterRequest->save();
+
+        $this->actingAs($warga)
+            ->patch(route('warga.letter-requests.cancel', $letterRequest))
+            ->assertForbidden();
+
+        $this->assertSame($status, $letterRequest->fresh()->status);
+    }
+
     public function test_warga_detail_displays_status_history_with_actor_and_note(): void
     {
         $warga = $this->createWarga();
@@ -706,6 +869,14 @@ class LetterRequestControllerTest extends TestCase
         return [
             'diajukan' => [LetterRequestStatus::Diajukan],
             'perlu perbaikan' => [LetterRequestStatus::PerluPerbaikan],
+        ];
+    }
+
+    public static function nonCancellableProcessedStatuses(): array
+    {
+        return [
+            'disetujui' => [LetterRequestStatus::Disetujui],
+            'ditolak' => [LetterRequestStatus::Ditolak],
         ];
     }
 
@@ -883,7 +1054,7 @@ class LetterRequestControllerTest extends TestCase
             'purpose' => 'Mengurus surat keterangan domisili.',
             'attachment' => 'attachments/milik-sendiri.pdf',
         ]);
-        $disk = config('filesystems.default');
+        $disk = UploadStorage::disk();
         Storage::fake($disk);
         Storage::disk($disk)->put($letterRequest->attachment, '%PDF-1.4 sample attachment');
 
@@ -902,7 +1073,7 @@ class LetterRequestControllerTest extends TestCase
             'purpose' => 'Mengurus surat keterangan domisili.',
             'attachment' => 'attachments/milik-warga-lain.pdf',
         ]);
-        $disk = config('filesystems.default');
+        $disk = UploadStorage::disk();
         Storage::fake($disk);
         Storage::disk($disk)->put($letterRequest->attachment, '%PDF-1.4 sample attachment');
 
@@ -959,6 +1130,12 @@ class LetterRequestControllerTest extends TestCase
             'rt' => '001',
             'rw' => '002',
         ]);
+    }
+
+    private function fakeS3Disk(): void
+    {
+        config(['filesystems.disks.s3.bucket' => 'test-bucket']);
+        Storage::fake('s3');
     }
 
     private function createLetterType(): LetterType

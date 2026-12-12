@@ -1,7 +1,23 @@
 # Agent Instructions
 
+## Prompt Perlindungan Database dan Pemulihan Lokal
+
+Di setiap sesi, AI wajib mematuhi aturan berikut sebelum menjalankan cache, test, seeder, atau migrasi:
+
+1. Jangan menjalankan `migrate`, `migrate:fresh`, `migrate:rollback`, `db:wipe`, `db:seed`, atau perintah lain yang menulis/menghapus database, kecuali pengguna memberi izin eksplisit untuk aksi tersebut pada sesi yang sama.
+2. Jangan mengubah `.env`, kredensial, konfigurasi production, database production, atau mendorong perubahan ke Vercel/GitHub.
+3. Sebelum menjalankan test, pastikan `phpunit.xml` memakai SQLite `:memory:` untuk testing. Jalankan `php artisan optimize:clear` sebelum test, dan jangan menjalankan test bersamaan dengan `config:cache`, `route:cache`, atau `view:cache`.
+4. Urutan aman untuk cache adalah: jalankan route/config/view cache secara serial, verifikasi hasil, lalu `php artisan optimize:clear` agar cache tidak tertinggal saat test/browser.
+5. Sebelum seeder atau migrasi yang menulis database lokal, buat backup SQL lokal dan catat nama file backup. Jangan menganggap test sebagai data recovery; test menggunakan database terisolasi.
+6. Sebelum tindakan database, verifikasi koneksi aktif dengan `php artisan config:show database.default` dan row count tabel inti. Jika data tidak sesuai, hentikan dan laporkan; jangan membersihkan cache, seeder, atau database untuk menyembunyikan gejalanya.
+7. Jangan menyebut Vercel sebagai penyebab hilangnya data lokal. Vercel/VPS tidak mengubah database MySQL Laragon lokal. Storage penuh pada Vercel hanya berdampak pada deployment/production dan tidak boleh dipakai untuk menjelaskan perubahan data lokal.
+8. Jika data hilang, lakukan urutan pemulihan: hentikan server; buat snapshot/dump apa adanya; periksa database aktif dan backup; identifikasi penyebab; baru pulihkan dari backup. Jangan mengisi ulang data asli dengan seeder demo tanpa persetujuan pengguna.
+9. Setelah pemulihan, verifikasi jumlah `users`, `letter_types`, `letter_requests`, dan `rt_rw_settings` serta login akun yang diminta sebelum menyatakan berhasil.
+
 - Baca [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md) sebelum melakukan perubahan kode atau dokumentasi. Dokumen tersebut memuat peta arsitektur, alur fitur, aturan database, testing, dan dampak perubahan proyek saat ini.
 - Perbarui [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md) ketika struktur direktori, alur domain utama, konfigurasi deployment, atau pola arsitektur berubah.
+- Untuk redesign tampilan halaman warga, ikuti tambahan "PERINGATAN KHUSUS UNTUK AI: REDESAIN AREA WARGA" pada [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md). Halaman dalam scope adalah dashboard warga, Pengajuan Saya, Ajukan Surat, dan Profil Saya beserta navigasi komponen pendukungnya.
+- Pada tugas redesign warga, pertahankan route, controller, policy, middleware, validasi, status verifikasi manual, signed upload S3, dan seluruh alur pengajuan. Jangan mengubah backend atau skema database sebagai dampak samping perubahan tampilan.
 
 <laravel-boost-guidelines>
 === foundation rules ===

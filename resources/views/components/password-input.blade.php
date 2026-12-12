@@ -3,13 +3,14 @@
         type="password"
         x-bind:type="visible ? 'text' : 'password'"
         x-ref="password"
-        {{ $attributes->merge(['class' => 'block w-full pr-10 border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm']) }}
+        {{ $attributes->merge(['class' => 'block h-12 w-full min-w-0 rounded-xl border-[#bdcac5] px-3.5 pr-12 text-base leading-6 text-ink shadow-sm']) }}
     >
 
     <button
         type="button"
-        class="absolute inset-y-0 right-0 flex items-center px-3 text-gray-500 hover:text-gray-700 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-indigo-500 rounded-r-md"
+        class="absolute inset-y-0 right-0 flex min-h-11 min-w-11 items-center justify-center px-3 text-[#56635f] hover:text-ink focus:outline-none rounded-r-lg"
         aria-label="Tampilkan kata sandi"
+        x-bind:aria-pressed="visible"
         x-bind:aria-label="visible ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
         x-on:mousedown.prevent
         x-on:click="visible = ! visible; $refs.password.focus()"

@@ -103,11 +103,11 @@
                         <dd>
                             @if ($letterRequest->attachment)
                                 <a href="{{ route('admin.letter-requests.attachment', $letterRequest) }}"
-                                   class="text-indigo-600 hover:underline">Unduh lampiran</a>
+                                   class="font-semibold text-brand-700 hover:underline">Unduh lampiran</a>
                             @endif
                             @foreach ($letterRequest->attachments ?? [] as $key => $path)
                                 <a href="{{ route('admin.letter-requests.attachment', ['letterRequest' => $letterRequest, 'attachmentKey' => $key]) }}"
-                                   class="block text-indigo-600 hover:underline">
+                                   class="block font-semibold text-brand-700 hover:underline">
                                     Unduh {{ collect($letterRequest->letterType->required_attachments ?? [])->firstWhere('key', $key)['label'] ?? $key }}
                                 </a>
                             @endforeach
@@ -136,7 +136,6 @@
                 @can('process', $letterRequest)
                     @php
                         $buttons = [
-                            'sedang_ditinjau' => ['Tinjau', 'bg-blue-600 hover:bg-blue-500'],
                             'perlu_perbaikan' => ['Minta Perbaikan', 'bg-orange-600 hover:bg-orange-500'],
                             'disetujui' => ['Setujui', 'bg-green-600 hover:bg-green-500'],
                             'selesai' => ['Selesaikan', 'bg-emerald-600 hover:bg-emerald-500'],
@@ -154,7 +153,7 @@
                         <div>
                             <x-input-label for="admin_note" value="Catatan (wajib untuk perbaikan atau penolakan)" />
                             <textarea id="admin_note" name="admin_note" rows="3"
-                                      class="block w-full mt-1 border-gray-300 rounded-md shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                                      class="block w-full mt-1 rounded-[var(--radius-input)] border-gray-300 shadow-sm focus:border-brand-500 focus:ring-brand-500"
                                       placeholder="Contoh: data sudah sesuai / lampiran KTP tidak terbaca">{{ old('admin_note') }}</textarea>
                             <x-input-error :messages="$errors->get('admin_note')" class="mt-2" />
                             <x-input-error :messages="$errors->get('status')" class="mt-2" />
@@ -162,10 +161,12 @@
 
                         <div class="flex flex-wrap items-center gap-3">
                             @foreach ($letterRequest->adminAllowedTransitions() as $next)
-                                <button type="submit" name="status" value="{{ $next->value }}"
-                                        class="inline-flex items-center px-4 py-2 border border-transparent rounded-md font-semibold text-base text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 {{ $buttons[$next->value][1] }}">
-                                    {{ $buttons[$next->value][0] }}
-                                </button>
+                                @if (isset($buttons[$next->value]))
+                                    <button type="submit" name="status" value="{{ $next->value }}"
+                                            class="inline-flex min-h-11 items-center rounded-[var(--radius-btn)] border border-transparent px-4 py-2 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 {{ $buttons[$next->value][1] }}">
+                                        {{ $buttons[$next->value][0] }}
+                                    </button>
+                                @endif
                             @endforeach
                         </div>
                         <p class="hidden text-sm text-gray-600" data-loading-message role="status" aria-live="polite">
@@ -184,7 +185,7 @@
                         <a href="{{ route('admin.letter-requests.pdf.preview', $letterRequest) }}"
                            target="_blank"
                            rel="noopener"
-                           class="inline-flex items-center gap-2 px-4 py-2 text-base font-semibold text-gray-700 bg-white border border-gray-300 rounded-md shadow-sm hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">
+                           class="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-btn)] border border-[#dbe5e1] bg-white px-4 py-2 text-sm font-semibold text-ink shadow-[var(--shadow-sm)] hover:bg-[#f8fbfa] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
                             </svg>
@@ -192,19 +193,19 @@
                         </a>
                         <a href="{{ route('admin.letter-requests.pdf', $letterRequest) }}"
                            download
-                           class="inline-flex items-center gap-2 px-4 py-2 text-base font-semibold text-white bg-indigo-600 border border-transparent rounded-md shadow-sm hover:bg-indigo-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">
+                           class="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-btn)] border border-transparent bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-[var(--shadow-sm)] hover:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2">
                             Unduh PDF
                         </a>
                     @endcan
                 </div>
 
                 @if ($letterRequest->verification_token)
-                    <div class="p-4 mt-6 border border-indigo-100 rounded-md bg-indigo-50">
-                        <p class="text-sm font-semibold text-indigo-900">Verifikasi Keaslian Surat</p>
+                    <div class="mt-6 rounded-xl border border-sky-200 bg-sky-50 p-4">
+                        <p class="text-sm font-semibold text-sky-900">Verifikasi Keaslian Surat</p>
                         <a href="{{ route('verification.show', ['verificationToken' => $letterRequest->verification_token]) }}"
                            target="_blank"
                            rel="noopener"
-                           class="block mt-1 text-xs text-indigo-700 break-all hover:underline">
+                           class="mt-1 block break-all text-xs font-semibold text-sky-800 hover:underline">
                             {{ route('verification.show', ['verificationToken' => $letterRequest->verification_token]) }}
                         </a>
                     </div>

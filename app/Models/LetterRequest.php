@@ -47,7 +47,10 @@ class LetterRequest extends Model
 
     public function ensureVerificationMetadata(): void
     {
-        if ($this->status !== LetterRequestStatus::Disetujui) {
+        if (! in_array($this->status, [
+            LetterRequestStatus::Disetujui,
+            LetterRequestStatus::Selesai,
+        ], true)) {
             return;
         }
 

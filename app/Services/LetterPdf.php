@@ -7,6 +7,7 @@ use App\Models\RtRwSetting;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Barryvdh\DomPDF\PDF as DompdfDocument;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -31,6 +32,19 @@ class LetterPdf
 
     private function makePdf(LetterRequest $letterRequest): DompdfDocument
     {
+        if ($letterRequest->verification_token === null) {
+            $letterRequest = DB::transaction(function () use ($letterRequest): LetterRequest {
+                $letterRequest = LetterRequest::query()
+                    ->lockForUpdate()
+                    ->findOrFail($letterRequest->getKey());
+                $letterRequest->loadMissing('letterType');
+                $letterRequest->ensureVerificationMetadata();
+                $letterRequest->save();
+
+                return $letterRequest;
+            });
+        }
+
         $letterRequest->loadMissing(['user', 'letterType']);
         $settings = RtRwSetting::current();
         $images = [
@@ -73,7 +87,7 @@ class LetterPdf
             return null;
         }
 
-        $disk = Storage::disk('s3');
+        $disk = Storage::disk(UploadStorage::disk());
 
         if (! $disk->exists($path)) {
             throw new RuntimeException("The configured letter image {$path} does not exist.");

@@ -13,6 +13,8 @@ use App\Models\User;
 use App\Services\LetterNumberGenerator;
 use App\Services\LetterPdf;
 use App\Services\LetterRequestNotifier;
+use App\Services\UploadStorage;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -29,57 +31,78 @@ class LetterRequestController extends Controller
         Gate::authorize('viewAny', LetterRequest::class);
 
         $settings = RtRwSetting::current();
-        $direction = $request->input('direction') === 'asc' ? 'asc' : 'desc';
-        $query = LetterRequest::query()
-            ->select(['id', 'user_id', 'letter_type_id', 'created_at', 'status', 'letter_number'])
-            ->with([
-                'user:id,name,rt,rw',
-                'letterType:id,name',
-            ])
+        $filteredQuery = LetterRequest::query()
             ->whereHas('user', function ($query) use ($settings): void {
                 $query->where('rt', User::normalizeRtRw($settings->rt_name))
                     ->where('rw', User::normalizeRtRw($settings->rw_name));
             });
 
-        if ($request->input('sort') === 'date') {
-            $query->orderBy('created_at', $direction)->orderBy('id', $direction);
-        } else {
-            $query->latest();
-        }
-
         if ($request->filled('search')) {
             $search = trim($request->input('search'));
             $searchLower = Str::lower($search);
-            $query->where(function ($q) use ($search, $searchLower) {
-                $q->whereRaw('LOWER(letter_number) LIKE ?', ["%{$searchLower}%"])
+            $filteredQuery->where(function (Builder $query) use ($search, $searchLower): void {
+                $query->whereRaw('LOWER(letter_number) LIKE ?', ["%{$searchLower}%"])
                     ->orWhereRaw('LOWER(purpose) LIKE ?', ["%{$searchLower}%"])
-                    ->orWhereHas('user', function ($uq) use ($search, $searchLower) {
-                        $uq->whereRaw('LOWER(name) LIKE ?', ["%{$searchLower}%"]);
+                    ->orWhereHas('user', function (Builder $userQuery) use ($search, $searchLower): void {
+                        $userQuery->whereRaw('LOWER(name) LIKE ?', ["%{$searchLower}%"]);
 
                         if (preg_match('/^[0-9]{16}$/', $search) === 1) {
-                            $uq->orWhere('nik_hash', User::hashNik($search));
+                            $userQuery->orWhere('nik_hash', User::hashNik($search));
                         }
                     });
             });
         }
+
+        if ($request->filled('letter_type_id')) {
+            $filteredQuery->where('letter_type_id', $request->input('letter_type_id'));
+        }
+
+        $needsActionCountQuery = (clone $filteredQuery)
+            ->whereIn('status', [
+                LetterRequestStatus::Diajukan,
+                LetterRequestStatus::SedangDitinjau,
+            ])
+            ->selectRaw('COUNT(*) as request_count');
+        $letterTypes = LetterType::query()
+            ->crossJoinSub($needsActionCountQuery, 'needs_action_total')
+            ->select([
+                'letter_types.id',
+                'letter_types.name',
+                'needs_action_total.request_count as needs_action_count',
+            ])
+            ->orderBy('letter_types.name')
+            ->get();
+        $needsActionCount = (int) ($letterTypes->first()?->needs_action_count ?? 0);
+
+        $query = $filteredQuery
+            ->select(['id', 'user_id', 'letter_type_id', 'created_at', 'status', 'letter_number'])
+            ->with([
+                'user:id,name,rt,rw',
+                'letterType:id,name',
+            ]);
 
         if ($request->input('action') === 'needs_action') {
             $query->whereIn('status', [
                 LetterRequestStatus::Diajukan,
                 LetterRequestStatus::SedangDitinjau,
             ]);
-        } elseif ($request->filled('status')) {
+        }
+
+        if ($request->filled('status')) {
             $query->where('status', $request->input('status'));
         }
 
-        if ($request->filled('letter_type_id')) {
-            $query->where('letter_type_id', $request->input('letter_type_id'));
+        $direction = $request->input('direction') === 'asc' ? 'asc' : 'desc';
+
+        if ($request->input('sort') === 'date') {
+            $query->orderBy('created_at', $direction)->orderBy('id', $direction);
+        } else {
+            $query->latest()->orderBy('id', 'desc');
         }
 
         $letterRequests = $query->paginate(10)->withQueryString();
-        $letterTypes = LetterType::orderBy('name')->get();
 
-        return view('admin.letter-requests.index', compact('letterRequests', 'letterTypes'));
+        return view('admin.letter-requests.index', compact('letterRequests', 'letterTypes', 'needsActionCount'));
     }
 
     public function show(LetterRequest $letterRequest)
@@ -198,11 +221,11 @@ class LetterRequestController extends Controller
             : ($letterRequest->attachments[$attachmentKey] ?? null);
 
         abort_unless(
-            $attachmentPath && Storage::exists($attachmentPath),
+            $attachmentPath && Storage::disk(UploadStorage::disk())->exists($attachmentPath),
             404
         );
 
-        $response = Storage::download($attachmentPath);
+        $response = Storage::disk(UploadStorage::disk())->download($attachmentPath);
         $response->headers->set('Cache-Control', 'private, no-store, max-age=0');
 
         return $response;

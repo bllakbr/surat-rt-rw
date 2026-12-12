@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\LetterRequestStatus;
+use App\Enums\UserVerificationStatus;
 use App\Models\LetterType;
 use App\Models\RtRwSetting;
 use App\Models\User;
@@ -13,21 +14,23 @@ class DashboardTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_warga_without_requests_sees_onboarding_instead_of_zero_stats(): void
+    public function test_incomplete_warga_without_requests_sees_profile_status_card(): void
     {
-        $warga = User::factory()->create([
+        $warga = User::factory()->incompleteProfile()->create([
             'role' => User::ROLE_WARGA,
         ]);
 
         $response = $this->actingAs($warga)
             ->get(route('dashboard'))
             ->assertOk()
-            ->assertSee('Lengkapi profil')
-            ->assertSee('Menunggu verifikasi')
-            ->assertSee('Ajukan surat')
+            ->assertSee('Lengkapi profil Anda')
+            ->assertSee('Isi NIK, nomor HP, alamat, RT, dan RW agar pengurus dapat memverifikasi data Anda.')
+            ->assertSee('Lengkapi Profil')
+            ->assertSee(route('profile.edit'), false)
+            ->assertSee('role="status"', false)
             ->assertDontSee('Total Pengajuan');
 
-        $this->assertSame(1, substr_count($response->getContent(), 'Ajukan Surat Baru'));
+        $response->assertDontSee('Mulai ajukan surat dalam 3 langkah');
     }
 
     public function test_warga_with_incomplete_profile_cannot_access_letter_submission(): void
@@ -39,9 +42,72 @@ class DashboardTest extends TestCase
         $this->actingAs($warga)
             ->get(route('dashboard'))
             ->assertOk()
-            ->assertSee('Lengkapi profil agar dapat mengajukan surat.')
+            ->assertSee('Lengkapi profil Anda')
+            ->assertSee(route('profile.edit'), false)
             ->assertSee('aria-disabled="true"', false)
-            ->assertDontSee(route('warga.letter-requests.create'), false);
+            ->assertDontSee(route('warga.letter-requests.create'), false)
+            ->assertDontSee('Mulai ajukan surat dalam 3 langkah');
+    }
+
+    public function test_verified_warga_without_requests_sees_create_letter_status_card(): void
+    {
+        $warga = User::factory()->create([
+            'role' => User::ROLE_WARGA,
+        ]);
+
+        $this->actingAs($warga)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Akun terverifikasi')
+            ->assertSee(route('warga.letter-requests.create'), false)
+            ->assertSee('Ajukan Surat')
+            ->assertSee('role="status"', false)
+            ->assertDontSee('Mulai ajukan surat dalam 3 langkah');
+    }
+
+    public function test_pending_verification_warga_sees_pending_status_card(): void
+    {
+        $warga = User::factory()->pendingVerification()->create([
+            'role' => User::ROLE_WARGA,
+        ]);
+
+        $this->actingAs($warga)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Menunggu verifikasi pengurus')
+            ->assertSee('Data Anda sedang diperiksa pengurus. Anda dapat mengajukan surat setelah verifikasi selesai.')
+            ->assertSee(route('profile.edit'), false)
+            ->assertSee('role="status"', false)
+            ->assertDontSee('Mulai ajukan surat dalam 3 langkah');
+    }
+
+    public function test_rejected_verification_warga_sees_repair_alert(): void
+    {
+        $warga = User::factory()->create([
+            'role' => User::ROLE_WARGA,
+            'verification_status' => UserVerificationStatus::Ditolak,
+            'verification_rejected_reason' => 'Foto KTP belum terbaca.',
+        ]);
+
+        $this->actingAs($warga)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('role="alert"', false)
+            ->assertSee('Data belum dapat diverifikasi')
+            ->assertSee('Foto KTP belum terbaca.')
+            ->assertSee('Perbaiki Profil')
+            ->assertDontSee('Mulai ajukan surat dalam 3 langkah');
+    }
+
+    public function test_warga_with_unverified_email_can_open_dashboard(): void
+    {
+        $warga = User::factory()->unverified()->create([
+            'role' => User::ROLE_WARGA,
+        ]);
+
+        $this->actingAs($warga)
+            ->get(route('dashboard'))
+            ->assertOk();
     }
 
     public function test_warga_with_requests_sees_status_statistics(): void
@@ -60,9 +126,12 @@ class DashboardTest extends TestCase
         $this->actingAs($warga)
             ->get(route('dashboard'))
             ->assertOk()
-            ->assertSee('Total Pengajuan')
-            ->assertDontSee('Lengkapi profil')
-            ->assertDontSee('Menunggu verifikasi');
+            ->assertSee('Ringkasan Pengajuan')
+            ->assertSee('Diproses')
+            ->assertSee('Selesai')
+            ->assertSee('Ditolak')
+            ->assertDontSee('Akun terverifikasi')
+            ->assertDontSee('Mulai ajukan surat dalam 3 langkah');
     }
 
     public function test_admin_dashboard_uses_user_name_and_links_to_management_pages(): void
@@ -72,7 +141,7 @@ class DashboardTest extends TestCase
         $this->actingAs($admin)
             ->get(route('dashboard'))
             ->assertOk()
-            ->assertSee('Selamat Datang, Admin Utama!')
+            ->assertSee('Selamat datang, Admin Utama')
             ->assertDontSee('Pengurus RT')
             ->assertSee('Perlu ditinjau')
             ->assertSee('Menunggu perbaikan warga')

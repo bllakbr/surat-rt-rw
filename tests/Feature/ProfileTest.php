@@ -35,8 +35,19 @@ class ProfileTest extends TestCase
         $this->actingAs($user)
             ->get('/profile')
             ->assertOk()
-            ->assertSee('Profil Anda belum lengkap.')
-            ->assertSee('class="p-4 mt-4 text-base text-yellow-800 border border-yellow-200 rounded-md bg-yellow-50"', false);
+            ->assertSee('Profil belum terverifikasi. Lengkapi data profil agar dapat mengajukan surat.')
+            ->assertSee('role="alert"', false)
+            ->assertSee('text-red-800', false);
+    }
+
+    public function test_unverified_email_does_not_affect_profile_page(): void
+    {
+        $user = User::factory()->unverified()->create();
+
+        $this->actingAs($user)
+            ->get('/profile')
+            ->assertOk()
+            ->assertDontSee('Verifikasi email');
     }
 
     public function test_profile_information_can_be_updated(): void
@@ -63,10 +74,10 @@ class ProfileTest extends TestCase
 
         $this->assertSame('Test User', $user->name);
         $this->assertSame('test@example.com', $user->email);
-        $this->assertNull($user->email_verified_at);
+        $this->assertNotNull($user->email_verified_at);
     }
 
-    public function test_email_verification_status_is_unchanged_when_the_email_address_is_unchanged(): void
+    public function test_email_verified_at_is_unchanged_when_the_email_address_is_unchanged(): void
     {
         $user = User::factory()->create();
 
@@ -87,6 +98,31 @@ class ProfileTest extends TestCase
             ->assertRedirect('/profile');
 
         $this->assertNotNull($user->refresh()->email_verified_at);
+    }
+
+    public function test_profile_rejects_a_phone_number_used_by_another_user(): void
+    {
+        $existing = User::factory()->create(['no_hp' => '6281234567890']);
+        $user = User::factory()->create();
+
+        $response = $this
+            ->actingAs($user)
+            ->patch('/profile', [
+                'name' => $user->name,
+                'email' => $user->email,
+                'nik' => $user->nik,
+                'no_hp' => '081234567890',
+                'alamat' => $user->alamat,
+                'rt' => $user->rt,
+                'rw' => $user->rw,
+            ]);
+
+        $response
+            ->assertSessionHasErrors('no_hp')
+            ->assertSessionHasErrors([
+                'no_hp' => 'Nomor HP ini sudah terdaftar pada akun lain.',
+            ]);
+        $this->assertSame($existing->no_hp, $existing->fresh()->no_hp);
     }
 
     public function test_user_can_anonymize_their_account_and_keep_letter_requests(): void

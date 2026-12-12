@@ -66,6 +66,38 @@ class RtRwSettingControllerTest extends TestCase
         Storage::disk('s3')->assertExists($settings->logo_path);
     }
 
+    public function test_admin_can_save_settings_without_replacing_existing_asset_files(): void
+    {
+        Storage::fake('s3');
+        $admin = User::factory()->create([
+            'role' => User::ROLE_ADMIN,
+        ]);
+        $settings = RtRwSetting::create($this->settingsData());
+        $settings->signature_path = 'rt-rw/settings/current-signature.png';
+        $settings->stamp_path = 'rt-rw/settings/current-stamp.png';
+        $settings->logo_path = 'rt-rw/settings/current-logo.png';
+        $settings->save();
+        Storage::disk('s3')->put($settings->signature_path, $this->pngContents());
+        Storage::disk('s3')->put($settings->stamp_path, $this->pngContents());
+        Storage::disk('s3')->put($settings->logo_path, $this->pngContents());
+
+        $this->actingAs($admin)
+            ->put(route('admin.settings.update'), $this->settingsData([
+                'rt_name' => '05',
+            ]))
+            ->assertRedirect(route('admin.settings.edit'))
+            ->assertSessionHas('success');
+
+        $settings->refresh();
+
+        $this->assertSame('rt-rw/settings/current-signature.png', $settings->signature_path);
+        $this->assertSame('rt-rw/settings/current-stamp.png', $settings->stamp_path);
+        $this->assertSame('rt-rw/settings/current-logo.png', $settings->logo_path);
+        Storage::disk('s3')->assertExists($settings->signature_path);
+        Storage::disk('s3')->assertExists($settings->stamp_path);
+        Storage::disk('s3')->assertExists($settings->logo_path);
+    }
+
     public function test_rt_rw_settings_reject_invalid_image_type_and_size(): void
     {
         Storage::fake('s3');
@@ -87,6 +119,97 @@ class RtRwSettingControllerTest extends TestCase
         ]);
     }
 
+    public function test_rt_rw_settings_reject_image_over_two_megabytes(): void
+    {
+        Storage::fake('s3');
+        $admin = User::factory()->create([
+            'role' => User::ROLE_ADMIN,
+        ]);
+
+        $this->actingAs($admin)
+            ->from(route('admin.settings.edit'))
+            ->put(route('admin.settings.update'), [
+                ...$this->settingsData(),
+                'signature' => UploadedFile::fake()->image('signature.png')->size(2049),
+            ])
+            ->assertRedirect(route('admin.settings.edit'))
+            ->assertSessionHasErrors('signature');
+    }
+
+    public function test_failed_settings_validation_keeps_old_text_values_in_the_form(): void
+    {
+        Storage::fake('s3');
+        $admin = User::factory()->create([
+            'role' => User::ROLE_ADMIN,
+        ]);
+        $settings = RtRwSetting::create($this->settingsData());
+        $settings->signature_path = 'rt-rw/settings/retained-signature.png';
+        $settings->save();
+        Storage::disk('s3')->put($settings->signature_path, $this->pngContents());
+
+        $this->actingAs($admin)
+            ->from(route('admin.settings.edit'))
+            ->put(route('admin.settings.update'), [
+                ...$this->settingsData([
+                    'rt_name' => '77',
+                ]),
+                'signature' => UploadedFile::fake()->create('signature.jpg', 10, 'image/jpeg'),
+            ])
+            ->assertRedirect(route('admin.settings.edit'))
+            ->assertSessionHasErrors('signature');
+
+        $this->get(route('admin.settings.edit'))
+            ->assertOk()
+            ->assertSee('value="77"', false);
+
+        $this->assertSame(
+            'rt-rw/settings/retained-signature.png',
+            $settings->refresh()->signature_path,
+        );
+        Storage::disk('s3')->assertExists($settings->signature_path);
+    }
+
+    public function test_settings_form_groups_fields_and_uses_styled_indonesian_asset_inputs(): void
+    {
+        $admin = User::factory()->create([
+            'role' => User::ROLE_ADMIN,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.settings.edit'))
+            ->assertOk()
+            ->assertSee('Identitas RT/RW')
+            ->assertSee('Layanan')
+            ->assertSee('Penandatangan')
+            ->assertSee('Aset Surat')
+            ->assertSee('Penomoran')
+            ->assertSee('Pilih file')
+            ->assertDontSee('Choose File')
+            ->assertDontSee('No file chosen');
+    }
+
+    public function test_settings_form_previews_example_number_without_incrementing_counter(): void
+    {
+        $this->travelTo('2026-12-11 10:00:00');
+        $admin = User::factory()->create([
+            'role' => User::ROLE_ADMIN,
+        ]);
+        RtRwSetting::create($this->settingsData([
+            'rt_name' => '05',
+            'rw_name' => '02',
+            'letter_number_format' => '{urut:4}/RT.{rt}/RW.{rw}/{bulan_romawi}/{tahun}',
+        ]));
+
+        $this->actingAs($admin)
+            ->get(route('admin.settings.edit'))
+            ->assertOk()
+            ->assertSee('0001/RT.05/RW.02/XII/2026');
+
+        $this->assertDatabaseMissing('letter_number_counters', [
+            'year' => 2026,
+        ]);
+    }
+
     public function test_rt_rw_settings_reject_unknown_number_format_token(): void
     {
         $admin = User::factory()->create([
@@ -102,6 +225,49 @@ class RtRwSettingControllerTest extends TestCase
             ])
             ->assertRedirect(route('admin.settings.edit'))
             ->assertSessionHasErrors('letter_number_format');
+    }
+
+    public function test_settings_form_marks_unknown_number_tokens_after_validation_fails(): void
+    {
+        $admin = User::factory()->create([
+            'role' => User::ROLE_ADMIN,
+        ]);
+
+        $this->actingAs($admin)
+            ->from(route('admin.settings.edit'))
+            ->put(route('admin.settings.update'), [
+                ...$this->settingsData([
+                    'letter_number_format' => '{urut}/{kode}/{tahun}',
+                ]),
+            ])
+            ->assertRedirect(route('admin.settings.edit'))
+            ->assertSessionHasErrors('letter_number_format');
+
+        $this->get(route('admin.settings.edit'))
+            ->assertOk()
+            ->assertSee('Token tidak dikenal')
+            ->assertSee('{kode}');
+    }
+
+    public function test_settings_form_shows_empty_number_format_preview_after_validation_fails(): void
+    {
+        $admin = User::factory()->create([
+            'role' => User::ROLE_ADMIN,
+        ]);
+
+        $this->actingAs($admin)
+            ->from(route('admin.settings.edit'))
+            ->put(route('admin.settings.update'), [
+                ...$this->settingsData([
+                    'letter_number_format' => '',
+                ]),
+            ])
+            ->assertRedirect(route('admin.settings.edit'))
+            ->assertSessionHasErrors('letter_number_format');
+
+        $this->get(route('admin.settings.edit'))
+            ->assertOk()
+            ->assertSee('Format belum diisi');
     }
 
     public function test_pdf_uses_rt_rw_settings_and_external_images(): void

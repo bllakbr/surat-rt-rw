@@ -32,7 +32,21 @@ class StaffController extends Controller
             ->orderBy('name')
             ->paginate(15);
 
-        return view('admin.staff.index', compact('staff'));
+        $configuredEmail = config('seeding.admin_email');
+        $configuredEmail = is_string($configuredEmail) ? strtolower(trim($configuredEmail)) : null;
+        $activeSuperAdministratorCount = User::query()
+            ->where('role', User::ROLE_ADMIN)
+            ->where('is_active', true)
+            ->where(function (Builder $query) use ($configuredEmail): void {
+                $query->where('is_super_admin', true);
+
+                if (is_string($configuredEmail) && $configuredEmail !== '') {
+                    $query->orWhere('email', $configuredEmail);
+                }
+            })
+            ->count();
+
+        return view('admin.staff.index', compact('staff', 'activeSuperAdministratorCount'));
     }
 
     public function create(Request $request): View

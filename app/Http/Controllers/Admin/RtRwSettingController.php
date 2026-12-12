@@ -34,9 +34,9 @@ class RtRwSettingController extends Controller
         $settings = RtRwSetting::query()->findOrNew(1);
         $settings->id = 1;
         $oldPaths = array_filter([
-            $settings->signature_path,
-            $settings->stamp_path,
-            $settings->logo_path,
+            'signature_path' => $settings->signature_path,
+            'stamp_path' => $settings->stamp_path,
+            'logo_path' => $settings->logo_path,
         ]);
         $newPaths = [];
 
@@ -74,7 +74,7 @@ class RtRwSettingController extends Controller
             throw $exception;
         }
 
-        $this->deleteFiles(array_values(array_diff($oldPaths, $newPaths)));
+        $this->deleteFiles(array_values(array_intersect_key($oldPaths, $newPaths)));
 
         return redirect()
             ->route('admin.settings.edit')

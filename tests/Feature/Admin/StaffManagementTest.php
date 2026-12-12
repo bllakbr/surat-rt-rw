@@ -9,6 +9,8 @@ use App\Models\StaffAudit;
 use App\Models\User;
 use Database\Seeders\AdminSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
@@ -20,10 +22,25 @@ class StaffManagementTest extends TestCase
     public function test_warga_is_forbidden_from_admin_routes(): void
     {
         $resident = User::factory()->create(['role' => User::ROLE_WARGA]);
+        $staffMember = User::factory()->create([
+            'role' => User::ROLE_ADMIN,
+            'position' => 'Sekretaris',
+        ]);
 
         $this->actingAs($resident)
             ->get(route('admin.staff.index'))
             ->assertForbidden();
+
+        $this->actingAs($resident)
+            ->patch(route('admin.staff.position', $staffMember), ['position' => 'Bendahara'])
+            ->assertForbidden();
+
+        $this->actingAs($resident)
+            ->patch(route('admin.staff.deactivate', $staffMember))
+            ->assertForbidden();
+
+        $this->assertSame('Sekretaris', $staffMember->fresh()->position);
+        $this->assertTrue($staffMember->fresh()->is_active);
 
         $this->actingAs($resident)
             ->get(route('admin.letter-types.index'))
@@ -40,6 +57,7 @@ class StaffManagementTest extends TestCase
         $otherAdmin = User::factory()->create([
             'role' => User::ROLE_ADMIN,
             'is_super_admin' => false,
+            'position' => 'Bendahara',
         ]);
         $resident = User::factory()->create(['role' => User::ROLE_WARGA]);
 
@@ -78,6 +96,10 @@ class StaffManagementTest extends TestCase
 
         $this->assertDatabaseMissing('users', ['email' => 'baru@example.test']);
         $this->assertSame(User::ROLE_WARGA, $resident->fresh()->role);
+        $this->assertSame('Ketua RT', $target->fresh()->position);
+        $this->assertTrue($target->fresh()->is_active);
+        $this->assertSame('Bendahara', $otherAdmin->fresh()->position);
+        $this->assertTrue($otherAdmin->fresh()->is_active);
         $this->assertSame(0, StaffAudit::count());
     }
 
@@ -180,7 +202,9 @@ class StaffManagementTest extends TestCase
         $this->post(route('staff-invitations.store', ['token' => $token]), [
             'password' => 'StrongPassword123!',
             'password_confirmation' => 'StrongPassword123!',
-        ])->assertRedirect(route('login'));
+        ])
+            ->assertRedirect(route('login'))
+            ->assertCookieMissing(Auth::guard('web')->getRecallerName());
 
         $this->assertDatabaseHas('users', [
             'id' => $invitedUser->id,
@@ -281,10 +305,30 @@ class StaffManagementTest extends TestCase
     public function test_super_admin_can_deactivate_and_reactivate_another_admin(): void
     {
         $superAdmin = $this->makeSuperAdmin();
+        $otherSuperAdmin = User::factory()->create([
+            'role' => User::ROLE_ADMIN,
+            'is_super_admin' => true,
+        ]);
         $target = User::factory()->create([
             'role' => User::ROLE_ADMIN,
             'is_super_admin' => false,
         ]);
+
+        $this->actingAs($superAdmin)
+            ->get(route('admin.staff.index'))
+            ->assertOk()
+            ->assertSee('action="'.route('admin.staff.deactivate', $otherSuperAdmin).'"', false);
+
+        $this->actingAs($superAdmin)
+            ->patch(route('admin.staff.deactivate', $otherSuperAdmin))
+            ->assertRedirect(route('admin.staff.index'));
+        $this->assertDatabaseHas('users', ['id' => $otherSuperAdmin->id, 'is_active' => false]);
+
+        $this->actingAs($superAdmin)
+            ->patch(route('admin.staff.activate', $otherSuperAdmin))
+            ->assertRedirect(route('admin.staff.index'));
+        $this->assertDatabaseHas('users', ['id' => $otherSuperAdmin->id, 'is_active' => true]);
+        $this->assertSame(2, StaffAudit::where('target_user_id', $otherSuperAdmin->id)->count());
 
         $this->actingAs($superAdmin)
             ->patch(route('admin.staff.deactivate', $target))
@@ -301,6 +345,10 @@ class StaffManagementTest extends TestCase
     public function test_admin_cannot_deactivate_or_demote_themselves(): void
     {
         $superAdmin = $this->makeSuperAdmin();
+        $admin = User::factory()->create([
+            'role' => User::ROLE_ADMIN,
+            'is_super_admin' => false,
+        ]);
 
         $this->actingAs($superAdmin)
             ->patch(route('admin.staff.deactivate', $superAdmin))
@@ -311,12 +359,137 @@ class StaffManagementTest extends TestCase
             ->patch(route('admin.staff.demote', $superAdmin))
             ->assertForbidden();
 
+        $this->actingAs($admin)
+            ->patch(route('admin.staff.deactivate', $admin))
+            ->assertForbidden()
+            ->assertSee('Anda tidak dapat menonaktifkan atau menurunkan akun sendiri.');
+
         $this->assertDatabaseHas('users', [
             'id' => $superAdmin->id,
             'role' => User::ROLE_ADMIN,
             'is_active' => true,
             'is_super_admin' => true,
         ]);
+        $this->assertTrue($admin->fresh()->is_active);
+        $this->assertSame(0, StaffAudit::count());
+    }
+
+    public function test_staff_list_explains_disabled_actions_and_edits_positions_in_a_dialog(): void
+    {
+        $superAdmin = $this->makeSuperAdmin();
+        $admin = User::factory()->create([
+            'name' => 'Admin RT',
+            'role' => User::ROLE_ADMIN,
+            'position' => 'Sekretaris',
+            'last_login_at' => null,
+        ]);
+        $inactiveAdmin = User::factory()->create([
+            'name' => 'Pengurus Nonaktif',
+            'role' => User::ROLE_ADMIN,
+            'position' => 'Bendahara',
+            'is_active' => false,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.staff.index'))
+            ->assertOk()
+            ->assertSee('Aksi untuk '.$admin->name, false)
+            ->assertSee('Tidak dapat menonaktifkan akun sendiri')
+            ->assertSee('Pengurus utama tidak dapat dinonaktifkan')
+            ->assertSee('aria-disabled="true"', false)
+            ->assertSee('Ubah jabatan')
+            ->assertSee('<dialog', false)
+            ->assertSee('Belum pernah login')
+            ->assertDontSee('action="'.route('admin.staff.deactivate', $admin).'"', false)
+            ->assertDontSee('action="'.route('admin.staff.deactivate', $superAdmin).'"', false);
+
+        $this->actingAs($superAdmin)
+            ->get(route('admin.staff.index'))
+            ->assertOk()
+            ->assertSee('Tidak dapat menonaktifkan akun sendiri')
+            ->assertDontSee('action="'.route('admin.staff.deactivate', $superAdmin).'"', false)
+            ->assertSee('Akun ini tidak dapat login, tetapi riwayatnya tetap tersimpan.')
+            ->assertSee('action="'.route('admin.staff.deactivate', $admin).'"', false)
+            ->assertSee('Nonaktif')
+            ->assertSee('action="'.route('admin.staff.activate', $inactiveAdmin).'"', false);
+    }
+
+    public function test_staff_list_shows_pending_invitation_details_and_resend_action(): void
+    {
+        $this->travelTo('2026-03-01 10:00:00');
+        $superAdmin = $this->makeSuperAdmin();
+        $invitedAdmin = User::factory()->create([
+            'name' => 'Pengurus Menunggu',
+            'email' => 'menunggu@example.test',
+            'role' => User::ROLE_ADMIN,
+            'position' => 'Sekretaris',
+            'is_active' => false,
+        ]);
+        $invitation = AdminInvitation::create([
+            'user_id' => $invitedAdmin->id,
+            'invited_by_id' => $superAdmin->id,
+            'token_hash' => hash('sha256', 'pending-invitation-token'),
+            'expires_at' => now()->addHours(48),
+        ]);
+
+        $this->actingAs($superAdmin)
+            ->get(route('admin.staff.index'))
+            ->assertOk()
+            ->assertSee('Undangan tertunda')
+            ->assertSee($invitedAdmin->name)
+            ->assertSee($invitedAdmin->email)
+            ->assertSee($invitation->expires_at->locale('id')->translatedFormat('j M Y, H:i'))
+            ->assertSee('Kirim ulang undangan');
+    }
+
+    public function test_staff_list_preserves_long_names_and_email_addresses(): void
+    {
+        $superAdmin = $this->makeSuperAdmin();
+        $longName = str_repeat('Pengurus Wilayah ', 12);
+        $longEmail = str_repeat('nama.panjang.', 12).'@example.test';
+        User::factory()->create([
+            'name' => $longName,
+            'email' => $longEmail,
+            'role' => User::ROLE_ADMIN,
+            'position' => 'Koordinator Pelayanan Masyarakat',
+        ]);
+
+        $this->actingAs($superAdmin)
+            ->get(route('admin.staff.index'))
+            ->assertOk()
+            ->assertSee($longName)
+            ->assertSee($longEmail);
+    }
+
+    public function test_staff_index_keeps_query_count_constant_for_one_five_and_fifteen_staff_members(): void
+    {
+        $superAdmin = $this->makeSuperAdmin();
+        $connection = DB::connection();
+        $connection->enableQueryLog();
+        $queryCounts = [];
+        $createdStaffCount = 1;
+
+        foreach ([1, 5, 15] as $staffCount) {
+            while ($createdStaffCount < $staffCount) {
+                User::factory()->create([
+                    'role' => User::ROLE_ADMIN,
+                    'is_super_admin' => false,
+                ]);
+                $createdStaffCount++;
+            }
+
+            $connection->flushQueryLog();
+
+            $this->actingAs($superAdmin)
+                ->get(route('admin.staff.index'))
+                ->assertOk();
+
+            $queryCounts[] = count($connection->getQueryLog());
+        }
+
+        $connection->disableQueryLog();
+
+        $this->assertSame([5, 5, 5], $queryCounts);
     }
 
     public function test_super_admin_can_demote_another_admin_without_deleting_the_account(): void
@@ -410,7 +583,7 @@ class StaffManagementTest extends TestCase
             'password' => 'password',
             'password_confirmation' => 'password',
             'privacy_accepted' => '1',
-        ])->assertRedirect(route('dashboard', absolute: false));
+        ])->assertRedirect(route('profile.edit', absolute: false));
 
         $this->assertDatabaseHas('users', [
             'email' => 'warga.baru@example.test',

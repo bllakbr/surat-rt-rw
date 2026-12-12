@@ -5,14 +5,31 @@ namespace Tests\Feature\Admin;
 use App\Enums\UserVerificationStatus;
 use App\Models\RtRwSetting;
 use App\Models\User;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class ResidentManagementTest extends TestCase
 {
     use RefreshDatabase;
+
+    /**
+     * @return array<string, array{UserVerificationStatus}>
+     */
+    public static function verificationStatuses(): array
+    {
+        $statuses = [];
+
+        foreach (UserVerificationStatus::cases() as $status) {
+            $statuses[$status->value] = [$status];
+        }
+
+        return $statuses;
+    }
 
     public function test_admin_sees_only_residents_in_the_configured_rt_rw(): void
     {
@@ -62,6 +79,157 @@ class ResidentManagementTest extends TestCase
             ->assertOk()
             ->assertSee('Ayu Lestari')
             ->assertDontSee('Ayu Terverifikasi');
+    }
+
+    #[DataProvider('verificationStatuses')]
+    public function test_resident_status_has_a_badge_and_status_appropriate_action(
+        UserVerificationStatus $status,
+    ): void {
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $this->createSettings();
+        $resident = User::factory()->create([
+            'rt' => '001',
+            'rw' => '002',
+            'verification_status' => $status,
+        ]);
+
+        $response = $this->actingAs($admin)
+            ->get(route('admin.warga.index'))
+            ->assertOk()
+            ->assertSee($status->label());
+
+        if ($status === UserVerificationStatus::MenungguVerifikasi) {
+            $response->assertSee('bg-amber-100 text-amber-900', false)
+                ->assertSee('bg-brand-700 px-4 text-sm font-semibold text-white transition hover:bg-brand-600', false);
+        } else {
+            $response->assertSee($status->badgeClasses(), false);
+        }
+
+        $actionLabel = $status === UserVerificationStatus::MenungguVerifikasi ? 'Verifikasi' : 'Detail';
+        $this->assertMatchesRegularExpression(
+            '/<a\b[^>]*href="'.preg_quote(route('admin.warga.show', $resident), '/').'"[^>]*>\s*'.$actionLabel.'\s*<\/a>/s',
+            $response->getContent(),
+        );
+    }
+
+    public function test_pending_filter_chip_counts_only_residents_in_the_configured_rt_rw(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $this->createSettings();
+        User::factory()->pendingVerification()->count(2)->create([
+            'rt' => '001',
+            'rw' => '002',
+        ]);
+        User::factory()->pendingVerification()->create([
+            'rt' => '003',
+            'rw' => '002',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.warga.index'))
+            ->assertOk()
+            ->assertSee('Menunggu verifikasi (2)')
+            ->assertSee('Semua')
+            ->assertSee(route('admin.warga.index', [
+                'status' => UserVerificationStatus::MenungguVerifikasi->value,
+            ]), false);
+    }
+
+    public function test_empty_resident_filter_explains_that_no_results_match(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $this->createSettings();
+
+        $this->actingAs($admin)
+            ->get(route('admin.warga.index', [
+                'status' => UserVerificationStatus::Ditolak->value,
+            ]))
+            ->assertOk()
+            ->assertSee('Tidak ada warga yang sesuai dengan filter.');
+    }
+
+    public function test_long_resident_names_and_emails_can_wrap_inside_the_table(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $this->createSettings();
+        $resident = User::factory()->pendingVerification()->create([
+            'name' => 'Nama Warga Dengan Rangkaian Nama Panjang Untuk Menguji Tampilan Responsif',
+            'email' => str_repeat('alamatpanjang', 8).'@example.test',
+            'rt' => '001',
+            'rw' => '002',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.warga.index'))
+            ->assertOk()
+            ->assertSee($resident->name)
+            ->assertSee($resident->email)
+            ->assertSee('break-words', false)
+            ->assertSee('break-all', false);
+    }
+
+    public function test_resident_pagination_preserves_search_and_status_query_parameters(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $this->createSettings();
+
+        for ($index = 1; $index <= 16; $index++) {
+            User::factory()->pendingVerification()->create([
+                'name' => 'Warga Paginasi '.$index,
+                'rt' => '001',
+                'rw' => '002',
+            ]);
+        }
+
+        $query = [
+            'search' => 'Warga Paginasi',
+            'status' => UserVerificationStatus::MenungguVerifikasi->value,
+        ];
+
+        $this->actingAs($admin)
+            ->get(route('admin.warga.index', [...$query, 'page' => 2]))
+            ->assertOk()
+            ->assertSee(route('admin.warga.index', [...$query, 'page' => 1]));
+    }
+
+    public function test_resident_page_query_count_is_constant_for_one_ten_and_fifteen_rows(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $this->createSettings();
+        $queryCount = 0;
+        $queryCounts = [];
+
+        DB::listen(function (QueryExecuted $query) use (&$queryCount): void {
+            if (str_starts_with(strtolower($query->sql), 'select')) {
+                $queryCount++;
+            }
+        });
+
+        foreach ([1, 10, 15] as $residentCount) {
+            User::query()->where('role', User::ROLE_WARGA)->delete();
+            User::factory()->count($residentCount)->create([
+                'rt' => '001',
+                'rw' => '002',
+            ]);
+            $queryCount = 0;
+
+            $this->actingAs($admin)
+                ->get(route('admin.warga.index'))
+                ->assertOk();
+
+            $queryCounts[] = $queryCount;
+        }
+
+        $this->assertSame([5, 5, 5], $queryCounts);
+    }
+
+    public function test_warga_cannot_open_admin_resident_list(): void
+    {
+        $warga = User::factory()->create(['role' => User::ROLE_WARGA]);
+
+        $this->actingAs($warga)
+            ->get(route('admin.warga.index'))
+            ->assertForbidden();
     }
 
     public function test_admin_can_search_by_nik_and_sees_only_a_masked_nik_in_the_list(): void

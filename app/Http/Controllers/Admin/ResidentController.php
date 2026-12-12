@@ -44,8 +44,19 @@ class ResidentController extends Controller
             ->orderBy('name')
             ->paginate(15)
             ->withQueryString();
+        $pendingResidentsCount = $this->residentQuery(
+            $settings,
+            '',
+            UserVerificationStatus::MenungguVerifikasi->value,
+        )->count();
 
-        return view('admin.residents.index', compact('residents', 'settings', 'search', 'status'));
+        return view('admin.residents.index', compact(
+            'residents',
+            'settings',
+            'search',
+            'status',
+            'pendingResidentsCount',
+        ));
     }
 
     public function show(User $user): View

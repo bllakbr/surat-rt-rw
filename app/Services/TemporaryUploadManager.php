@@ -78,6 +78,8 @@ class TemporaryUploadManager
     public function promote(TemporaryUpload $upload): string
     {
         $disk = Storage::disk(UploadStorage::disk());
+        $client = null;
+        $bucket = null;
 
         if ($disk instanceof AwsS3V3Adapter) {
             $client = $disk->getClient();
@@ -139,7 +141,28 @@ class TemporaryUploadManager
 
         $path = "attachments/{$upload->user_id}/".Str::uuid().'.'.$this->extensionFor($upload->mime_type);
 
-        if (! $disk->copy($upload->path, $path)) {
+        if ($client !== null) {
+            try {
+                $object = $client->getObject([
+                    'Bucket' => $bucket,
+                    'Key' => $upload->path,
+                ]);
+                $client->putObject([
+                    'Bucket' => $bucket,
+                    'Key' => $path,
+                    'Body' => (string) $object['Body'],
+                    'ContentType' => $upload->mime_type,
+                ]);
+            } catch (AwsException $exception) {
+                if (in_array($exception->getAwsErrorCode(), ['NoSuchKey', 'NotFound'], true)) {
+                    throw ValidationException::withMessages([
+                        $this->errorKey($upload->attachment_key) => 'File tidak ditemukan di penyimpanan. Pilih file kembali.',
+                    ]);
+                }
+
+                throw $exception;
+            }
+        } elseif (! $disk->copy($upload->path, $path)) {
             throw new RuntimeException('Unable to copy the uploaded file into permanent storage.');
         }
 

@@ -411,12 +411,34 @@ class LetterRequestControllerTest extends TestCase
             ->once()
             ->with(['Bucket' => $bucket, 'Key' => $temporaryPath, 'Range' => 'bytes=0-1023'])
             ->andReturn(new Result(['Body' => $imageContents]));
+        $client->shouldReceive('getObject')
+            ->once()
+            ->with(['Bucket' => $bucket, 'Key' => $temporaryPath])
+            ->andReturn(new Result(['Body' => $imageContents]));
+        $destinationPath = null;
+        $client->shouldReceive('putObject')
+            ->once()
+            ->with(\Mockery::on(function (array $arguments) use ($bucket, $warga, $imageContents, &$destinationPath): bool {
+                $key = $arguments['Key'] ?? null;
+
+                if (! is_string($key) || ! preg_match('/^attachments\/'.$warga->id.'\/[0-9a-f-]{36}\.png$/', $key)) {
+                    return false;
+                }
+
+                $destinationPath = $key;
+
+                return ($arguments['Bucket'] ?? null) === $bucket
+                    && ($arguments['Body'] ?? null) === $imageContents
+                    && ($arguments['ContentType'] ?? null) === 'image/png'
+                    && ! array_key_exists('ACL', $arguments);
+            }))
+            ->andReturn(new Result);
 
         $disk = \Mockery::mock(AwsS3V3Adapter::class);
         $disk->shouldReceive('getClient')->once()->andReturn($client);
         $disk->shouldNotReceive('exists');
         $disk->shouldNotReceive('path');
-        $disk->shouldReceive('copy')->once()->andReturn(true);
+        $disk->shouldNotReceive('copy');
         Storage::shouldReceive('disk')->once()->with('s3')->andReturn($disk);
 
         $this->actingAs($warga)
@@ -429,8 +451,8 @@ class LetterRequestControllerTest extends TestCase
 
         $letterRequest = LetterRequest::query()->sole();
         $this->assertSame(
-            "attachments/{$warga->id}/",
-            substr($letterRequest->attachments['foto-ktp'], 0, strlen("attachments/{$warga->id}/")),
+            $destinationPath,
+            $letterRequest->attachments['foto-ktp'],
         );
         $this->assertNotNull($temporaryUpload->fresh()->claimed_at);
     }

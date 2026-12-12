@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\RtRwSetting;
 use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -27,6 +28,19 @@ class ProfileUpdateRequest extends FormRequest
 
         // Warga wajib melengkapi data diri; admin boleh mengosongkannya.
         $wajib = $user->isWarga() ? 'required' : 'nullable';
+        $rtRules = [$wajib, 'digits_between:1,3'];
+        $rwRules = [$wajib, 'digits_between:1,3'];
+        $settings = RtRwSetting::current();
+        $rtName = User::normalizeRtRw($settings->rt_name);
+        $rwName = User::normalizeRtRw($settings->rw_name);
+
+        if ($user->isWarga() && filled($rtName)) {
+            $rtRules[] = Rule::in([$rtName]);
+        }
+
+        if ($user->isWarga() && filled($rwName)) {
+            $rwRules[] = Rule::in([$rwName]);
+        }
 
         return [
             'name' => ['required', 'string', 'max:255'],
@@ -65,8 +79,8 @@ class ProfileUpdateRequest extends FormRequest
                 },
             ],
             'alamat' => [$wajib, 'string', 'max:500'],
-            'rt' => [$wajib, 'digits_between:1,3'],
-            'rw' => [$wajib, 'digits_between:1,3'],
+            'rt' => $rtRules,
+            'rw' => $rwRules,
             'ktp' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'notification_email_enabled' => ['sometimes', 'boolean'],
             'notification_in_app_enabled' => ['sometimes', 'boolean'],
@@ -97,8 +111,10 @@ class ProfileUpdateRequest extends FormRequest
             'alamat.max' => 'Alamat maksimal 500 karakter.',
             'rt.required' => 'RT wajib diisi.',
             'rt.digits_between' => 'RT harus berupa angka 1 sampai 3 digit.',
+            'rt.in' => 'RT harus sesuai dengan wilayah pada pengaturan aplikasi.',
             'rw.required' => 'RW wajib diisi.',
             'rw.digits_between' => 'RW harus berupa angka 1 sampai 3 digit.',
+            'rw.in' => 'RW harus sesuai dengan wilayah pada pengaturan aplikasi.',
             'ktp.file' => 'Foto KTP harus berupa berkas.',
             'ktp.image' => 'Foto KTP harus berupa gambar.',
             'ktp.mimes' => 'Foto KTP harus berformat JPG, PNG, atau WEBP.',

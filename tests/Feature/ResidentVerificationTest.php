@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\UserVerificationStatus;
+use App\Models\RtRwSetting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -84,6 +85,44 @@ class ResidentVerificationTest extends TestCase
         $this->assertSame('001', $user->rt);
         $this->assertSame('002', $user->rw);
         $this->assertSame(UserVerificationStatus::MenungguVerifikasi, $user->verification_status);
+    }
+
+    public function test_profile_rejects_residents_outside_the_configured_rt_rw(): void
+    {
+        $user = User::factory()->incompleteProfile()->create();
+        RtRwSetting::create([
+            'rt_name' => '005',
+            'rw_name' => '004',
+            'kelurahan' => 'Sejahtera',
+            'kecamatan' => 'Makmur',
+            'kota' => 'Bandung',
+            'provinsi' => 'Jawa Barat',
+            'secretariat_address' => 'Jl. Contoh No. 1',
+            'postal_code' => '40111',
+            'whatsapp' => '628123456789',
+            'rt_signer_name' => 'Budi',
+            'rt_signer_position' => 'Ketua RT',
+            'letter_number_format' => RtRwSetting::DEFAULT_LETTER_NUMBER_FORMAT,
+        ]);
+
+        $this->actingAs($user)
+            ->from('/profile')
+            ->patch('/profile', [
+                'name' => 'Warga Baru',
+                'email' => $user->email,
+                'nik' => '2222222222222222',
+                'no_hp' => '081234567890',
+                'alamat' => 'Jl. Merdeka No. 10',
+                'rt' => '1',
+                'rw' => '2',
+            ])
+            ->assertRedirect('/profile')
+            ->assertSessionHasErrors(['rt', 'rw']);
+
+        $this->assertSame(
+            UserVerificationStatus::BelumLengkap,
+            $user->refresh()->verification_status,
+        );
     }
 
     public function test_nik_must_be_unique(): void

@@ -7,7 +7,6 @@ use App\Models\User;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
@@ -51,9 +50,7 @@ class RegisteredUserController extends Controller
 
         event(new Registered($user));
 
-        Auth::login($user);
-
-        return redirect(route('profile.edit', absolute: false))
-            ->with('status', 'Akun berhasil dibuat. Lengkapi data diri agar pengurus dapat memverifikasi dan Anda bisa mengajukan surat.');
+        return redirect(route('login', absolute: false))
+            ->with('registered_email', $user->email);
     }
 }

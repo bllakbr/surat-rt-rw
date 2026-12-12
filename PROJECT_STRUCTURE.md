@@ -238,7 +238,7 @@ routes/auth.php
   -> middleware active
   -> dashboard/profile
 
-Registrasi warga wajib mematuhi aturan NIK 16 digit, normalisasi nomor telepon, normalisasi RT/RW, dan status verifikasi awal.
+Pendaftaran warga membuat akun dengan status awal `belum_lengkap` dan mengarahkan ke halaman masuk dengan email yang baru didaftarkan terisi satu kali. Verifikasi email tidak diperlukan; setelah masuk, warga melengkapi NIK 16 digit, nomor telepon, alamat, RT/RW, lalu menunggu verifikasi manual pengurus. Daftar admin hanya menampilkan warga yang RT/RW-nya sesuai pengaturan aktif.
 
 Pengajuan Surat Warga
 text

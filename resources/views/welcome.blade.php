@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#0f5c4d">
+    <meta name="theme-color" content="#0B4A3B">
     <meta name="description" content="Layanan pengajuan surat pengantar RT/RW secara daring yang mudah dipantau dan dapat diverifikasi.">
     <meta property="og:type" content="website">
     <meta property="og:locale" content="id_ID">
@@ -14,6 +14,7 @@
     <title>Beranda | {{ config('app.name', 'Surat RT/RW') }}</title>
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
+    <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
     <x-font-loader />
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -50,13 +51,8 @@
     <header data-site-header class="sticky top-0 z-50 border-b border-transparent bg-[#f6f8f7] backdrop-blur-xl transition-shadow">
         <div class="mx-auto flex min-h-16 w-full max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
             <a href="{{ route('home') }}" class="flex min-h-11 min-w-0 flex-1 items-center gap-2.5" aria-label="Beranda Surat RT/RW">
-                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-500 text-white shadow-[var(--shadow-sm)]">
-                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21h18M5 21V5a2 2 0 012-2h10a2 2 0 012 2v16M9 7h1m4 0h1M9 11h1m4 0h1M9 15h1m4 0h1m-6 6v-3h4v3"/>
-                    </svg>
-                </span>
                 <span class="min-w-0 flex-1">
-                    <span class="block truncate text-sm font-semibold tracking-normal sm:text-base">{{ config('app.name', 'Surat RT/RW') }}</span>
+                    <x-logo variant="full" tone="default" size="h-10 w-10" class="text-sm sm:text-base" />
                     @if ($identitySummary !== '')
                         <span class="hidden text-xs font-semibold text-[#495651] min-[480px]:block">{{ $identitySummary }}</span>
                         @if ($identityShort !== null)
@@ -729,12 +725,7 @@
             <div class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-8 md:grid-cols-[repeat(2,minmax(0,1fr))] lg:grid-cols-[repeat(4,minmax(0,1fr))]">
                 <div class="min-w-0">
                     <div class="flex items-center gap-3">
-                        <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 text-[#fbbf24]">
-                            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21h18M5 21V5a2 2 0 012-2h10a2 2 0 012 2v16M9 7h1m4 0h1M9 11h1m4 0h1M9 15h1m4 0h1m-6 6v-3h4v3"/>
-                            </svg>
-                        </span>
-                        <p class="font-semibold">{{ config('app.name', 'Surat RT/RW') }}</p>
+                        <x-logo variant="full" tone="light" size="h-10 w-10" class="text-sm" />
                     </div>
                     @if ($identitySummary !== '')
                         <p class="mt-3 text-sm text-white/80">{{ $identitySummary }}</p>
@@ -768,7 +759,10 @@
                 </nav>
             </div>
             <div class="mt-8 flex flex-col gap-4 border-t border-white/10 pt-5 sm:flex-row sm:items-center sm:justify-between">
-                <p class="text-sm text-white/80">&copy; {{ date('Y') }} {{ config('app.name', 'Surat RT/RW') }}</p>
+                <p class="flex items-center gap-1 text-sm text-white/80">
+                    &copy; {{ date('Y') }}
+                    <x-logo variant="full" tone="light" size="h-4 w-4" class="text-xs" />
+                </p>
                 <button type="button"
                         data-back-to-top
                         aria-label="Kembali ke atas"

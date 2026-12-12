@@ -57,12 +57,6 @@
                             <dt class="text-xs font-semibold tracking-wide text-gray-500 uppercase">RT / RW</dt>
                             <dd class="mt-1 text-sm text-gray-900">RT {{ $user->rt ?: '-' }} / RW {{ $user->rw ?: '-' }}</dd>
                         </div>
-                        <div>
-                            <dt class="text-xs font-semibold tracking-wide text-gray-500 uppercase">Verifikasi Email</dt>
-                            <dd class="mt-1 text-sm {{ $user->hasVerifiedEmail() ? 'text-green-700' : 'text-red-700' }}">
-                                {{ $user->hasVerifiedEmail() ? 'Sudah diverifikasi' : 'Belum diverifikasi' }}
-                            </dd>
-                        </div>
                         <div class="sm:col-span-2">
                             <dt class="text-xs font-semibold tracking-wide text-gray-500 uppercase">Alamat</dt>
                             <dd class="mt-1 text-sm text-gray-900">{{ $user->alamat ?: '-' }}</dd>

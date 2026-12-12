@@ -1,45 +1,44 @@
 <x-guest-layout>
     <x-slot name="title">Masuk</x-slot>
 
-    <div class="mb-6">
-        <h2 class="text-xl font-bold text-gray-900">Masuk ke Akun</h2>
-        <p class="text-xs text-gray-500 mt-1">Gunakan akun Pengurus atau Warga untuk melanjutkan.</p>
+    <div class="mb-5">
+        <h1 class="auth-page-title text-ink">Masuk ke Akun</h1>
+        <p class="mt-1.5 text-[15px] leading-6 text-[#56635f]">Gunakan akun Pengurus atau Warga untuk melanjutkan.</p>
     </div>
 
     <!-- Status sesi -->
     <x-auth-session-status class="mb-4" :status="session('status')" />
 
-    <form method="POST" action="{{ route('login') }}" class="space-y-4">
+    <form method="POST" action="{{ route('login') }}" data-loading-feedback class="grid gap-[17px]">
         @csrf
 
         <!-- Alamat email -->
-        <div>
-            <x-input-label for="email" value="Alamat Email" />
+        <div class="grid gap-1.5">
+            <x-input-label for="email" value="Alamat Email" class="text-[14px] leading-5" />
             <x-text-input id="email"
-                          class="block w-full mt-1 text-sm border-gray-300 rounded-lg shadow-xs focus:border-indigo-500 focus:ring-indigo-500"
+                          class="w-full"
                           type="email"
                           name="email"
                           :value="old('email')"
                           placeholder="nama@email.com"
-                          required autofocus autocomplete="username" />
+                          required autocomplete="username" />
             <x-input-error :messages="$errors->get('email')" class="mt-2" />
         </div>
 
         <!-- Kata sandi -->
-        <div>
+        <div class="grid gap-1.5">
             <div class="flex items-center justify-between">
                 <x-input-label for="password" value="Kata Sandi" />
                 @if (Route::has('password.request'))
-                    <a class="text-xs font-medium text-indigo-600 hover:text-indigo-500 hover:underline" href="{{ route('password.request') }}">
+                    <a class="inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 hover:underline" href="{{ route('password.request') }}">
                         Lupa kata sandi?
                     </a>
                 @endif
             </div>
 
             <x-password-input id="password"
-                              class="mt-1 text-sm rounded-lg shadow-xs"
+                              class="w-full"
                               name="password"
-                              placeholder="••••••••"
                               required autocomplete="current-password" />
 
             <x-input-error :messages="$errors->get('password')" class="mt-2" />
@@ -47,23 +46,27 @@
 
         <!-- Ingat saya -->
         <div class="flex items-center">
-            <label for="remember_me" class="inline-flex items-center">
-                <input id="remember_me" type="checkbox" class="text-indigo-600 border-gray-300 rounded shadow-xs focus:ring-indigo-500" name="remember">
-                <span class="text-xs text-gray-600 ms-2">Ingat saya di perangkat ini</span>
+            <label for="remember_me" class="inline-flex min-h-11 items-center">
+                <input id="remember_me" type="checkbox" class="rounded border-[#bdcac5] text-brand-500 shadow-sm focus:ring-brand-500" name="remember">
+                <span class="ms-2 text-base text-[#56635f]">Ingat saya di perangkat ini</span>
             </label>
         </div>
 
-        <div class="pt-2">
+        <div>
             <button type="submit"
-                    class="w-full inline-flex justify-center items-center py-2.5 px-4 border border-transparent rounded-lg shadow-sm text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-500 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition">
-                Masuk Sekarang &rarr;
+                    class="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-transparent bg-brand-500 px-4 text-[16px] font-semibold text-white shadow-sm hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-70">
+                <svg data-loading-spinner class="hidden h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <circle class="opacity-30" cx="12" cy="12" r="9" stroke="currentColor" stroke-width="3"></circle>
+                    <path class="opacity-90" d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round"></path>
+                </svg>
+                <span data-loading-label>Masuk</span>
             </button>
         </div>
     </form>
 
-    <div class="mt-6 text-center text-xs text-gray-600">
+    <div class="mt-6 text-center text-base text-[#56635f]">
         Belum memiliki akun warga?
-        <a href="{{ route('register') }}" class="font-semibold text-indigo-600 hover:text-indigo-500 hover:underline">
+        <a href="{{ route('register') }}" class="inline-flex min-h-11 items-center font-semibold text-brand-700 hover:underline">
             Daftar
         </a>
     </div>

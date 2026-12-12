@@ -2,7 +2,7 @@
     <x-slot name="title">Lupa Kata Sandi</x-slot>
 
     <div class="mb-6">
-        <h2 class="text-xl font-bold text-gray-900">Lupa Kata Sandi?</h2>
+        <h2 class="text-xl font-semibold text-gray-900">Lupa Kata Sandi?</h2>
         <p class="text-xs text-gray-500 mt-1">
             Masukkan alamat email yang terdaftar, dan kami akan mengirimkan tautan untuk mengatur ulang kata sandi Anda.
         </p>

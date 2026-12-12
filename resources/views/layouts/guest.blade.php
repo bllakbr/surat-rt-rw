@@ -1,65 +1,91 @@
 @props(['title' => 'Masuk'])
 
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="id">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
-        <meta name="theme-color" content="#4f46e5">
+        <meta name="theme-color" content="#0f5c4d">
         <title>{{ $title }} | {{ config('app.name', 'Surat RT/RW') }}</title>
         <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
         <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
+        <x-font-loader />
 
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body class="font-sans antialiased text-gray-900 bg-linear-to-br from-indigo-50/60 via-gray-50 to-indigo-50/40 min-h-screen flex flex-col justify-between">
-        {{-- Navigasi kembali ke beranda --}}
-        <div class="px-4 py-4 sm:px-6 lg:px-8 max-w-7xl w-full mx-auto flex items-center justify-between">
-            <a href="/" class="inline-flex items-center gap-2 text-sm font-semibold text-gray-600 hover:text-indigo-600 transition">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                </svg>
-                <span>Kembali ke Beranda</span>
-            </a>
-            <div class="text-xs text-gray-400 hidden sm:block">
-                Layanan Surat RT/RW Daring
+    <body class="min-h-[100dvh] bg-canvas font-sans text-ink antialiased">
+        <header class="shrink-0 border-b border-white/70 bg-[#f6f8f7]/90 backdrop-blur-xl">
+            <div class="mx-auto flex min-h-16 w-full max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+                <a href="{{ route('home') }}" class="inline-flex min-h-11 items-center gap-2 font-semibold text-ink">
+                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-500 text-white shadow-[0_8px_22px_-10px_rgba(15,92,77,.85)]">
+                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21h18M5 21V5a2 2 0 012-2h10a2 2 0 012 2v16M9 7h1m4 0h1M9 11h1m4 0h1M9 15h1m4 0h1m-6 6v-3h4v3"/>
+                        </svg>
+                    </span>
+                    <span>{{ config('app.name', 'Surat RT/RW') }}</span>
+                </a>
+                <a href="{{ route('home') }}" class="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-brand-700 transition hover:bg-brand-50">
+                    <span aria-hidden="true" class="text-base">&larr;</span>
+                    <span>Kembali ke beranda</span>
+                </a>
             </div>
-        </div>
+        </header>
 
-        {{-- Center Content Box --}}
-        <div class="w-full flex-1 flex flex-col justify-center items-center px-4 py-6 sm:px-6">
-            <div class="w-full sm:max-w-md">
-                {{-- Logo and Branding Header --}}
-                <div class="text-center mb-6">
-                    <a href="/" class="inline-flex flex-col items-center group">
-                        <div class="w-14 h-14 bg-indigo-600 group-hover:bg-indigo-700 text-white rounded-2xl flex items-center justify-center shadow-lg transition">
-                            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                            </svg>
+        <main class="flex min-h-0 flex-1 items-center justify-center px-4 py-8 sm:px-6 sm:py-10 lg:py-12">
+            <div class="grid w-full max-w-[1000px] grid-cols-[minmax(0,1fr)] overflow-hidden rounded-2xl border border-[#dbe5e1] bg-white shadow-[0_20px_48px_-28px_rgba(8,61,51,.55)] md:grid-cols-[minmax(0,40%)_minmax(0,60%)]">
+                <aside class="relative hidden min-w-0 overflow-hidden bg-brand-700 p-8 text-white md:flex md:items-center md:justify-center">
+                    <div class="absolute inset-0 bg-[radial-gradient(circle_at_20%_10%,rgba(255,255,255,.16),transparent_30%),radial-gradient(circle_at_90%_90%,rgba(251,191,36,.18),transparent_25%)]"></div>
+                    <div class="relative flex max-w-[280px] flex-col gap-5">
+                        <span class="w-fit rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-white/90">LAYANAN WARGA</span>
+                        <h1 class="auth-page-title">Buat akun warga</h1>
+                        <p class="text-sm leading-6 text-white/85">Satu pintu untuk mengajukan dan memantau layanan surat RT/RW.</p>
+                        <div class="grid gap-3 text-sm text-white/85">
+                        <p class="flex items-center gap-3">
+                            <span class="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-[#fbbf24]">
+                                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 13l4 4L19 7"/>
+                                </svg>
+                            </span>
+                            Proses mudah dan transparan
+                        </p>
+                        <p class="flex items-center gap-3">
+                            <span class="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-[#fbbf24]">
+                                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.154-2.047-.382-3.016z"/>
+                                </svg>
+                            </span>
+                            Status pengajuan dapat dipantau
+                        </p>
+                        <p class="flex items-center gap-3">
+                            <span class="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-[#fbbf24]">
+                                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 4v16m8-8H4"/>
+                                </svg>
+                            </span>
+                            Surat dilengkapi QR keaslian
+                        </p>
                         </div>
-                        <h1 class="mt-3 text-xl font-extrabold text-gray-900 tracking-tight">{{ config('app.name', 'Surat RT/RW') }}</h1>
-                        <p class="text-xs text-gray-500 mt-0.5">Sistem Pelayanan Surat Pengantar Mandiri</p>
-                    </a>
-                </div>
+                    </div>
+                </aside>
 
-                {{-- Card Slot --}}
-                <div class="bg-white px-8 py-8 shadow-xl shadow-gray-200/50 rounded-2xl border border-gray-100">
+                <div class="min-w-0 p-5 sm:p-8 lg:p-9">
+                    <div class="mb-4 md:hidden">
+                        <p class="text-xs font-semibold uppercase tracking-[0.08em] text-brand-600">LAYANAN WARGA</p>
+                    </div>
                     {{ $slot }}
                 </div>
             </div>
-        </div>
+        </main>
 
-        {{-- Footer --}}
-        <footer class="py-4 text-center text-xs text-gray-400">
-            <div class="flex flex-wrap justify-center gap-2">
-                <a href="{{ route('privacy') }}" class="hover:text-gray-600 hover:underline">Kebijakan Privasi</a>
-                <span aria-hidden="true">&middot;</span>
-                <a href="{{ route('terms') }}" class="hover:text-gray-600 hover:underline">Syarat dan Ketentuan</a>
+        <footer class="shrink-0 border-t border-[#dbe5e1] bg-white px-4 pb-3 pt-6 text-sm text-[#56635f]">
+            <div class="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-center">
+                <a href="{{ route('privacy') }}" class="inline-flex min-h-11 items-center hover:text-brand-700 hover:underline">Kebijakan Privasi</a>
+                <a href="{{ route('terms') }}" class="inline-flex min-h-11 items-center hover:text-brand-700 hover:underline">Syarat dan Ketentuan</a>
+                <p>&copy; {{ date('Y') }} {{ config('app.name', 'Surat RT/RW') }}</p>
             </div>
-            <p class="mt-1">&copy; {{ date('Y') }} {{ config('app.name', 'Surat RT/RW') }} &middot; Aman, Cepat & Terpercaya.</p>
         </footer>
     </body>
 </html>

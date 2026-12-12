@@ -12,7 +12,7 @@
     @if ($ariaSort)
         aria-sort="{{ $ariaSort }}"
     @endif
-    {{ $attributes->merge(['class' => 'bg-gray-50 px-4 py-3 text-left font-semibold text-gray-700']) }}
+    {{ $attributes->merge(['class' => 'bg-gray-50 px-4 py-3 text-left text-xs font-semibold uppercase leading-5 tracking-[0.05em] text-gray-700']) }}
 >
     @if ($href)
         <a href="{{ $href }}" class="inline-flex items-center gap-1 rounded-sm hover:text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">

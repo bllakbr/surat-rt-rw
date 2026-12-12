@@ -39,4 +39,9 @@ return [
         'cron_secret' => env('CRON_SECRET'),
     ],
 
+    'demo_login' => [
+        'email' => env('DEMO_LOGIN_EMAIL'),
+        'password' => env('DEMO_LOGIN_PASSWORD'),
+    ],
+
 ];

@@ -21,6 +21,98 @@ class AuthenticationTest extends TestCase
             ->assertSee('<title>Masuk | Surat RT/RW</title>', false);
     }
 
+    public function test_login_screen_shows_configured_active_resident_demo_credentials(): void
+    {
+        $email = 'warga.demo@example.test';
+        $password = 'DemoResidentPassword123!';
+
+        User::factory()->create([
+            'email' => $email,
+            'password' => $password,
+            'role' => User::ROLE_WARGA,
+            'is_active' => true,
+        ]);
+        config([
+            'services.demo_login.email' => $email,
+            'services.demo_login.password' => $password,
+        ]);
+
+        $this->get('/login')
+            ->assertOk()
+            ->assertSee('Akun Demo Warga')
+            ->assertSee($email)
+            ->assertSee($password);
+    }
+
+    public function test_login_screen_never_displays_configured_admin_credentials(): void
+    {
+        $email = 'admin.demo@example.test';
+        $password = 'AdminDemoPassword123!';
+
+        User::factory()->create([
+            'email' => $email,
+            'password' => $password,
+            'role' => User::ROLE_ADMIN,
+            'is_active' => true,
+        ]);
+        config([
+            'services.demo_login.email' => $email,
+            'services.demo_login.password' => $password,
+        ]);
+
+        $this->get('/login')
+            ->assertOk()
+            ->assertDontSee('Akun Demo Warga')
+            ->assertDontSee($email)
+            ->assertDontSee($password);
+    }
+
+    public function test_login_screen_does_not_display_credentials_for_an_inactive_resident(): void
+    {
+        $email = 'inactive.warga.demo@example.test';
+        $password = 'InactiveResidentPassword123!';
+
+        User::factory()->create([
+            'email' => $email,
+            'password' => $password,
+            'role' => User::ROLE_WARGA,
+            'is_active' => false,
+        ]);
+        config([
+            'services.demo_login.email' => $email,
+            'services.demo_login.password' => $password,
+        ]);
+
+        $this->get('/login')
+            ->assertOk()
+            ->assertDontSee('Akun Demo Warga')
+            ->assertDontSee($email)
+            ->assertDontSee($password);
+    }
+
+    public function test_login_screen_does_not_display_a_mismatched_demo_password(): void
+    {
+        $email = 'warga.demo@example.test';
+        $password = 'ConfiguredPassword123!';
+
+        User::factory()->create([
+            'email' => $email,
+            'password' => 'DifferentStoredPassword123!',
+            'role' => User::ROLE_WARGA,
+            'is_active' => true,
+        ]);
+        config([
+            'services.demo_login.email' => $email,
+            'services.demo_login.password' => $password,
+        ]);
+
+        $this->get('/login')
+            ->assertOk()
+            ->assertDontSee('Akun Demo Warga')
+            ->assertDontSee($email)
+            ->assertDontSee($password);
+    }
+
     public function test_users_can_authenticate_using_the_login_screen(): void
     {
         $user = User::factory()->create();

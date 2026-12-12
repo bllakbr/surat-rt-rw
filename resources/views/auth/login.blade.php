@@ -70,6 +70,23 @@
         </div>
     </form>
 
+    @if ($demoLogin !== null)
+        <section class="mt-6 rounded-xl border border-brand-100 bg-brand-50 p-4" aria-labelledby="demo-login-title">
+            <h2 id="demo-login-title" class="text-sm font-bold text-brand-800">Akun Demo Warga</h2>
+            <p class="mt-1 text-sm leading-5 text-[#56635f]">Gunakan akun ini untuk mencoba fitur sebagai warga.</p>
+            <dl class="mt-3 grid gap-2 text-sm">
+                <div>
+                    <dt class="font-semibold text-[#56635f]">Email</dt>
+                    <dd class="break-all font-mono text-ink">{{ $demoLogin['email'] }}</dd>
+                </div>
+                <div>
+                    <dt class="font-semibold text-[#56635f]">Kata sandi</dt>
+                    <dd class="break-all font-mono text-ink">{{ $demoLogin['password'] }}</dd>
+                </div>
+            </dl>
+        </section>
+    @endif
+
     <div class="mt-6 text-center text-base text-[#56635f]">
         Belum memiliki akun warga?
         <a href="{{ route('register') }}" class="inline-flex min-h-11 items-center font-semibold text-brand-700 hover:underline">

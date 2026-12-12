@@ -7,10 +7,11 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
-        <meta name="theme-color" content="#0f5c4d">
+        <meta name="theme-color" content="#0B4A3B">
         <title>{{ $title }} | {{ config('app.name', 'Surat RT/RW') }}</title>
         <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
         <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
+        <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
         <x-font-loader />
 
         <!-- Scripts -->
@@ -19,13 +20,8 @@
     <body class="min-h-[100dvh] bg-canvas font-sans text-ink antialiased">
         <header class="shrink-0 border-b border-white/70 bg-[#f6f8f7]/90 backdrop-blur-xl">
             <div class="mx-auto flex min-h-16 w-full max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-                <a href="{{ route('home') }}" class="inline-flex min-h-11 items-center gap-2 font-semibold text-ink">
-                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-500 text-white shadow-[0_8px_22px_-10px_rgba(15,92,77,.85)]">
-                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21h18M5 21V5a2 2 0 012-2h10a2 2 0 012 2v16M9 7h1m4 0h1M9 11h1m4 0h1M9 15h1m4 0h1m-6 6v-3h4v3"/>
-                        </svg>
-                    </span>
-                    <span>{{ config('app.name', 'Surat RT/RW') }}</span>
+                <a href="{{ route('home') }}" class="inline-flex min-h-11 items-center font-semibold">
+                    <x-logo variant="full" tone="default" size="h-10 w-10" class="text-base" />
                 </a>
                 <a href="{{ route('home') }}" class="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-brand-700 transition hover:bg-brand-50">
                     <span aria-hidden="true" class="text-base">&larr;</span>
@@ -86,7 +82,10 @@
             <div class="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-center">
                 <a href="{{ route('privacy') }}" class="inline-flex min-h-11 items-center hover:text-brand-700 hover:underline">Kebijakan Privasi</a>
                 <a href="{{ route('terms') }}" class="inline-flex min-h-11 items-center hover:text-brand-700 hover:underline">Syarat dan Ketentuan</a>
-                <p>&copy; {{ date('Y') }} {{ config('app.name', 'Surat RT/RW') }}</p>
+                <p class="inline-flex items-center gap-1">
+                    &copy; {{ date('Y') }}
+                    <x-logo variant="full" tone="default" size="h-4 w-4" class="text-xs" />
+                </p>
             </div>
         </footer>
     </body>

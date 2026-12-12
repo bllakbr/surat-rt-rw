@@ -11,12 +11,7 @@
             <a href="{{ route('dashboard') }}"
                class="flex min-h-11 min-w-0 items-center gap-2.5 text-ink"
                aria-label="Beranda Surat RT/RW">
-                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-500 text-white shadow-[var(--shadow-sm)]">
-                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
-                    </svg>
-                </span>
-                <span class="truncate text-base font-medium tracking-normal">{{ config('app.name', 'Surat RT/RW') }}</span>
+                <x-logo variant="full" tone="default" size="h-10 w-10" class="min-w-0 text-base" />
             </a>
 
             <div class="hidden items-center gap-1 lg:flex">

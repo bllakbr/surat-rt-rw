@@ -4,6 +4,7 @@ namespace Tests\Feature\Admin;
 
 use App\Enums\LetterRequestStatus;
 use App\Models\LetterType;
+use App\Models\LetterRequest;
 use App\Models\RtRwSetting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -482,6 +483,37 @@ class LetterRequestControllerTest extends TestCase
             'letter_request_id' => $letterRequest->id,
             'status' => LetterRequestStatus::SedangDitinjau->value,
         ]);
+    }
+
+
+    public function test_admin_can_preview_a_completed_letter_without_a_verification_token(): void
+    {
+        $admin = $this->createAdmin();
+        $warga = User::factory()->create([
+            'role' => User::ROLE_WARGA,
+        ]);
+        $letterType = LetterType::create([
+            'name' => 'Surat Keterangan Domisili',
+        ]);
+        $letterRequest = $warga->letterRequests()->create([
+            'letter_type_id' => $letterType->id,
+            'purpose' => 'Mengurus surat keterangan domisili.',
+        ]);
+        $letterRequest->forceFill([
+            'status' => LetterRequestStatus::Selesai,
+            'letter_number' => '001/RT.01/RW.02/XII/2026',
+            'approved_at' => now(),
+            'verification_token' => null,
+        ])->saveQuietly();
+
+        $this->actingAs($admin)
+            ->get(route('admin.letter-requests.pdf.preview', $letterRequest))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf')
+            ->assertHeader('Cache-Control', 'max-age=0, no-store, private')
+            ->assertHeaderContains('Content-Disposition', 'inline');
+
+        $this->assertNotNull($letterRequest->fresh()->verification_token);
     }
 
 }

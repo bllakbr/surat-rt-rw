@@ -36,4 +36,13 @@ class LetterType extends Model
     {
         return $this->hasMany(LetterRequest::class);
     }
+
+    public function canBeDeleted(): bool
+    {
+        if (array_key_exists('letter_requests_count', $this->attributes)) {
+            return (int) $this->attributes['letter_requests_count'] === 0;
+        }
+
+        return ! $this->letterRequests()->exists();
+    }
 }

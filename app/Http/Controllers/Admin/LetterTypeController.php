@@ -60,7 +60,7 @@ class LetterTypeController extends Controller
 
     public function destroy(LetterType $letterType): RedirectResponse
     {
-        if ($letterType->letterRequests()->exists()) {
+        if (! $letterType->canBeDeleted()) {
             return redirect()
                 ->route('admin.letter-types.index')
                 ->with('error', "Jenis surat \"{$letterType->name}\" sudah memiliki pengajuan. Nonaktifkan jenis surat ini, jangan menghapusnya.");
